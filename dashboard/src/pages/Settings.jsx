@@ -16,6 +16,38 @@ function SecretField({ name, label, configured, onSaved }) {
   )
 }
 
+function GeminiSignIn({ flag }) {
+  const g = useApi('/api/gemini/status')
+  const [test, setTest] = useState(null)
+  const connect = () => api.post('/api/gemini/connect').then((r) => { location.href = r.authorization_url }).catch((e) => alert(e.message))
+  const disconnect = () => confirm('Disconnect Gemini? The stored Google sign-in is revoked and deleted.') && api.post('/api/gemini/disconnect').then(() => { setTest(null); g.reload() })
+  const runTest = () => { setTest({ running: true }); api.post('/api/gemini/test').then(setTest).catch((e) => setTest({ ok: false, error: e.message })) }
+  const d = g.data
+  return (
+    <Card title="Gemini (Google sign-in)" right={<Badge s={d?.connected ? 'active' : 'planned'} />}>
+      {flag.get('gemini') === 'connected' && <p className="ok">Gemini connected.</p>}
+      {flag.get('gemini_error') && <p className="error">Gemini sign-in failed ({flag.get('gemini_error')}). Try again.</p>}
+      <p className="muted">
+        Use Gemini with your Google account instead of an API key. You sign in on Google's page; usage counts against your
+        Cloud project's Gemini quota. Uses the same OAuth client file as YouTube; add <code>{d?.redirect_uri}</code> as an
+        authorised redirect URI and enable the Generative Language API (see docs/SETUP.md).
+        {d && !d.client_secrets_present && ' First add your OAuth client file.'}
+      </p>
+      {d?.connected && <p>Connected{d.project ? <> · project <code>{d.project}</code></> : ''}</p>}
+      {d?.active_auth === 'api_key' && d?.connected && <p className="muted">An API key is also set; it takes precedence over the sign-in.</p>}
+      <div className="row">
+        {d?.connected
+          ? <button className="danger" onClick={disconnect}>Disconnect</button>
+          : <button className="primary" onClick={connect}>Connect Gemini with Google</button>}
+        {d?.active_auth && <button onClick={runTest} disabled={test?.running}>Test Gemini</button>}
+      </div>
+      {test && !test.running && (test.ok
+        ? <p className="ok">Works via {test.auth === 'oauth' ? 'Google sign-in' : 'API key'} ({test.model}): “{test.reply}”</p>
+        : <p className="error">Test failed{test.auth ? ` via ${test.auth === 'oauth' ? 'Google sign-in' : 'API key'}` : ''}: {test.error}</p>)}
+    </Card>
+  )
+}
+
 export default function Settings() {
   const [tok, setTok] = useState(getToken())
   const s = useApi('/api/settings')
@@ -52,6 +84,7 @@ export default function Settings() {
           </>
         )}
       </Card>
+      <GeminiSignIn flag={flag} />
       {st && (
         <Card title="AI provider keys">
           <p className="muted">Keys are encrypted on the server and never sent back to the browser. Keys set in the server's .env take precedence.</p>

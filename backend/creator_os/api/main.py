@@ -25,7 +25,7 @@ from ..providers.tts import TTSChain
 from ..worker import get_schedule, reload_scheduler, set_schedule, worker
 
 ALLOWED_SECRETS = {"gemini_api_key", "openrouter_api_key", "youtube_api_key"}
-PUBLIC = {"/api/health", "/api/youtube/oauth/callback"}
+PUBLIC = {"/api/health", "/api/youtube/oauth/callback", "/api/gemini/oauth/callback"}
 
 
 @asynccontextmanager
@@ -381,6 +381,60 @@ def yt_disconnect():
 
     client.disconnect()
     return {"connected": False}
+
+
+# ------------------------------------------------------------------ Gemini (Google sign-in)
+@app.get("/api/gemini/status")
+def gemini_status():
+    from ..providers import gemini_oauth
+    from ..providers.llm import GeminiProvider
+
+    return {**gemini_oauth.status(), "active_auth": GeminiProvider().auth_mode()}
+
+
+@app.post("/api/gemini/connect")
+def gemini_connect():
+    from ..providers import gemini_oauth
+
+    try:
+        return {"authorization_url": gemini_oauth.authorization_url()}
+    except gemini_oauth.NotConnected as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/gemini/oauth/callback")
+def gemini_callback(request: Request):
+    from ..providers import gemini_oauth
+
+    try:
+        gemini_oauth.finish_authorization(f"{get_settings().gemini_redirect}?{request.url.query}")
+    except Exception as e:
+        return RedirectResponse(f"/#/settings?gemini_error={type(e).__name__}")
+    return RedirectResponse("/#/settings?gemini=connected")
+
+
+@app.post("/api/gemini/disconnect")
+def gemini_disconnect():
+    from ..providers import gemini_oauth
+
+    gemini_oauth.disconnect()
+    return {"connected": False}
+
+
+@app.post("/api/gemini/test")
+def gemini_test():
+    """One tiny generateContent call with whichever Gemini auth is active."""
+    from ..providers.llm import GeminiProvider
+
+    p = GeminiProvider()
+    mode = p.auth_mode()
+    if not mode:
+        raise HTTPException(400, "Gemini is not set up: connect with Google or add an API key.")
+    try:
+        res = p.generate("Reply with the single word OK.")
+    except Exception as e:
+        return {"ok": False, "auth": mode, "error": str(e)[:500]}
+    return {"ok": True, "auth": mode, "model": res.model, "reply": res.text.strip()[:80]}
 
 
 # ------------------------------------------------------------------ dashboard

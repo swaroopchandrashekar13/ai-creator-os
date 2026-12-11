@@ -18,6 +18,7 @@ from .. import costs
 from ..config import get_settings
 from ..logging_setup import get_logger, run_ctx
 from ..secrets_store import resolve
+from . import gemini_oauth
 
 log = get_logger("llm")
 
@@ -66,8 +67,34 @@ class GeminiProvider(LLMProvider):
     def _key(self) -> str:
         return resolve("gemini_api_key", get_settings().gemini_api_key.get_secret_value())
 
+    def auth_mode(self) -> str | None:
+        """An API key wins; otherwise a Google sign-in (OAuth) token if connected."""
+        if self._key():
+            return "api_key"
+        return "oauth" if gemini_oauth.is_connected() else None
+
     def available(self) -> bool:
-        return bool(self._key())
+        return self.auth_mode() is not None
+
+    def _headers(self, force_refresh: bool = False) -> dict:
+        if self.auth_mode() == "api_key":
+            return {"x-goog-api-key": self._key()}
+        return gemini_oauth.auth_headers(force_refresh=force_refresh)
+
+    def _post(self, url: str, body: dict) -> httpx.Response:
+        try:
+            try:
+                return _post_with_retry(url, json=body, headers=self._headers())
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 401 or self.auth_mode() != "oauth":
+                    raise
+                return _post_with_retry(url, json=body, headers=self._headers(force_refresh=True))
+        except httpx.HTTPStatusError as e:
+            try:
+                msg = e.response.json().get("error", {}).get("message", "")
+            except ValueError:
+                msg = e.response.text[:300]
+            raise RuntimeError(f"Gemini HTTP {e.response.status_code}: {msg}") from e
 
     def generate(self, prompt, system="", complexity="fast", json_mode=False, grounded=False):
         st = get_settings()
@@ -83,7 +110,7 @@ class GeminiProvider(LLMProvider):
             body["tools"] = [{"google_search": {}}]
         est = 0.0 if st.gemini_free_tier else costs.token_cost(model, len(prompt) // 3, 8000)
         costs.check_paid_call(est)
-        r = _post_with_retry(self.url.format(model=model), json=body, headers={"x-goog-api-key": self._key()})
+        r = self._post(self.url.format(model=model), body)
         data = r.json()
         cand = (data.get("candidates") or [{}])[0]
         text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []))

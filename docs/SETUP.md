@@ -56,13 +56,43 @@ Things Google enforces that affect the first uploads:
 - **Custom thumbnails** need a phone-verified channel. If not verified, the upload
   still succeeds and the thumbnail step is reported as failed.
 
-## 3. Optional: a free Gemini key (better scripts and live fact-checking)
+## 3. Optional: Gemini (better scripts and live fact-checking)
+
+Use **either** an API key **or** your Google account. If both are set, the API key is used.
+
+**Option A: a free API key**
 
 1. Create a key in Google AI Studio (aistudio.google.com → Get API key).
 2. Enter it either in `backend/.env` as `CREATOR_OS_GEMINI_API_KEY`, or in the
    dashboard under **Settings → AI provider keys** (stored encrypted, never shown again).
 
-With a key, Research uses Gemini with Google Search grounding for any topic,
+**Option B: sign in with your Google account (no key)**
+
+This reuses the Google Cloud project and OAuth client from step 2.
+
+1. In that project, **APIs & Services → Library**: enable the **Generative Language API**.
+2. **Credentials → your OAuth client ID**: add a second authorised redirect URI,
+   `http://localhost:8000/api/gemini/oauth/callback`
+   (or `https://your-domain/api/gemini/oauth/callback` if you host it; it is derived
+   from `CREATOR_OS_YOUTUBE_REDIRECT_URI`, or set `CREATOR_OS_GEMINI_REDIRECT_URI`).
+3. **Google Auth Platform → Data access**: add the scope
+   `https://www.googleapis.com/auth/generative-language.retriever` (optional while the
+   app is in *Testing*; required before publishing it for other users).
+4. In the dashboard: **Settings → Connect Gemini with Google**, sign in on Google's page,
+   then press **Test Gemini**. The refresh token is stored encrypted with your `ENCRYPTION_KEY`.
+
+Requests send your access token and your project ID (`x-goog-user-project`, read from
+the client file or `CREATOR_OS_GEMINI_QUOTA_PROJECT`), so usage counts against that
+project's Gemini quota. While the consent screen is in *Testing* the sign-in expires
+after about 7 days; reconnect in Settings. If **Test Gemini** reports a scope or
+permission error, set `CREATOR_OS_GEMINI_OAUTH_SCOPES` to
+`https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/generative-language.retriever`
+(broader access), restart, and connect again.
+
+This is Google's official OAuth for the Gemini API. A Gemini app, ChatGPT or Claude.ai
+subscription login can't be used: those services offer no sign-in for other apps.
+
+With Gemini, Research uses Gemini with Google Search grounding for any topic,
 Fact Checking re-verifies every claim live, and the Scriptwriter writes original
 scripts instead of composing from the seed packs. Keep
 `CREATOR_OS_GEMINI_FREE_TIER=true` only while the key is on the free tier. Free-tier

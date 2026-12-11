@@ -54,6 +54,11 @@ class Settings(BaseSettings):
         }
     )
     gemini_free_tier: bool = True  # when true, Gemini calls are recorded at $0 (free tier)
+    # Gemini via Google sign-in (OAuth) instead of an API key. Uses the same OAuth client
+    # file as YouTube. An API key, if set, takes precedence.
+    gemini_redirect_uri: str = ""  # default: youtube_redirect_uri with /api/gemini/oauth/callback
+    gemini_oauth_scopes: str = "https://www.googleapis.com/auth/generative-language.retriever"
+    gemini_quota_project: str = ""  # default: project_id from the OAuth client file
 
     # --- YouTube -----------------------------------------------------------
     youtube_client_secrets_file: Path = Path("./secrets/client_secret.json")
@@ -78,6 +83,13 @@ class Settings(BaseSettings):
             return self.database_url
         self.data_dir.mkdir(parents=True, exist_ok=True)
         return f"sqlite:///{(self.data_dir / 'creator_os.db').resolve()}"
+
+    @property
+    def gemini_redirect(self) -> str:
+        if self.gemini_redirect_uri:
+            return self.gemini_redirect_uri
+        base = self.youtube_redirect_uri.split("/api/", 1)[0]
+        return f"{base}/api/gemini/oauth/callback"
 
     @property
     def checkpoint_path(self) -> Path:
