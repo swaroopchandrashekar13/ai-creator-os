@@ -1,0 +1,139 @@
+"""Persistent run queue + scheduler.
+
+* Runs are rows in the `runs` table. One worker thread executes them one at a
+  time (rendering is CPU-bound). Requests are queued, not lost, if the server
+  restarts; on startup, runs that were `running` when the process died are
+  re-queued and resume from their last LangGraph checkpoint.
+* The scheduler (APScheduler) creates runs and housekeeping jobs on a
+  configurable schedule. It is OFF until the owner enables it, because the spec
+  requires owner approval of channel strategy before autonomous operation."""
+from __future__ import annotations
+
+import threading
+import time
+
+from .db import Run, Setting, session, utcnow
+from .logging_setup import get_logger
+
+log = get_logger("worker")
+
+DEFAULT_SCHEDULE = {
+    "enabled": False,
+    "jobs": {
+        "long_form_production": {"cron": "0 6 * * mon,thu", "description": "Produce a long-form video + Shorts (twice weekly)", "active": True},
+        "analytics": {"cron": "0 5 * * *", "description": "Collect YouTube analytics (daily)", "active": True},
+        "growth_review": {"cron": "0 7 * * mon", "description": "Weekly growth recommendations", "active": True},
+        "topic_discovery": {"cron": "0 4 * * *", "description": "Daily topic and trend research (needs Phase 2 agents)", "active": False},
+        "competitor_analysis": {"cron": "0 4 * * sun", "description": "Weekly competitor analysis (Phase 2)", "active": False},
+        "shorts_daily": {"cron": "0 12 * * *", "description": "Daily Shorts publishing from the approved backlog (Phase 4)", "active": False},
+        "niche_reassessment": {"cron": "0 3 1 * *", "description": "Monthly niche reassessment (Phase 2)", "active": False},
+    },
+}
+
+
+def get_schedule() -> dict:
+    with session() as s:
+        rec = s.get(Setting, "schedule")
+        return rec.value if rec else DEFAULT_SCHEDULE
+
+
+def set_schedule(value: dict) -> dict:
+    with session() as s:
+        rec = s.get(Setting, "schedule")
+        if rec:
+            rec.value = value
+        else:
+            s.add(Setting(key="schedule", value=value))
+    reload_scheduler()
+    return value
+
+
+class Worker:
+    def __init__(self):
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self.current: str | None = None
+
+    def start(self):
+        self.recover()
+        self._thread = threading.Thread(target=self._loop, daemon=True, name="run-worker")
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+    @staticmethod
+    def recover():
+        with session() as s:
+            for r in s.query(Run).filter(Run.status == "running"):
+                log.warning("recovering interrupted run", extra={"data": {"run_id": r.id}})
+                r.status, r.params = "queued", {**r.params, "_resume": True}
+
+    def enqueue(self, params: dict) -> str:
+        with session() as s:
+            r = Run(params=params, status="queued")
+            s.add(r)
+            s.flush()
+            return r.id
+
+    def _next(self):
+        with session() as s:
+            r = s.query(Run).filter(Run.status == "queued").order_by(Run.created_at).first()
+            if not r:
+                return None, None
+            resume = bool(r.params.get("_resume"))
+            r.status, r.updated_at = "running", utcnow()
+            return r.id, resume
+
+    def _loop(self):
+        from .orchestrator import graph as orch
+
+        while not self._stop.is_set():
+            run_id, resume = self._next()
+            if not run_id:
+                time.sleep(2)
+                continue
+            self.current = run_id
+            try:
+                orch.execute(run_id, fresh=not resume)
+            finally:
+                self.current = None
+
+
+worker = Worker()
+_scheduler = None
+
+
+def _job(name: str):
+    def fn():
+        log.info("scheduled job", extra={"data": {"job": name}})
+        if name == "long_form_production":
+            worker.enqueue({"source": "scheduler"})
+        elif name == "analytics":
+            from .agents.distribution import AnalyticsAgent
+
+            AnalyticsAgent().run({}, "scheduler")
+        elif name == "growth_review":
+            from .agents.distribution import GrowthOptimizationAgent
+
+            GrowthOptimizationAgent().run({}, "scheduler")
+
+    return fn
+
+
+def reload_scheduler():
+    global _scheduler
+    from apscheduler.schedulers.background import BackgroundScheduler
+    from apscheduler.triggers.cron import CronTrigger
+
+    if _scheduler:
+        _scheduler.shutdown(wait=False)
+        _scheduler = None
+    sch = get_schedule()
+    if not sch.get("enabled"):
+        return
+    _scheduler = BackgroundScheduler(timezone="UTC")
+    for name, job in sch["jobs"].items():
+        if job.get("active"):
+            _scheduler.add_job(_job(name), CronTrigger.from_crontab(job["cron"]), id=name, replace_existing=True, max_instances=1, coalesce=True)
+    _scheduler.start()

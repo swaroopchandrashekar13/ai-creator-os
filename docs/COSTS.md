@@ -1,0 +1,39 @@
+# Costs
+
+## Current default: $0 per video
+
+| Stage | Provider | Cost |
+|---|---|---|
+| Research, fact-check, script | offline composer, or Gemini free tier | $0 |
+| Voice | Kokoro-82M on your CPU (espeak-ng fallback) | $0 |
+| Visuals, thumbnails | procedural motion graphics on your CPU | $0 |
+| Music | procedural score on your CPU | $0 |
+| Upload, analytics | YouTube Data / Analytics API quota | $0 (quota-limited) |
+
+Your own costs are the host machine (CPU, ~25 MB storage per finished 6-minute
+video plus about the same in intermediates) and electricity or VM time. Measured on
+4 CPU cores: a 6-minute video plus two Shorts took about 8 minutes end to end; a 3-minute video plus two Shorts took about 3 minutes.
+
+## Guards
+
+- `CREATOR_OS_ALLOW_PAID_CALLS=false` by default. Every provider call that could
+  cost money goes through `costs.check_paid_call()` first.
+- Paid calls also need `DAILY_BUDGET_USD` and `MONTHLY_BUDGET_USD` above zero; a
+  call that would cross either limit raises `BudgetExceeded`.
+- Before production starts, the orchestrator estimates the video's cost
+  (`estimate_video_cost`, with its assumptions listed). If the estimate isn't
+  covered, the run **pauses** with the reason instead of spending.
+- Every call is recorded in `cost_entries` (provider, model, tokens, USD, run,
+  video). The Financial page shows today's and this month's spend by provider.
+- Budgets and the paid-call switch are server settings, so the dashboard can't raise them.
+
+## Price table
+
+`CREATOR_OS_PRICE_TABLE` holds USD per million input/output tokens per model. The
+defaults are placeholders taken at build time and may be out of date: check your
+provider's current pricing before enabling paid calls.
+
+## Revenue
+
+No RPM, CPM or revenue forecast is made anywhere. Revenue figures will come only
+from the YouTube Analytics API once the channel is monetised.

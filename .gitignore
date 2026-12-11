@@ -1,0 +1,10 @@
+.env
+backend/.env
+secrets/
+data/
+models/
+dashboard/node_modules/
+dashboard/dist/
+__pycache__/
+*.pyc
+.venv/

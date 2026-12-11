@@ -1,0 +1,376 @@
+"""CEO Orchestrator: the production workflow as a LangGraph state machine.
+
+* Persistent state: every step is checkpointed in SQLite (SqliteSaver), so a
+  crashed or paused run resumes from the last completed step.
+* Control: before each step the orchestrator reads the run's control flag
+  (pause / cancel) set from the dashboard.
+* Quality gate: a failing script review loops back to the scriptwriter once
+  with feedback, then fails the run.
+* Approval gate: publishing is behind a LangGraph interrupt; the run waits in
+  `awaiting_approval` until the owner approves in the dashboard (or CLI)."""
+from __future__ import annotations
+
+import sqlite3
+import threading
+from typing import Any, TypedDict
+
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+from .. import costs
+from ..agents import content, distribution, production
+from ..config import get_settings
+from ..db import Run, Topic, Video, session, utcnow
+from ..logging_setup import get_logger
+
+log = get_logger("orchestrator")
+
+
+class Cancelled(RuntimeError):
+    pass
+
+
+class Paused(RuntimeError):
+    pass
+
+
+class State(TypedDict, total=False):
+    run_id: str
+    params: dict
+    topic: dict
+    research: dict
+    fact_check: dict
+    script: dict
+    storyboard: dict
+    quality: dict
+    quality_attempts: int
+    estimate: dict
+    voice: dict
+    keyframes: dict
+    clips: dict
+    edit: dict
+    shorts: dict
+    thumbnails: dict
+    seo: dict
+    videos: dict  # {"long": video_id, "shorts": [ids]}
+    qa: dict
+    compliance: dict
+    approval: dict
+    publish: dict
+
+
+def _gate(state: State, step: str) -> None:
+    # The exception is raised after the session commits; raising inside it would roll the status back.
+    with session() as s:
+        r = s.get(Run, state["run_id"])
+        control = r.control
+        if control == "cancel":
+            r.status, r.updated_at = "cancelled", utcnow()
+        elif control == "pause":
+            r.status, r.updated_at = "paused", utcnow()
+        else:
+            r.status, r.current_step, r.updated_at = "running", step, utcnow()
+    if control == "cancel":
+        raise Cancelled(step)
+    if control == "pause":
+        raise Paused(step)
+
+
+def node(step: str):
+    def deco(fn):
+        def wrapped(state: State) -> dict:
+            _gate(state, step)
+            log.info("step started", extra={"data": {"step": step, "run_id": state["run_id"]}})
+            return fn(state)
+
+        wrapped.__name__ = step
+        return wrapped
+
+    return deco
+
+
+R = lambda s: s["run_id"]  # noqa: E731
+
+
+@node("discover_topic")
+def n_discover(s: State):
+    p = s.get("params", {})
+    out = content.TopicDiscoveryAgent().run({"niche": p.get("niche", ""), "preferred_slug": p.get("topic_slug")}, R(s))
+    return {"topic": out.model_dump()}
+
+
+@node("research")
+def n_research(s: State):
+    t = s["topic"]
+    out = content.ResearchAgent().run({"topic_id": t["topic_id"], "slug": t["slug"], "title": t["title"], "angle": t["angle"]}, R(s))
+    return {"research": out.model_dump()}
+
+
+@node("fact_check")
+def n_factcheck(s: State):
+    return {"fact_check": content.FactCheckingAgent().run({"dossier_path": s["research"]["dossier_path"]}, R(s)).model_dump()}
+
+
+@node("write_script")
+def n_script(s: State):
+    fb = s.get("quality", {}).get("issues", []) if s.get("quality") else []
+    out = content.ScriptwritingAgent().run({"topic_id": s["topic"]["topic_id"], "verified_path": s["fact_check"]["verified_path"], "feedback": fb}, R(s))
+    return {"script": out.model_dump()}
+
+
+@node("storyboard")
+def n_storyboard(s: State):
+    out = content.StoryboardAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"]}, R(s))
+    return {"storyboard": out.model_dump()}
+
+
+@node("quality_gate")
+def n_quality(s: State):
+    out = content.ContentQualityAgent().run({"script_path": s["script"]["script_path"], "storyboard_path": s["storyboard"]["storyboard_path"]}, R(s))
+    est = costs.estimate_video_cost(s["script"]["word_count"], n_shorts=2)
+    if est["total_usd"] > 0:
+        costs.check_paid_call(est["total_usd"])  # pauses the run (BudgetExceeded) if the budget can't cover it
+    return {"quality": out.model_dump(), "quality_attempts": s.get("quality_attempts", 0) + 1, "estimate": est}
+
+
+def route_quality(s: State) -> str:
+    if s["quality"]["passed"]:
+        return "voice"
+    if s.get("quality_attempts", 0) < 2 and s["script"]["provider"] != "offline_composer":
+        return "write_script"
+    return "quality_failed"
+
+
+@node("quality_failed")
+def n_quality_failed(s: State):
+    raise RuntimeError("Script rejected by Content Quality: " + "; ".join(s["quality"]["issues"]))
+
+
+@node("voice")
+def n_voice(s: State):
+    return {"voice": production.VoiceGenerationAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"]}, R(s)).model_dump()}
+
+
+@node("keyframes")
+def n_keyframes(s: State):
+    return {"keyframes": production.ImageGenerationAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"]}, R(s)).model_dump()}
+
+
+@node("render_scenes")
+def n_clips(s: State):
+    out = production.VideoGenerationAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"]}, R(s))
+    return {"clips": out.model_dump()}
+
+
+@node("edit_video")
+def n_edit(s: State):
+    out = production.VideoEditingAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
+                                              "clips": s["clips"]["clips"]}, R(s))
+    return {"edit": out.model_dump()}
+
+
+@node("shorts")
+def n_shorts(s: State):
+    out = production.ShortsGenerationAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
+                                                  "count": s.get("params", {}).get("shorts", 2)}, R(s))
+    return {"shorts": out.model_dump()}
+
+
+@node("thumbnails")
+def n_thumbs(s: State):
+    out = production.ThumbnailGenerationAgent().run({"script_path": s["script"]["script_path"], "storyboard_path": s["storyboard"]["storyboard_path"]}, R(s))
+    return {"thumbnails": out.model_dump()}
+
+
+@node("seo")
+def n_seo(s: State):
+    out = distribution.SEOAgent().run({"script_path": s["script"]["script_path"], "chapters": s["edit"]["chapters"], "duration_s": s["edit"]["duration_s"],
+                                       "shorts": s["shorts"]["shorts"]}, R(s))
+    return {"seo": out.model_dump()}
+
+
+@node("register_videos")
+def n_register(s: State):
+    """Idempotent: re-running this step reuses the rows created earlier."""
+    run_id, tid = R(s), s["topic"]["topic_id"]
+    with session() as db:
+        existing = {v.path: v for v in db.query(Video).filter_by(run_id=run_id)}
+        long_v = existing.get(s["edit"]["video_path"]) or Video(run_id=run_id, topic_id=tid, kind="long", path=s["edit"]["video_path"])
+        long_v.thumbnail_path = s["thumbnails"]["long_variants"][0]
+        long_v.captions_path = s["edit"]["captions_path"]
+        long_v.duration_s = s["edit"]["duration_s"]
+        long_v.metadata_ = s["seo"]["long"]
+        db.add(long_v)
+        db.flush()
+        short_ids = []
+        for sh, meta in zip(s["shorts"]["shorts"], s["seo"]["shorts"]):
+            v = existing.get(sh["path"]) or Video(run_id=run_id, topic_id=tid, kind="short", path=sh["path"])
+            v.parent_id, v.captions_path, v.duration_s, v.metadata_ = long_v.id, sh["captions_path"], sh["duration_s"], meta
+            db.add(v)
+            db.flush()
+            short_ids.append(v.id)
+        topic = db.get(Topic, tid)
+        topic.status = "produced"
+        ids = {"long": long_v.id, "shorts": short_ids}
+    for vid in [ids["long"], *ids["shorts"]]:
+        costs.record("pipeline", "", {"note": "free providers"}, 0.0, run_id=run_id, video_id=vid)
+    return {"videos": ids}
+
+
+@node("video_qa")
+def n_qa(s: State):
+    results, all_ok = {}, True
+    with session() as db:
+        vids = [(v.id, v.path, v.captions_path, v.kind) for v in db.query(Video).filter(Video.id.in_([s["videos"]["long"], *s["videos"]["shorts"]]))]
+    for vid, path, caps, kind in vids:
+        out = distribution.VideoQAAgent().run({"video_path": path, "captions_path": caps, "kind": kind}, R(s))
+        results[vid] = out.model_dump()
+        all_ok &= out.passed
+        with session() as db:
+            db.get(Video, vid).qa = out.model_dump()
+    return {"qa": {"passed": all_ok, "results": results}}
+
+
+@node("compliance")
+def n_compliance(s: State):
+    results, ok = {}, True
+    with session() as db:
+        vids = [(v.id, dict(v.metadata_)) for v in db.query(Video).filter(Video.id.in_([s["videos"]["long"], *s["videos"]["shorts"]]))]
+    for vid, meta in vids:
+        out = distribution.ComplianceAgent().run({"video_id": vid, "verified_path": s["fact_check"]["verified_path"], "metadata": meta}, R(s))
+        results[vid] = out.model_dump()
+        ok &= out.passed
+    if not (ok and s["qa"]["passed"]):
+        raise RuntimeError("Rejected: QA or compliance failed. Assets are preserved for review; see the Compliance page.")
+    return {"compliance": {"passed": ok, "results": results}}
+
+
+@node("await_approval")
+def n_approval(s: State):
+    with session() as db:
+        r = db.get(Run, R(s))
+        r.status = "awaiting_approval"
+    decision = interrupt({"message": "Review the video, Shorts and metadata, then approve upload.", "videos": s["videos"]})
+    if not decision or not decision.get("approved"):
+        return {"approval": {"approved": False}}
+    with session() as db:
+        for vid in decision.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]:
+            db.get(Video, vid).approved = True
+    return {"approval": decision}
+
+
+def route_approval(s: State) -> str:
+    return "publish" if s.get("approval", {}).get("approved") else END
+
+
+@node("publish")
+def n_publish(s: State):
+    a = s["approval"]
+    ids = a.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]
+    out = distribution.YouTubePublishingAgent().run({"video_ids": ids, "privacy": a.get("privacy", "unlisted"), "publish_at": a.get("publish_at"),
+                                                     "approved_by_owner": True}, R(s))
+    return {"publish": out.model_dump()}
+
+
+def build_graph(checkpointer=None):
+    g = StateGraph(State)
+    for name, fn in [("discover_topic", n_discover), ("research", n_research), ("fact_check", n_factcheck), ("write_script", n_script),
+                     ("storyboard", n_storyboard), ("quality_gate", n_quality), ("quality_failed", n_quality_failed), ("voice", n_voice),
+                     ("keyframes", n_keyframes), ("render_scenes", n_clips), ("edit_video", n_edit), ("shorts", n_shorts),
+                     ("thumbnails", n_thumbs), ("seo", n_seo), ("register_videos", n_register), ("video_qa", n_qa),
+                     ("compliance", n_compliance), ("await_approval", n_approval), ("publish", n_publish)]:
+        g.add_node(name, fn)
+    g.add_edge(START, "discover_topic")
+    for a, b in [("discover_topic", "research"), ("research", "fact_check"), ("fact_check", "write_script"), ("write_script", "storyboard"),
+                 ("storyboard", "quality_gate"), ("voice", "keyframes"), ("keyframes", "render_scenes"), ("render_scenes", "edit_video"),
+                 ("edit_video", "shorts"), ("shorts", "thumbnails"), ("thumbnails", "seo"), ("seo", "register_videos"),
+                 ("register_videos", "video_qa"), ("video_qa", "compliance"), ("compliance", "await_approval"), ("publish", END)]:
+        g.add_edge(a, b)
+    g.add_conditional_edges("quality_gate", route_quality, ["voice", "write_script", "quality_failed"])
+    g.add_edge("quality_failed", END)
+    g.add_conditional_edges("await_approval", route_approval, ["publish", END])
+    return g.compile(checkpointer=checkpointer)
+
+
+# --------------------------------------------------------------------------- runner
+_lock = threading.Lock()
+_graph = None
+
+
+def graph():
+    global _graph
+    with _lock:
+        if _graph is None:
+            conn = sqlite3.connect(str(get_settings().checkpoint_path), check_same_thread=False)
+            _graph = build_graph(SqliteSaver(conn))
+        return _graph
+
+
+def create_run(params: dict | None = None) -> str:
+    with session() as s:
+        r = Run(params=params or {}, status="queued")
+        s.add(r)
+        s.flush()
+        return r.id
+
+
+def _config(run_id: str) -> dict:
+    return {"configurable": {"thread_id": run_id}, "recursion_limit": 60}
+
+
+def execute(run_id: str, resume: Any = None, fresh: bool = False) -> dict:
+    """Run (or resume) a workflow until it finishes, pauses, fails or waits for approval."""
+    g = graph()
+    with session() as s:
+        r = s.get(Run, run_id)
+        params = r.params
+        r.control = ""
+        r.error = None
+        r.status = "running"
+    try:
+        if fresh:
+            inp: Any = {"run_id": run_id, "params": params}
+        elif resume is not None:
+            inp = Command(resume=resume)
+        elif g.get_state(_config(run_id)).values:
+            inp = None  # continue from the last checkpoint
+        else:
+            inp = {"run_id": run_id, "params": params}  # nothing checkpointed yet: start from the beginning
+        g.invoke(inp, _config(run_id))
+        snap = g.get_state(_config(run_id))
+        status = "awaiting_approval" if snap.next and "await_approval" in snap.next else "completed"
+        with session() as s:
+            r = s.get(Run, run_id)
+            if not snap.next and snap.values.get("approval", {}).get("approved") is False:
+                status = "completed"
+            r.status, r.updated_at = status, utcnow()
+            if status == "completed":
+                r.current_step = "done"
+        return {"run_id": run_id, "status": status}
+    except Paused:
+        return {"run_id": run_id, "status": "paused"}
+    except Cancelled:
+        return {"run_id": run_id, "status": "cancelled"}
+    except (costs.BudgetExceeded, costs.PaidCallsDisabled) as e:
+        with session() as s:
+            r = s.get(Run, run_id)
+            r.status, r.error = "paused", f"Budget guard: {e}"
+        return {"run_id": run_id, "status": "paused", "error": str(e)}
+    except Exception as e:
+        log.exception("run failed")
+        with session() as s:
+            r = s.get(Run, run_id)
+            r.status, r.error, r.updated_at = "failed", f"{type(e).__name__}: {e}"[:4000], utcnow()
+        return {"run_id": run_id, "status": "failed", "error": str(e)}
+
+
+def start_async(run_id: str, **kw) -> threading.Thread:
+    t = threading.Thread(target=execute, args=(run_id,), kwargs=kw, daemon=True, name=f"run-{run_id}")
+    t.start()
+    return t
+
+
+def run_state(run_id: str) -> dict:
+    snap = graph().get_state(_config(run_id))
+    return {"values": snap.values, "next": list(snap.next or [])}

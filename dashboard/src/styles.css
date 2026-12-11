@@ -1,0 +1,36 @@
+:root { --bg:#0f1220; --panel:#171b2e; --line:#262b45; --text:#e8eaf3; --muted:#8a90ad; --accent:#ffb547; --ok:#3ecf8e; --bad:#ff5d6c; --warn:#ffb547; --run:#5aa9ff;
+  font-family: Inter, system-ui, sans-serif; color: var(--text); background: var(--bg); }
+* { box-sizing: border-box } body { margin: 0 }
+.shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh }
+nav { background: #0b0e19; border-right: 1px solid var(--line); padding: 18px 10px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; overflow: auto }
+.brand { font-weight: 800; color: var(--accent); padding: 4px 10px 16px; letter-spacing: .3px }
+nav a { color: var(--muted); text-decoration: none; padding: 7px 10px; border-radius: 6px; font-size: 14px }
+nav a.active, nav a:hover { color: var(--text); background: var(--panel) }
+main { padding: 24px 32px; max-width: 1280px }
+h1 { margin: 0 0 18px; font-size: 24px } h3 { margin: 0; font-size: 16px } h4 { margin: 14px 0 6px }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px }
+.card > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 12px }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px }
+.stats div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px }
+.stats b { display: block; font-size: 26px } .stats span { color: var(--muted); font-size: 13px }
+table { width: 100%; border-collapse: collapse; font-size: 14px } th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { color: var(--muted); font-weight: 500 }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; text-transform: capitalize; border: 1px solid }
+.badge.ok { color: var(--ok) } .badge.bad { color: var(--bad) } .badge.warn { color: var(--warn) } .badge.run { color: var(--run) } .badge.muted { color: var(--muted) }
+.chip { display: inline-block; margin: 0 6px 4px 0; padding: 2px 8px; border-radius: 6px; font-size: 12px; background: #20253d }
+.chip.on { color: var(--ok) } .chip.off { color: var(--muted); text-decoration: line-through }
+.muted { color: var(--muted) } .small { font-size: 12px } .error { color: var(--bad) } .ok { color: var(--ok) }
+button { background: #252b48; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; font: inherit; font-size: 14px }
+button:hover { border-color: var(--muted) } button:disabled { opacity: .5; cursor: default }
+button.primary { background: var(--accent); color: #1a1206; border-color: var(--accent); font-weight: 600 } button.danger { color: var(--bad) }
+input, select { background: #0f1325; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; font-size: 14px }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0 } .row label { display: flex; gap: 8px; align-items: center }
+.row input[type=password] { min-width: 320px } .actions { display: inline-flex; gap: 6px }
+.media { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px } .media video { width: 100%; border-radius: 8px; background: #000 }
+.media.vertical { grid-template-columns: 1fr } .media.vertical video { max-height: 520px }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px } .grid .card { margin: 0 }
+.tabs { display: flex; gap: 6px; margin: 8px 0 } .tabs button.on { border-color: var(--accent); color: var(--accent) }
+pre.desc { white-space: pre-wrap; font-family: inherit; font-size: 13px; color: #c8cbe0; max-height: 320px; overflow: auto; background: #0f1325; padding: 10px; border-radius: 6px }
+.checks td:first-child { width: 22px; font-weight: 700 } .section p { line-height: 1.55 }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px } .thumbs img, .thumbs video { width: 100%; border-radius: 6px; max-height: 240px; object-fit: contain; background: #000 }
+code { background: #0f1325; padding: 1px 6px; border-radius: 4px }

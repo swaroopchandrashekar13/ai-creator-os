@@ -1,0 +1,413 @@
+"""Research and content agents: topic discovery, research, fact-checking,
+scriptwriting, storyboarding and content quality."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from ..db import ResearchSource, Script, Topic, session
+from ..providers import research as research_providers
+from ..providers.llm import LLMChain
+from .base import Agent, NonRetryable
+from .common import WPM, content_hash, jaccard, load_json, run_dir, save_json, sentences, shingles, slugify, words
+
+RELIABLE = {"official", "academic", "primary", "peer-reviewed", "reference"}
+
+
+# =========================================================================== Topic discovery
+class TopicIn(BaseModel):
+    niche: str = ""
+    exclude_slugs: list[str] = Field(default_factory=list)
+    preferred_slug: str | None = None
+
+
+class TopicOut(BaseModel):
+    topic_id: str
+    slug: str
+    title: str
+    angle: str
+    format: str
+    score: float
+    breakdown: dict
+    candidates: list[dict]
+    signal_source: str
+
+
+WEIGHTS = {"evergreen": 0.25, "story_strength": 0.25, "visual_potential": 0.2, "low_cost": 0.1, "novelty": 0.2}
+
+
+class TopicDiscoveryAgent(Agent[TopicIn, TopicOut]):
+    name = "topic_discovery"
+    responsibility = "Find candidate video topics, score them, avoid repeats, and select one for production."
+    system_prompt = "You propose original, evergreen, evidence-based video topics. Never repeat a produced topic."
+    input_model, output_model = TopicIn, TopicOut
+    permissions = frozenset({"llm", "web_research", "youtube_read", "db_write"})
+
+    def execute(self, p: TopicIn, run_id: str) -> TopicOut:
+        with session() as s:
+            produced = {t.slug for t in s.execute(select(Topic).where(Topic.status == "produced")).scalars()}
+        exclude = produced | set(p.exclude_slugs)
+        cands = []
+        for pack in research_providers.load_seed_packs():
+            sig = pack.get("signals", {})
+            novelty = 0.0 if pack["slug"] in exclude else 1.0
+            parts = {
+                "evergreen": sig.get("evergreen", 0.5),
+                "story_strength": sig.get("story_strength", 0.5),
+                "visual_potential": sig.get("visual_potential", 0.5),
+                "low_cost": 1 - sig.get("production_cost", 0.5),
+                "novelty": novelty,
+            }
+            score = round(sum(WEIGHTS[k] * v for k, v in parts.items()), 4)
+            cands.append({"slug": pack["slug"], "title": pack["title"], "angle": pack.get("angle", ""), "format": pack.get("format", "explainer"),
+                          "category": pack.get("category", ""), "score": score, "breakdown": parts, "excluded": pack["slug"] in exclude,
+                          "assumption": sig.get("assumption_note", "")})
+        self.note_call(provider="seed_pack", candidates=len(cands))
+        eligible = [c for c in cands if not c["excluded"]]
+        if p.niche:
+            in_niche = [c for c in eligible if p.niche.lower() in (c["category"] + " " + c["title"]).lower()]
+            eligible = in_niche or eligible
+        if not eligible:
+            raise NonRetryable("No unproduced topics left in the candidate pool. Add seed packs or configure an LLM provider to generate new ideas.")
+        if p.preferred_slug:
+            chosen = next((c for c in eligible if c["slug"] == p.preferred_slug), None) or max(eligible, key=lambda c: c["score"])
+        else:
+            chosen = max(eligible, key=lambda c: c["score"])
+        with session() as s:
+            t = s.execute(select(Topic).where(Topic.slug == chosen["slug"])).scalar_one_or_none()
+            if not t:
+                t = Topic(slug=chosen["slug"], title=chosen["title"], angle=chosen["angle"], format=chosen["format"])
+                s.add(t)
+            t.score, t.score_breakdown, t.status, t.run_id = chosen["score"], chosen["breakdown"], "selected", run_id
+            s.flush()
+            tid = t.id
+        return TopicOut(topic_id=tid, slug=chosen["slug"], title=chosen["title"], angle=chosen["angle"], format=chosen["format"],
+                        score=chosen["score"], breakdown=chosen["breakdown"], candidates=sorted(cands, key=lambda c: -c["score"]),
+                        signal_source="seed_pack editor estimates (not measured audience data)")
+
+
+# =========================================================================== Research
+class ResearchIn(BaseModel):
+    topic_id: str
+    slug: str
+    title: str
+    angle: str = ""
+
+
+class ResearchOut(BaseModel):
+    dossier_path: str
+    provider: str
+    n_facts: int
+    n_sources: int
+
+
+class ResearchAgent(Agent[ResearchIn, ResearchOut]):
+    name = "research"
+    responsibility = "Collect reliable sources and checkable facts for the selected topic."
+    system_prompt = research_providers.RESEARCH_PROMPT
+    input_model, output_model = ResearchIn, ResearchOut
+    permissions = frozenset({"llm", "web_research", "db_write"})
+
+    def execute(self, p: ResearchIn, run_id: str) -> ResearchOut:
+        dossier = None
+        pack = research_providers.seed_pack(p.slug)
+        if pack:
+            dossier = pack
+        else:
+            try:
+                dossier = research_providers.gemini_grounded(p.title, p.angle)
+                # seed packs come with narration/visual hints; grounded research does not
+            except Exception as e:
+                raise NonRetryable(f"No research provider could research '{p.title}': {e}") from e
+        self.note_call(provider=dossier.get("_provider"))
+        dossier.setdefault("title", p.title)
+        dossier.setdefault("angle", p.angle)
+        path = save_json(run_dir(run_id) / "research" / "dossier.json", dossier)
+        with session() as s:
+            for src in dossier.get("sources", []):
+                s.add(ResearchSource(topic_id=p.topic_id, title=src.get("title", ""), url=src.get("url", ""),
+                                     publisher=src.get("publisher", ""), reliability=src.get("reliability", "unknown")))
+        return ResearchOut(dossier_path=path, provider=dossier.get("_provider", "unknown"), n_facts=len(dossier.get("facts", [])),
+                           n_sources=len(dossier.get("sources", [])))
+
+
+# =========================================================================== Fact checking
+class FactCheckIn(BaseModel):
+    dossier_path: str
+
+
+class FactCheckOut(BaseModel):
+    verified_path: str
+    method: str
+    verified: int
+    rejected: list[dict]
+
+
+NUMBER = re.compile(r"\d")
+
+
+class FactCheckingAgent(Agent[FactCheckIn, FactCheckOut]):
+    name = "fact_check"
+    responsibility = "Check every factual claim against its sources; drop anything unsupported or uncertain."
+    system_prompt = ("You are a strict fact-checker. For each claim, search for independent reliable sources and answer "
+                     "supported, unsupported or uncertain. Prefer official, academic and primary sources.")
+    input_model, output_model = FactCheckIn, FactCheckOut
+    permissions = frozenset({"llm", "web_research"})
+
+    def execute(self, p: FactCheckIn, run_id: str) -> FactCheckOut:
+        d = load_json(p.dossier_path)
+        srcs = {s["id"]: s for s in d.get("sources", [])}
+        verified, rejected = [], []
+        llm = LLMChain()
+        live = llm.available() and d.get("_provider") != "seed_pack"
+        verdicts = self._llm_verdicts(llm, d["facts"]) if live else {}
+        for f in d.get("facts", []):
+            cited = [srcs[s] for s in f.get("sources", []) if s in srcs]
+            reasons = []
+            if not cited:
+                reasons.append("no source cited")
+            reliable = [s for s in cited if s.get("reliability") in RELIABLE]
+            if cited and not reliable:
+                reasons.append("no reliable source among citations")
+            if NUMBER.search(f.get("claim", "")) and len(cited) < 2 and not any(s.get("reliability") in {"primary", "official", "academic", "peer-reviewed"} for s in cited):
+                reasons.append("numeric claim needs a primary/official source or two independent sources")
+            if live:
+                v = verdicts.get(f["id"], "uncertain")
+                if v != "supported":
+                    reasons.append(f"live check verdict: {v}")
+            if reasons:
+                rejected.append({"id": f["id"], "claim": f.get("claim"), "reasons": reasons})
+            else:
+                f["verification"] = {"method": "llm_grounded" if live else "citation_audit", "sources": [s["url"] for s in cited]}
+                verified.append(f)
+        if len(verified) < 6:
+            raise NonRetryable(f"Only {len(verified)} claims survived fact-checking; not enough for a video.")
+        d["facts"] = verified
+        d["fact_check"] = {"method": "llm_grounded" if live else "citation_audit", "rejected": rejected,
+                           "note": None if live else "Seed-pack claims were audited for reliable citations; sources were not re-fetched in this run. Configure Gemini to re-verify claims live."}
+        path = save_json(Path(p.dossier_path).with_name("verified.json"), d)
+        return FactCheckOut(verified_path=path, method=d["fact_check"]["method"], verified=len(verified), rejected=rejected)
+
+    def _llm_verdicts(self, llm, facts) -> dict:
+        claims = "\n".join(f'{f["id"]}: {f["claim"]}' for f in facts)
+        prompt = f"Check each claim using Google Search. Return ONLY JSON {{\"<id>\": \"supported|unsupported|uncertain\"}}.\n\n{claims}"
+        res = llm.generate(prompt, system=self.system_prompt, complexity="smart", grounded=True)
+        self.note_call(provider=res.provider, model=res.model, tokens_out=res.tokens_out)
+        try:
+            return res.json()
+        except Exception:
+            return {}
+
+
+# =========================================================================== Script
+class ScriptIn(BaseModel):
+    topic_id: str
+    verified_path: str
+    feedback: list[str] = Field(default_factory=list)
+
+
+class ScriptOut(BaseModel):
+    script_id: str
+    script_path: str
+    word_count: int
+    est_duration_s: float
+    provider: str
+
+
+SCRIPT_PROMPT = """Write an original YouTube documentary script from ONLY these verified facts.
+Title idea: {title}
+Angle: {angle}
+Sections: {sections}
+Facts (id: claim):
+{facts}
+{feedback}
+Return ONLY JSON: {{"title": "...", "sections": [{{"id": "...", "title": "...", "beats": [{{"fact_ids": ["f1"], "text": "spoken narration"}}]}}],
+"shorts": [{{"title": "...", "hook": "...", "fact_ids": ["f1","f2"], "payoff": "..."}}]}}
+Rules: open with a hook in the first two sentences; plain spoken English; every beat must be supported by the cited fact ids;
+no claims beyond the facts; no padding: length follows the material; 3 shorts ideas that stand alone."""
+
+
+class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
+    name = "scriptwriter"
+    responsibility = "Turn verified facts into an original, well-structured narration script and Shorts ideas."
+    system_prompt = "You are a documentary scriptwriter. Clear, vivid, accurate. Never add facts that were not supplied."
+    input_model, output_model = ScriptIn, ScriptOut
+    permissions = frozenset({"llm", "db_write"})
+
+    def execute(self, p: ScriptIn, run_id: str) -> ScriptOut:
+        d = load_json(p.verified_path)
+        facts = {f["id"]: f for f in d["facts"]}
+        llm = LLMChain()
+        if llm.available():
+            prompt = SCRIPT_PROMPT.format(
+                title=d.get("title"), angle=d.get("angle"), sections=[s["title"] for s in d.get("sections", [])],
+                facts="\n".join(f'{f["id"]}: {f["claim"]}' for f in d["facts"]),
+                feedback=("Fix these issues from the quality review: " + "; ".join(p.feedback)) if p.feedback else "")
+            res = llm.generate(prompt, system=self.system_prompt, complexity="smart", json_mode=True)
+            self.note_call(provider=res.provider, model=res.model, tokens_in=res.tokens_in, tokens_out=res.tokens_out)
+            script = res.json()
+            provider = res.provider
+            for sec in script["sections"]:
+                sec["beats"] = [b for b in sec["beats"] if all(fid in facts for fid in b.get("fact_ids", [])) and b.get("fact_ids")]
+        else:
+            script = self._compose_offline(d)
+            provider = "offline_composer"
+        script["topic_title"] = d.get("title")
+        script.setdefault("working_title", d.get("working_title", ""))
+        script["angle"] = d.get("angle")
+        script["sources"] = d.get("sources", [])
+        script["provider"] = provider
+        text = " ".join(b["text"] for s in script["sections"] for b in s["beats"])
+        wc = len(words(text))
+        h = content_hash({"sections": script["sections"]})
+        path = save_json(run_dir(run_id) / "script" / "script.json", script)
+        with session() as s:
+            existing = s.execute(select(Script).where(Script.content_hash == h)).scalar_one_or_none()
+            if existing and existing.run_id != run_id:
+                prev_topic = s.get(Topic, existing.topic_id)
+                if prev_topic and prev_topic.status == "produced":
+                    raise NonRetryable("This exact script was already produced in an earlier run (duplicate prevention).")
+                existing.run_id = run_id  # earlier run never finished; adopt its script record
+            if not existing:
+                rec = Script(topic_id=p.topic_id, run_id=run_id, kind="long", content=script, content_hash=h, fact_check=d.get("fact_check", {}))
+                s.add(rec)
+                s.flush()
+                sid = rec.id
+            else:
+                sid = existing.id
+        return ScriptOut(script_id=sid, script_path=path, word_count=wc, est_duration_s=round(wc / WPM * 60, 1), provider=provider)
+
+    @staticmethod
+    def _compose_offline(d: dict) -> dict:
+        """Deterministic composition from a curated pack: facts already carry
+        narration written for voice-over; the composer orders them by section,
+        keeps only verified facts and carries the pack's Shorts plans."""
+        by_section: dict[str, list] = {}
+        for f in d["facts"]:
+            by_section.setdefault(f.get("section", "main"), []).append(f)
+        sections = []
+        for sec in d.get("sections", [{"id": k, "title": k.title()} for k in by_section]):
+            beats = [{"fact_ids": [f["id"]], "text": f.get("narration") or f["claim"], "visual": f.get("visual")} for f in by_section.get(sec["id"], [])]
+            if beats:
+                sections.append({"id": sec["id"], "title": sec["title"], "beats": beats})
+        verified_ids = {f["id"] for f in d["facts"]}
+        shorts = [{"title": s["title"], "hook": s["hook"], "fact_ids": [x for x in s["facts"] if x in verified_ids], "payoff": s["payoff"]}
+                  for s in d.get("shorts", [])]
+        return {"title": d.get("title"), "sections": sections, "shorts": [s for s in shorts if len(s["fact_ids"]) >= 1]}
+
+
+# =========================================================================== Storyboard
+class StoryboardIn(BaseModel):
+    script_path: str
+    verified_path: str
+
+
+class StoryboardOut(BaseModel):
+    storyboard_path: str
+    scenes: int
+
+
+def infer_visual(text: str, section_title: str) -> dict:
+    nums = re.findall(r"\b(\d[\d,]*(?:\.\d+)?)\b", text)
+    if nums:
+        v = float(nums[0].replace(",", ""))
+        return {"type": "big_stat", "value": v, "label": sentences(text)[0][:90]}
+    sents = sentences(text)
+    if len(sents) >= 3:
+        return {"type": "text_reveal", "headline": section_title, "lines": [s[:60] for s in sents[:3]]}
+    return {"type": "quote", "text": sents[0][:140] if sents else section_title, "attribution": section_title}
+
+
+class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
+    name = "storyboard"
+    responsibility = "Convert the script into individual visual scenes with timing intent."
+    system_prompt = "Choose a visual for each beat that explains, not decorates: data as charts, sequences as flows, dates as timelines."
+    input_model, output_model = StoryboardIn, StoryboardOut
+    permissions = frozenset({"llm"})
+
+    def execute(self, p: StoryboardIn, run_id: str) -> StoryboardOut:
+        script = load_json(p.script_path)
+        facts = {f["id"]: f for f in load_json(p.verified_path)["facts"]}
+        scenes = []
+        part = 0
+        for si, sec in enumerate(script["sections"]):
+            if si > 0:
+                part += 1
+                scenes.append({"id": f"ch{si}", "section": sec["title"], "kind": "chapter", "text": "",
+                               "visual": {"type": "chapter", "number": part, "title": sec["title"]}, "min_duration": 2.2})
+            for bi, beat in enumerate(sec["beats"]):
+                vis = beat.get("visual")
+                if not vis:
+                    fid = (beat.get("fact_ids") or [None])[0]
+                    vis = facts.get(fid, {}).get("visual") or infer_visual(beat["text"], sec["title"])
+                scenes.append({"id": f"s{si}_{bi}", "section": sec["title"] if si > 0 else "", "kind": "narration", "text": beat["text"],
+                               "fact_ids": beat.get("fact_ids", []), "visual": vis, "min_duration": 3.0})
+        path = save_json(run_dir(run_id) / "storyboard" / "storyboard.json", {"title": script.get("title"), "scenes": scenes})
+        return StoryboardOut(storyboard_path=path, scenes=len(scenes))
+
+
+# =========================================================================== Content quality
+class QualityIn(BaseModel):
+    script_path: str
+    storyboard_path: str
+
+
+class QualityOut(BaseModel):
+    passed: bool
+    score: float
+    issues: list[str]
+    metrics: dict
+
+
+class ContentQualityAgent(Agent[QualityIn, QualityOut]):
+    name = "content_quality"
+    responsibility = "Review narrative quality and structure; reject weak or repetitive scripts before production."
+    system_prompt = "Judge clarity, structure, originality and accuracy. Reject padding, repetition and unsupported claims."
+    input_model, output_model = QualityIn, QualityOut
+    permissions = frozenset()
+
+    def execute(self, p: QualityIn, run_id: str) -> QualityOut:
+        script = load_json(p.script_path)
+        sb = load_json(p.storyboard_path)
+        beats = [b for s in script["sections"] for b in s["beats"]]
+        text = " ".join(b["text"] for b in beats)
+        sents = sentences(text)
+        wc = len(words(text))
+        issues = []
+        if len(script["sections"]) < 3:
+            issues.append("fewer than 3 sections")
+        if wc < 250:
+            issues.append(f"script too short for long-form ({wc} words)")
+        if any(not b.get("fact_ids") for b in beats):
+            issues.append("a beat is not tied to a verified fact")
+        avg_len = wc / max(1, len(sents))
+        if avg_len > 28:
+            issues.append(f"sentences too long for narration (avg {avg_len:.1f} words)")
+        first = " ".join(sentences(beats[0]["text"])[:2]) if beats else ""
+        if not (re.search(r"\d", first) or "?" in first or len(words(first)) < 45):
+            issues.append("opening lacks a concrete hook")
+        # internal repetition: near-duplicate sentences
+        sh = [shingles(s, 4) for s in sents]
+        dup = sum(1 for i in range(len(sh)) for j in range(i + 1, len(sh)) if jaccard(sh[i], sh[j]) > 0.6)
+        if dup:
+            issues.append(f"{dup} near-duplicate sentence pairs")
+        # repetition against earlier scripts (reused-content risk)
+        from ..db import Script as ScriptRec
+
+        mine = shingles(text, 5)
+        with session() as s:
+            prior = [r.content for r in s.execute(select(ScriptRec).where(ScriptRec.run_id != run_id)).scalars()]
+        max_sim = max([jaccard(mine, shingles(" ".join(b["text"] for sec in c.get("sections", []) for b in sec["beats"]), 5)) for c in prior] + [0.0])
+        if max_sim > 0.3:
+            issues.append(f"too similar to an earlier script (overlap {max_sim:.2f})")
+        visual_types = {sc["visual"]["type"] for sc in sb["scenes"]}
+        if len(visual_types) < 4:
+            issues.append("visual variety too low (fewer than 4 scene types)")
+        score = round(max(0.0, 1.0 - 0.2 * len(issues)), 2)
+        return QualityOut(passed=not issues, score=score, issues=issues, metrics={
+            "words": wc, "sentences": len(sents), "avg_sentence_words": round(avg_len, 1), "sections": len(script["sections"]),
+            "scenes": len(sb["scenes"]), "visual_types": sorted(visual_types), "max_similarity_to_prior": round(max_sim, 3),
+            "planned_minutes": round(wc / WPM, 1)})

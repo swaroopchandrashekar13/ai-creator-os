@@ -1,0 +1,389 @@
+"""FastAPI service: control plane for the dashboard.
+
+Auth: every /api route requires `Authorization: Bearer <CREATOR_OS_OWNER_TOKEN>`
+(or ?token= for media URLs used by <video>/<img> tags). If no owner token is
+configured, the API only accepts requests from localhost."""
+from __future__ import annotations
+
+import hmac
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
+
+from .. import costs, secrets_store
+from ..agents.registry import AGENTS
+from ..config import get_settings
+from ..db import AgentRun, ComplianceReport, Publication, Run, Topic, Video, init_db, session
+from ..logging_setup import setup_logging
+from ..providers.llm import LLMChain
+from ..providers.tts import TTSChain
+from ..worker import get_schedule, reload_scheduler, set_schedule, worker
+
+ALLOWED_SECRETS = {"gemini_api_key", "openrouter_api_key", "youtube_api_key"}
+PUBLIC = {"/api/health", "/api/youtube/oauth/callback"}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    setup_logging()
+    init_db()
+    worker.start()
+    reload_scheduler()
+    yield
+    worker.stop()
+
+
+app = FastAPI(title="AI Creator OS", version="0.1.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def auth(request: Request, call_next):
+    path = request.url.path
+    if path.startswith(("/api", "/media")) and path not in PUBLIC:
+        token = get_settings().owner_token.get_secret_value()
+        if token:
+            given = request.headers.get("authorization", "").removeprefix("Bearer ").strip() or request.query_params.get("token", "")
+            if not hmac.compare_digest(given, token):
+                return JSONResponse({"detail": "unauthorized"}, status_code=401)
+        elif request.client and request.client.host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+            return JSONResponse({"detail": "Set CREATOR_OS_OWNER_TOKEN to allow remote access"}, status_code=401)
+    return await call_next(request)
+
+
+def _run_dict(r: Run) -> dict:
+    return {"id": r.id, "status": r.status, "current_step": r.current_step, "params": r.params, "error": r.error,
+            "created_at": r.created_at, "updated_at": r.updated_at, "cost_usd": costs.run_cost(r.id)}
+
+
+def _video_dict(v: Video) -> dict:
+    return {"id": v.id, "run_id": v.run_id, "kind": v.kind, "parent_id": v.parent_id, "duration_s": v.duration_s, "status": v.status,
+            "approved": v.approved, "metadata": v.metadata_, "qa": v.qa, "compliance": v.compliance, "created_at": v.created_at,
+            "file_url": f"/media/videos/{v.id}/file", "thumbnail_url": f"/media/videos/{v.id}/thumbnail" if v.thumbnail_path else None,
+            "captions_url": f"/media/videos/{v.id}/captions" if v.captions_path else None,
+            "captions_vtt_url": f"/media/videos/{v.id}/captions.vtt" if v.captions_path else None}
+
+
+# ------------------------------------------------------------------ health / overview
+@app.get("/api/health")
+def health():
+    return {"ok": True, "worker_running": worker.current, "time": datetime.utcnow().isoformat()}
+
+
+@app.get("/api/overview")
+def overview():
+    from ..youtube.client import is_connected
+
+    with session() as s:
+        runs = [_run_dict(r) for r in s.query(Run).order_by(Run.created_at.desc()).limit(10)]
+        counts = {st: s.query(Run).filter_by(status=st).count() for st in ("queued", "running", "paused", "awaiting_approval", "completed", "failed")}
+        videos = s.query(Video).count()
+        uploaded = s.query(Publication).filter_by(status="uploaded").count()
+    llm = LLMChain()
+    return {"runs": runs, "run_counts": counts, "videos": videos, "uploaded": uploaded, "costs": costs.summary(),
+            "providers": {"llm": [{"name": p.name, "available": p.available() or p.name == "offline"} for p in llm.providers],
+                          "tts": [{"name": p.name, "available": p.available()} for p in TTSChain().providers],
+                          "images": [{"name": "motion_graphics", "available": True}]},
+            "youtube_connected": is_connected(), "current_run": worker.current, "schedule_enabled": get_schedule().get("enabled", False)}
+
+
+# ------------------------------------------------------------------ runs
+@app.get("/api/runs")
+def list_runs(limit: int = 50):
+    with session() as s:
+        return [_run_dict(r) for r in s.query(Run).order_by(Run.created_at.desc()).limit(limit)]
+
+
+@app.post("/api/runs")
+def start_run(body: dict = Body(default={})):
+    params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts") if body.get(k)}
+    est = costs.estimate_video_cost(900, n_shorts=params.get("shorts", 2))
+    return {"run_id": worker.enqueue(params), "estimate": est}
+
+
+@app.get("/api/runs/{run_id}")
+def get_run(run_id: str):
+    from ..orchestrator.graph import run_state
+
+    with session() as s:
+        r = s.get(Run, run_id)
+        if not r:
+            raise HTTPException(404)
+        agents = [{"id": a.id, "agent": a.agent, "status": a.status, "attempt": a.attempt, "duration_s": a.duration_s, "error": a.error,
+                   "started_at": a.started_at, "output": a.output, "provider_calls": a.provider_calls}
+                  for a in s.query(AgentRun).filter_by(run_id=run_id).order_by(AgentRun.started_at)]
+        out = _run_dict(r)
+    try:
+        st = run_state(run_id)
+        out["next"] = st["next"]
+        out["state"] = {k: v for k, v in st["values"].items() if k in ("topic", "quality", "estimate", "fact_check", "videos", "publish", "approval")}
+    except Exception:
+        out["next"] = []
+    out["agents"] = agents
+    return out
+
+
+def _set_control(run_id: str, control: str):
+    with session() as s:
+        r = s.get(Run, run_id)
+        if not r:
+            raise HTTPException(404)
+        if control == "cancel" and r.status in ("queued", "paused", "failed", "awaiting_approval"):
+            r.status = "cancelled"
+        elif control == "pause" and r.status == "queued":
+            r.status = "paused"
+        else:
+            r.control = control
+        return _run_dict(r)
+
+
+@app.post("/api/runs/{run_id}/pause")
+def pause(run_id: str):
+    return _set_control(run_id, "pause")
+
+
+@app.post("/api/runs/{run_id}/cancel")
+def cancel(run_id: str):
+    return _set_control(run_id, "cancel")
+
+
+@app.post("/api/runs/{run_id}/resume")
+def resume(run_id: str):
+    with session() as s:
+        r = s.get(Run, run_id)
+        if not r or r.status not in ("paused", "failed"):
+            raise HTTPException(400, "Only paused or failed runs can be resumed")
+        r.status, r.control, r.params = "queued", "", {**r.params, "_resume": True}
+    return {"run_id": run_id, "status": "queued"}
+
+
+@app.post("/api/runs/{run_id}/approve")
+def approve(run_id: str, body: dict = Body(default={})):
+    """Owner approval for upload. Runs synchronously in a background thread."""
+    from ..orchestrator.graph import start_async
+    from ..youtube.client import is_connected
+
+    if not is_connected():
+        raise HTTPException(400, "Connect YouTube first (Settings).")
+    with session() as s:
+        r = s.get(Run, run_id)
+        if not r or r.status != "awaiting_approval":
+            raise HTTPException(400, "Run is not awaiting approval")
+    decision = {"approved": True, "privacy": body.get("privacy", "unlisted"), "publish_at": body.get("publish_at"), "video_ids": body.get("video_ids")}
+    start_async(run_id, resume=decision)
+    return {"run_id": run_id, "status": "publishing", "decision": decision}
+
+
+@app.post("/api/runs/{run_id}/reject")
+def reject(run_id: str):
+    from ..orchestrator.graph import execute
+
+    return execute(run_id, resume={"approved": False})
+
+
+# ------------------------------------------------------------------ catalogue
+@app.get("/api/agents")
+def agents():
+    return AGENTS
+
+
+@app.get("/api/agent-runs")
+def agent_runs(limit: int = 100, agent: str | None = None):
+    with session() as s:
+        q = s.query(AgentRun).order_by(AgentRun.started_at.desc())
+        if agent:
+            q = q.filter_by(agent=agent)
+        return [{"id": a.id, "run_id": a.run_id, "agent": a.agent, "status": a.status, "attempt": a.attempt, "duration_s": a.duration_s,
+                 "error": a.error, "started_at": a.started_at} for a in q.limit(limit)]
+
+
+@app.get("/api/topics")
+def topics():
+    from ..agents.content import WEIGHTS
+    from ..providers.research import load_seed_packs
+
+    with session() as s:
+        rows = {t.slug: {"id": t.id, "status": t.status, "score": t.score, "run_id": t.run_id} for t in s.query(Topic)}
+    return {"weights": WEIGHTS, "candidates": [{"slug": p["slug"], "title": p["title"], "category": p.get("category"), "format": p.get("format"),
+                                                "angle": p.get("angle"), "signals": p.get("signals"), **rows.get(p["slug"], {"status": "candidate"})}
+                                               for p in load_seed_packs()]}
+
+
+@app.get("/api/videos")
+def videos():
+    with session() as s:
+        return [_video_dict(v) for v in s.query(Video).order_by(Video.created_at.desc())]
+
+
+@app.get("/api/runs/{run_id}/script")
+def script(run_id: str):
+    from ..agents.common import run_dir, load_json
+
+    p = run_dir(run_id) / "script" / "script.json"
+    if not p.exists():
+        raise HTTPException(404)
+    data = load_json(p)
+    v = run_dir(run_id) / "research" / "verified.json"
+    data["fact_check"] = load_json(v).get("fact_check") if v.exists() else None
+    return data
+
+
+def _file(path: str | None, media_type: str | None = None):
+    if not path or not Path(path).exists():
+        raise HTTPException(404)
+    return FileResponse(path, media_type=media_type)
+
+
+@app.get("/media/videos/{vid}/file")
+def video_file(vid: str):
+    with session() as s:
+        v = s.get(Video, vid)
+        return _file(v.path if v else None, "video/mp4")
+
+
+@app.get("/media/videos/{vid}/thumbnail")
+def video_thumb(vid: str):
+    with session() as s:
+        v = s.get(Video, vid)
+        return _file(v.thumbnail_path if v else None, "image/jpeg")
+
+
+@app.get("/media/videos/{vid}/captions")
+def video_caps(vid: str):
+    with session() as s:
+        v = s.get(Video, vid)
+        return _file(v.captions_path if v else None, "text/plain")
+
+
+@app.get("/media/videos/{vid}/captions.vtt")
+def video_vtt(vid: str):
+    """WebVTT for the dashboard's <track> (browsers don't read SRT)."""
+    from fastapi.responses import PlainTextResponse
+
+    with session() as s:
+        v = s.get(Video, vid)
+        p = v.captions_path if v else None
+    if not p or not Path(p).exists():
+        raise HTTPException(404)
+    srt = Path(p).read_text(encoding="utf-8")
+    vtt = "WEBVTT\n\n" + "\n".join(line.replace(",", ".") if "-->" in line else line for line in srt.splitlines())
+    return PlainTextResponse(vtt, media_type="text/vtt")
+
+
+@app.get("/api/costs")
+def cost_summary(days: int = 30):
+    return costs.summary(days)
+
+
+@app.get("/api/compliance")
+def compliance():
+    with session() as s:
+        return [{"id": c.id, "run_id": c.run_id, "video_id": c.video_id, "passed": c.passed, "checks": c.checks, "created_at": c.created_at}
+                for c in s.execute(select(ComplianceReport).order_by(ComplianceReport.created_at.desc()).limit(100)).scalars()]
+
+
+@app.get("/api/publications")
+def publications():
+    with session() as s:
+        return [{"id": p.id, "video_id": p.video_id, "youtube_video_id": p.youtube_video_id, "privacy": p.privacy, "publish_at": p.publish_at,
+                 "status": p.status, "attempts": p.attempts, "error": p.error} for p in s.query(Publication)]
+
+
+# ------------------------------------------------------------------ settings
+@app.get("/api/settings")
+def get_settings_view():
+    st = get_settings()
+    try:
+        stored = secrets_store.names()
+    except Exception:
+        stored = []
+    return {"llm_chain": st.llm_chain, "tts_chain": st.tts_chain, "image_chain": st.image_chain, "allow_paid_calls": st.allow_paid_calls,
+            "daily_budget_usd": st.daily_budget_usd, "monthly_budget_usd": st.monthly_budget_usd, "calibration_uploads": st.calibration_uploads,
+            "calibration_privacy": st.calibration_privacy, "public_publishing_enabled": st.public_publishing_enabled,
+            "secrets_configured": sorted(n for n in stored if n in ALLOWED_SECRETS),
+            "env_secrets": {"gemini_api_key": bool(st.gemini_api_key.get_secret_value()), "openrouter_api_key": bool(st.openrouter_api_key.get_secret_value())},
+            "encryption_ready": bool(st.encryption_key.get_secret_value()),
+            "note": "Budgets and paid-call permission are set in the server environment so that the dashboard cannot raise them silently."}
+
+
+@app.put("/api/secrets/{name}")
+def put_secret(name: str, body: dict = Body(...)):
+    if name not in ALLOWED_SECRETS:
+        raise HTTPException(400, "Unknown secret")
+    value = (body.get("value") or "").strip()
+    if not value:
+        secrets_store.delete(name)
+        return {"name": name, "configured": False}
+    secrets_store.put(name, value)
+    return {"name": name, "configured": True}  # the value is never returned
+
+
+@app.get("/api/schedule")
+def schedule():
+    return get_schedule()
+
+
+@app.put("/api/schedule")
+def put_schedule(body: dict = Body(...)):
+    from apscheduler.triggers.cron import CronTrigger
+
+    for name, job in body.get("jobs", {}).items():
+        try:
+            CronTrigger.from_crontab(job["cron"])
+        except Exception as e:
+            raise HTTPException(400, f"Invalid cron for {name}: {e}")
+    return set_schedule(body)
+
+
+# ------------------------------------------------------------------ YouTube
+@app.get("/api/youtube/status")
+def yt_status():
+    from ..youtube import client
+
+    if not client.is_connected():
+        return {"connected": False, "client_secrets_present": get_settings().youtube_client_secrets_file.exists()}
+    try:
+        return {"connected": True, "channel": client.channel_info()}
+    except Exception as e:
+        return {"connected": True, "error": str(e)}
+
+
+@app.post("/api/youtube/connect")
+def yt_connect():
+    from ..youtube import client
+
+    try:
+        url, _ = client.authorization_url()
+    except client.NotConnected as e:
+        raise HTTPException(400, str(e))
+    return {"authorization_url": url}
+
+
+@app.get("/api/youtube/oauth/callback")
+def yt_callback(request: Request):
+    from ..youtube import client
+
+    # Rebuild the URL from the configured redirect URI so it also works behind an HTTPS reverse proxy.
+    try:
+        client.finish_authorization(f"{get_settings().youtube_redirect_uri}?{request.url.query}")
+    except Exception as e:
+        return RedirectResponse(f"/#/settings?youtube_error={type(e).__name__}")
+    return RedirectResponse("/#/settings?youtube=connected")
+
+
+@app.post("/api/youtube/disconnect")
+def yt_disconnect():
+    from ..youtube import client
+
+    client.disconnect()
+    return {"connected": False}
+
+
+# ------------------------------------------------------------------ dashboard
+_dist = Path(__file__).resolve().parents[3] / "dashboard" / "dist"
+if _dist.exists():
+    app.mount("/", StaticFiles(directory=_dist, html=True), name="dashboard")

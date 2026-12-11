@@ -1,0 +1,67 @@
+# Development log
+
+## 2026-12-11: first milestone prototype
+
+### Environment found
+- Python 3.13, Node 22, ffmpeg 6.1, 4 CPU cores, no GPU.
+- Reachable: PyPI, npm, Google Gemini API, YouTube Data API, Google OAuth, GitHub releases.
+- Blocked by the build environment's network policy: Wikipedia, Hugging Face, OpenRouter, Debian package mirrors.
+  So: research ran from curated seed packs, the Kokoro voice model came from its GitHub release,
+  and the Docker image could not be built here.
+- No YouTube channel connected and no LLM key provided, so everything ran on free/offline providers.
+
+### Decisions
+- **LangGraph** state machine as the CEO Orchestrator, SQLite checkpoints, interrupt for owner approval.
+- **Original visuals only**: a procedural motion-graphics renderer instead of stock footage or
+  image-generation APIs. Zero licensing risk and zero cost; the style is clean infographic, not cinematic.
+- **Kokoro-82M** (Apache-2.0) for narration on CPU; espeak-ng as a fallback.
+- **Per-sentence narration** so captions and chapter times are exact.
+- **Citation audit** fact-check offline (a numeric claim needs a primary/official/academic source or two
+  sources); live grounded re-checking when Gemini is configured.
+- **Calibration mode** enforced in the publisher, not just the UI.
+
+### Runs
+| Run | Topic | Output | Result |
+|---|---|---|---|
+| run_758e8dc6 | John Snow's cholera map | 6:02 video, 2 Shorts (49 s, 50 s), 2 thumbnails | QA and compliance passed; fact-checker rejected 1 of 20 claims (single secondary source for a numeric claim) |
+| run_eefa4d7b | Tacoma Narrows Bridge | 2:48 video, 2 Shorts (48 s, 37 s), 2 thumbnails | QA and compliance passed |
+| run_33ab323c | Mars Climate Orbiter | – | used to test pause → resume → cancel through the API; cancelled as intended |
+
+Measured on all finished videos: −14.7 LUFS integrated, true peak about −1.3 dBTP, 0 % dead air,
+1920×1080 / 1080×1920 at 30 fps, captions in sync. Both runs are waiting at the approval step.
+
+### Bugs found and fixed
+- Shorts step crashed on a duplicated keyword argument; fixed and the run **resumed from its checkpoint**.
+- Pause/cancel status was rolled back because the exception was raised inside the DB transaction (found by tests).
+- Agent timeouts waited for the stuck call to finish; now the call is abandoned.
+- Publisher read a detached DB object after the session closed.
+- Vertical layouts: captions overlapped visuals in Shorts; visuals now render in a content box above captions.
+- Weak offline tags (truncated titles, months, lone words); replaced with phrase-based tags.
+- 130 MB of intermediate audio per run; now deleted after mixing.
+- OAuth: plain-http loopback redirect and scope widening would have failed with oauthlib; handled.
+
+### Tests (37, all passing, ~1 minute)
+- Cost guard (disabled by default, daily/monthly limits, estimate labelled), encrypted secrets.
+- Agent base: retries with backoff, non-retryable errors, timeouts, input validation, per-attempt logs.
+- Each content agent on its own; fact-checker rejects weak/unsourced claims and thin dossiers; quality gate rejects repetitive scripts.
+- QA rejects a wrong-size silent video; compliance rejects uncertain licences, unsourced claims, missing disclosure and clickbait titles.
+- YouTube (Google's HttpMockSequence): resumable upload with 503 retries, dedupe of a second upload,
+  recovery of an interrupted upload without re-uploading, permanent-error handling, scheduled-publish body,
+  calibration privacy override, approval/QA/compliance requirements, OAuth round trip with single-use state and revoke.
+- Orchestrator: pause → cancel, budget auto-pause before production, and a **full end-to-end run**
+  (small render size, espeak voice) through approval and a mocked upload.
+- API: auth, run lifecycle controls, approval needs a connected channel, write-only secrets, schedule validation.
+
+### Not yet verified
+- A real upload to YouTube (needs the owner's channel and approval).
+- Gemini, OpenRouter and Bedrock calls (no keys in this environment).
+- The Docker image (package mirrors blocked here) and PostgreSQL/S3 backends.
+- The dashboard was built and exercised through its API, but not viewed in a browser here.
+- Seed-pack facts were written from general knowledge with cited sources; the sources were not
+  re-fetched in this environment. Review them, or add a Gemini key so claims are re-checked live.
+
+### Next
+1. Owner connects the channel; first calibration upload (unlisted).
+2. Gemini key → live research for any topic.
+3. Phase 2: niche discovery, market research, competitor intelligence (public API stats), content strategy.
+4. Analytics loop and growth recommendations from real retention data.

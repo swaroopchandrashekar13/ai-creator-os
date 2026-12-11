@@ -1,0 +1,53 @@
+# Operations
+
+## Daily use
+
+1. **Command Center → Start run.** Pick a topic or let Topic Discovery choose.
+2. Watch progress in **Agent Monitoring** (each agent's attempts, timings and errors).
+3. When the run reaches *awaiting approval*, review the video, Shorts, thumbnails,
+   description, QA and compliance in **Video Production** / **Shorts Studio**.
+4. **Publishing → Approve and upload** (or Reject). Calibration mode makes the
+   first three videos unlisted whatever you pick.
+
+CLI equivalents: `python -m creator_os.cli run [--topic slug]`, `status [run_id]`,
+`approve <run_id> [--privacy unlisted] [--publish-at ISO]`, `reject <run_id>`.
+
+## Pause, resume, cancel
+
+- Pause and cancel take effect before the next step starts (a step in progress finishes first).
+- Resume continues from the last checkpoint; nothing already done is redone.
+- A failed run can be resumed after fixing the cause; it restarts at the failed step.
+- If the server restarts mid-run, the run is re-queued and resumes from its checkpoint.
+
+## Budget pauses
+
+A run paused with "Budget guard: …" needs either a cheaper provider chain or a
+higher budget in the server config, then Resume.
+
+## Uploads
+
+- Upload state is in **Publishing → Uploads** and the `publications` table.
+- Retrying is safe: an uploaded video is never uploaded twice. If an upload was
+  interrupted, the next attempt checks the channel for it first; if it can't check,
+  it stops and asks you to look in YouTube Studio.
+- Quota errors (403 quotaExceeded) are not retried; try again after Google's daily reset.
+
+## Schedule
+
+**Settings → Automation schedule** (UTC cron). Off by default. Enabled jobs:
+long-form production (twice weekly), analytics (daily), growth review (weekly).
+Scheduled runs still stop at approval. Topic research, competitor analysis, daily
+Shorts and niche reassessment are listed but inactive until those agents exist.
+
+## Logs and data
+
+- JSON logs on stdout (`run_id` and `agent` on every line).
+- `data/creator_os.db` (or your PostgreSQL), `data/checkpoints.db`, media under `data/media/<run_id>/`.
+- Back up `data/` and your `.env`. Losing `ENCRYPTION_KEY` means reconnecting YouTube.
+- Intermediate audio is deleted after each mix; scene clips are kept for resume and can be removed once a run is completed.
+
+## Adding topics
+
+Without an LLM key, topics come from curated packs in `seed/knowledge/*.json`
+(sources with reliability ratings, claims, narration lines, visuals, Shorts plans).
+Add a pack to add a topic. With a Gemini key, Research builds the dossier live.
