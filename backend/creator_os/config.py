@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     public_publishing_enabled: bool = False
 
     # --- rendering ---------------------------------------------------------
+    font_dir: Path | None = None  # folder holding the Inter .otf files; see media/graphics.py
     render_workers: int = 4
     fps: int = 30
     long_width: int = 1920
