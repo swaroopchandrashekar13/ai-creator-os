@@ -17,12 +17,12 @@ def run_dir(run_id: str) -> Path:
 
 def save_json(path: Path, data) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     return str(path)
 
 
 def load_json(path: str | Path):
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def sentences(text: str) -> list[str]:

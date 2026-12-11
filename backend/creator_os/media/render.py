@@ -59,7 +59,7 @@ def render_scenes(jobs: list[dict], workers: int = 4) -> list[str]:
 
 def concat_videos(paths: list[str], out: Path) -> Path:
     lst = out.with_suffix(".txt")
-    lst.write_text("".join(f"file '{Path(p).resolve()}'\n" for p in paths))
+    lst.write_text("".join(f"file '{Path(p).resolve()}'\n" for p in paths), encoding="utf-8")
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(out)])
     return out
 
@@ -146,7 +146,7 @@ def write_srt(cues: list[tuple[float, float, str]], out: Path) -> Path:
     lines = []
     for i, (a, b, txt) in enumerate(cues, 1):
         lines += [str(i), f"{srt_time(a)} --> {srt_time(b)}", txt, ""]
-    out.write_text("\n".join(lines))
+    out.write_text("\n".join(lines), encoding="utf-8")
     return out
 
 

@@ -174,7 +174,7 @@ class VideoQAAgent(Agent[QAIn, QAOut]):
         sr = render.silence_ratio(p.video_path)
         chk("dead_air", sr < 0.08, f"{sr:.1%} of runtime is silence")
         if p.captions_path:
-            cues = re.findall(r"(\d\d:\d\d:\d\d,\d\d\d) --> (\d\d:\d\d:\d\d,\d\d\d)", open(p.captions_path).read())
+            cues = re.findall(r"(\d\d:\d\d:\d\d,\d\d\d) --> (\d\d:\d\d:\d\d,\d\d\d)", open(p.captions_path, encoding="utf-8").read())
 
             def sec(x):
                 h, m, s = x.replace(",", ".").split(":")

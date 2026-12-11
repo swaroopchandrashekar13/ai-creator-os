@@ -24,7 +24,7 @@ def load_seed_packs(seed_dir: Path | None = None) -> list[dict]:
     packs = []
     for p in sorted(d.glob("*.json")):
         try:
-            pack = json.loads(p.read_text())
+            pack = json.loads(p.read_text(encoding="utf-8"))
             pack["_provider"] = "seed_pack"
             packs.append(pack)
         except json.JSONDecodeError as e:

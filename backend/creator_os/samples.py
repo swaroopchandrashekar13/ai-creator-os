@@ -30,7 +30,7 @@ def load_sample(folder: str | Path) -> dict:
     meta_file = root / "metadata.json"
     if not meta_file.is_file():
         raise SampleError(f"No metadata.json in {root}")
-    data = json.loads(meta_file.read_text())
+    data = json.loads(meta_file.read_text(encoding="utf-8"))
     long_ = data.get("long") or {}
     shorts = data.get("shorts") or []
     if not long_.get("metadata", {}).get("title"):
