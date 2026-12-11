@@ -6,7 +6,7 @@ export const Card = ({ title, children, right }) => (
 )
 
 const TONES = { completed: 'ok', succeeded: 'ok', uploaded: 'ok', passed: 'ok', active: 'ok', running: 'run', queued: 'run',
-  awaiting_approval: 'warn', paused: 'warn', partial: 'warn', planned: 'muted', failed: 'bad', cancelled: 'muted', candidate: 'muted',
+  awaiting_approval: 'warn', awaiting_script: 'warn', paused: 'warn', partial: 'warn', planned: 'muted', failed: 'bad', cancelled: 'muted', candidate: 'muted',
   produced: 'ok', selected: 'run' }
 export const Badge = ({ s }) => <span className={`badge ${TONES[s] || 'muted'}`}>{String(s).replaceAll('_', ' ')}</span>
 

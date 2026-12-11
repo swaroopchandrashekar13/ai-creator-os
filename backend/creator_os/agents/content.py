@@ -207,6 +207,7 @@ class ScriptIn(BaseModel):
     topic_id: str
     verified_path: str
     feedback: list[str] = Field(default_factory=list)
+    provided: dict | None = None  # a script written in a chat assistant (Claude Desktop via MCP)
 
 
 class ScriptOut(BaseModel):
@@ -241,7 +242,18 @@ class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
         d = load_json(p.verified_path)
         facts = {f["id"]: f for f in d["facts"]}
         llm = LLMChain()
-        if llm.available():
+        if p.provided is not None:
+            errors = check_chat_script(p.provided, d)
+            if errors:
+                raise NonRetryable("Submitted script is invalid: " + "; ".join(errors))
+            script = {"title": p.provided.get("title") or d.get("title"),
+                      "sections": [{"id": sec.get("id") or slugify(sec["title"]), "title": sec["title"],
+                                    "beats": [{"fact_ids": b["fact_ids"], "text": b["text"].strip()} for b in sec["beats"]]}
+                                   for sec in p.provided["sections"]],
+                      "shorts": [{k: sh.get(k) for k in ("title", "hook", "fact_ids", "payoff")} for sh in p.provided.get("shorts") or []]}
+            provider = "chat_assistant"
+            self.note_call(provider=provider)
+        elif llm.available():
             prompt = SCRIPT_PROMPT.format(
                 title=d.get("title"), angle=d.get("angle"), sections=[s["title"] for s in d.get("sections", [])],
                 facts="\n".join(f'{f["id"]}: {f["claim"]}' for f in d["facts"]),
@@ -297,6 +309,92 @@ class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
         shorts = [{"title": s["title"], "hook": s["hook"], "fact_ids": [x for x in s["facts"] if x in verified_ids], "payoff": s["payoff"]}
                   for s in d.get("shorts", [])]
         return {"title": d.get("title"), "sections": sections, "shorts": [s for s in shorts if len(s["fact_ids"]) >= 1]}
+
+
+# --------------------------------------------------------------------------- chat-written scripts
+CHAT_SCRIPT_RULES = [
+    "Use ONLY the facts listed here. Every beat cites the fact ids it narrates in fact_ids; never add other claims.",
+    "At least 3 sections and at least 250 words of narration in total; length follows the material, no padding.",
+    "Plain spoken English for a voice-over: average sentence length at most 28 words.",
+    "Open with a concrete hook in the first two sentences (a number, a question, or a short punchy line).",
+    "No near-duplicate sentences, and do not reuse wording from earlier videos.",
+    "At least 2 Shorts ideas (3 is better), each standalone with a hook, a payoff and 1-4 fact_ids.",
+    "Vary the material: beats with numbers become charts, multi-sentence beats become text reveals, so mix them.",
+]
+
+CHAT_SCRIPT_SCHEMA = {
+    "title": "video title idea",
+    "sections": [{"id": "section-id", "title": "Section title",
+                  "beats": [{"fact_ids": ["f1"], "text": "Spoken narration for this beat."}]}],
+    "shorts": [{"title": "Short title", "hook": "First line", "fact_ids": ["f1", "f2"], "payoff": "Closing line"}],
+}
+
+
+def chat_script_brief(verified_path: str, feedback: list[str] | None = None, attempt: int = 0) -> dict:
+    """Everything a chat assistant needs to write the script for this run."""
+    d = load_json(verified_path)
+    return {
+        "topic": d.get("title"), "angle": d.get("angle"), "attempt": attempt,
+        "feedback_from_quality_review": feedback or [],
+        "suggested_sections": [{"id": s["id"], "title": s["title"]} for s in d.get("sections", [])],
+        "facts": [{"id": f["id"], "claim": f["claim"], "section": f.get("section"), "has_visual": bool(f.get("visual"))} for f in d["facts"]],
+        "shorts_ideas_from_research": [{"title": s.get("title"), "hook": s.get("hook"), "fact_ids": s.get("facts", []), "payoff": s.get("payoff")}
+                                       for s in d.get("shorts", [])],
+        "rules": CHAT_SCRIPT_RULES,
+        "script_format": CHAT_SCRIPT_SCHEMA,
+    }
+
+
+def check_chat_script(script, verified: dict) -> list[str]:
+    """Structure plus the deterministic parts of the quality gate, so mistakes are
+    reported back to the assistant before a quality attempt is used up."""
+    if not isinstance(script, dict):
+        return ["script must be a JSON object with 'sections' and 'shorts'"]
+    ids = {f["id"] for f in verified["facts"]}
+    errors: list[str] = []
+    secs = script.get("sections")
+    if not isinstance(secs, list) or not secs:
+        return ["'sections' must be a non-empty list"]
+    texts = []
+    for i, sec in enumerate(secs, 1):
+        if not isinstance(sec, dict) or not str(sec.get("title") or "").strip():
+            errors.append(f"section {i} needs a 'title'")
+            continue
+        beats = sec.get("beats")
+        if not isinstance(beats, list) or not beats:
+            errors.append(f"section {i} ('{sec['title']}') needs a non-empty 'beats' list")
+            continue
+        for j, b in enumerate(beats, 1):
+            where = f"section {i} beat {j}"
+            if not isinstance(b, dict) or not str(b.get("text") or "").strip():
+                errors.append(f"{where} needs 'text'")
+                continue
+            fids = b.get("fact_ids")
+            if not isinstance(fids, list) or not fids:
+                errors.append(f"{where} must cite at least one fact id in 'fact_ids'")
+            elif unknown := [f for f in fids if f not in ids]:
+                errors.append(f"{where} cites unknown fact ids {unknown}; use only ids from the brief")
+            texts.append(b["text"])
+    if len(secs) < 3:
+        errors.append(f"needs at least 3 sections (has {len(secs)})")
+    text = " ".join(texts)
+    wc, n_sents = len(words(text)), max(1, len(sentences(text)))
+    if wc < 250:
+        errors.append(f"narration too short: {wc} words, needs at least 250")
+    if wc / n_sents > 28:
+        errors.append(f"sentences too long for narration: average {wc / n_sents:.1f} words, keep it at 28 or less")
+    shorts = script.get("shorts") or []
+    good = 0
+    for k, sh in enumerate(shorts if isinstance(shorts, list) else [], 1):
+        if not isinstance(sh, dict) or not sh.get("hook") or not sh.get("payoff") or not sh.get("title"):
+            errors.append(f"short {k} needs 'title', 'hook' and 'payoff'")
+        elif not [f for f in sh.get("fact_ids") or [] if f in ids]:
+            errors.append(f"short {k} must cite at least one fact id from the brief")
+        else:
+            good += 1
+    if good < 2:
+        errors.append(f"needs at least 2 valid Shorts ideas (has {good})")
+    return errors
 
 
 # =========================================================================== Storyboard

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+from pathlib import Path
 from typing import Any, TypedDict
 
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -20,6 +21,7 @@ from langgraph.types import Command, interrupt
 
 from .. import costs
 from ..agents import content, distribution, production
+from ..agents.common import load_json, run_dir, save_json
 from ..config import get_settings
 from ..db import Run, Topic, Video, session, utcnow
 from ..logging_setup import get_logger
@@ -33,6 +35,11 @@ class Cancelled(RuntimeError):
 
 class Paused(RuntimeError):
     pass
+
+
+class AwaitingScript(RuntimeError):
+    """A run with params.script_source == "chat" stops here until a chat assistant
+    (Claude Desktop via the MCP server) submits the script for this attempt."""
 
 
 class State(TypedDict, total=False):
@@ -112,10 +119,31 @@ def n_factcheck(s: State):
     return {"fact_check": content.FactCheckingAgent().run({"dossier_path": s["research"]["dossier_path"]}, R(s)).model_dump()}
 
 
+def chat_script_path(run_id: str) -> Path:
+    return run_dir(run_id) / "script" / "chat_submission.json"
+
+
+def submit_chat_script(run_id: str, script: dict, attempt: int) -> None:
+    """Store a chat-written script for this quality attempt and queue the run to continue."""
+    save_json(chat_script_path(run_id), {"attempt": attempt, "script": script})
+    with session() as db:
+        r = db.get(Run, run_id)
+        r.status, r.control, r.error, r.updated_at = "queued", "", None, utcnow()
+        r.params = {**r.params, "_resume": True}
+
+
 @node("write_script")
 def n_script(s: State):
     fb = s.get("quality", {}).get("issues", []) if s.get("quality") else []
-    out = content.ScriptwritingAgent().run({"topic_id": s["topic"]["topic_id"], "verified_path": s["fact_check"]["verified_path"], "feedback": fb}, R(s))
+    provided = None
+    if s.get("params", {}).get("script_source") == "chat":
+        sub = chat_script_path(R(s))
+        saved = load_json(str(sub)) if sub.exists() else {}
+        if saved.get("attempt") != s.get("quality_attempts", 0):
+            raise AwaitingScript("write_script")  # nothing submitted yet for this attempt
+        provided = saved["script"]
+    out = content.ScriptwritingAgent().run({"topic_id": s["topic"]["topic_id"], "verified_path": s["fact_check"]["verified_path"], "feedback": fb,
+                                            "provided": provided}, R(s))
     return {"script": out.model_dump()}
 
 
@@ -350,6 +378,11 @@ def execute(run_id: str, resume: Any = None, fresh: bool = False) -> dict:
         return {"run_id": run_id, "status": status}
     except Paused:
         return {"run_id": run_id, "status": "paused"}
+    except AwaitingScript:
+        with session() as s:
+            r = s.get(Run, run_id)
+            r.status, r.updated_at = "awaiting_script", utcnow()
+        return {"run_id": run_id, "status": "awaiting_script"}
     except Cancelled:
         return {"run_id": run_id, "status": "cancelled"}
     except (costs.BudgetExceeded, costs.PaidCallsDisabled) as e:

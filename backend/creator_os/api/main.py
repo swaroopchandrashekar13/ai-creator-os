@@ -100,9 +100,49 @@ def list_runs(limit: int = 50):
 
 @app.post("/api/runs")
 def start_run(body: dict = Body(default={})):
-    params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts") if body.get(k)}
+    params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts", "script_source") if body.get(k)}
+    if params.get("script_source") not in (None, "chat"):
+        raise HTTPException(400, "script_source must be 'chat' or omitted")
     est = costs.estimate_video_cost(900, n_shorts=params.get("shorts", 2))
     return {"run_id": worker.enqueue(params), "estimate": est}
+
+
+def _awaiting_script_state(run_id: str) -> dict:
+    from ..orchestrator.graph import run_state
+
+    with session() as s:
+        r = s.get(Run, run_id)
+        if not r:
+            raise HTTPException(404)
+        if r.status != "awaiting_script":
+            raise HTTPException(409, f"Run is not waiting for a script (status: {r.status}).")
+    return run_state(run_id)["values"]
+
+
+@app.get("/api/runs/{run_id}/script-brief")
+def script_brief(run_id: str):
+    """Verified facts, rules and format for a chat-written script (Claude Desktop via MCP)."""
+    from ..agents.content import chat_script_brief
+
+    v = _awaiting_script_state(run_id)
+    feedback = v["quality"].get("issues", []) if v.get("quality") else []
+    return {"run_id": run_id, **chat_script_brief(v["fact_check"]["verified_path"], feedback, v.get("quality_attempts", 0))}
+
+
+@app.post("/api/runs/{run_id}/script")
+def submit_script(run_id: str, body: dict = Body(...)):
+    """Accept a chat-written script, check it, and queue the run to continue."""
+    from ..agents.common import load_json
+    from ..agents.content import check_chat_script
+    from ..orchestrator.graph import submit_chat_script
+
+    v = _awaiting_script_state(run_id)
+    script = body.get("script")
+    errors = check_chat_script(script, load_json(v["fact_check"]["verified_path"]))
+    if errors:
+        return JSONResponse({"detail": "Script needs changes before it can be produced.", "errors": errors}, status_code=422)
+    submit_chat_script(run_id, script, v.get("quality_attempts", 0))
+    return {"run_id": run_id, "status": "queued"}
 
 
 @app.get("/api/runs/{run_id}")
@@ -132,7 +172,7 @@ def _set_control(run_id: str, control: str):
         r = s.get(Run, run_id)
         if not r:
             raise HTTPException(404)
-        if control == "cancel" and r.status in ("queued", "paused", "failed", "awaiting_approval"):
+        if control == "cancel" and r.status in ("queued", "paused", "failed", "awaiting_approval", "awaiting_script"):
             r.status = "cancelled"
         elif control == "pause" and r.status == "queued":
             r.status = "paused"

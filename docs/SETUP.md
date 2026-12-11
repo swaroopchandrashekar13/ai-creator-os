@@ -99,6 +99,41 @@ scripts instead of composing from the seed packs. Keep
 terms differ from paid terms (for example on how Google may use prompts); read them
 before you rely on it.
 
+## 3b. Optional: let Claude Desktop write the scripts (MCP, no API key)
+
+Claude Desktop can act as the scriptwriter through an MCP server, using your own Claude
+plan instead of an API key. Claude reads the verified facts for a run, writes the script in
+the chat and submits it; research, fact-checking, the quality gate, voice, rendering, QA and
+compliance still run here. Approval and upload stay in the dashboard: the MCP tools cannot upload.
+
+1. Keep the AI Creator OS server running (step 1). The MCP server talks to it at
+   `CREATOR_OS_MCP_API_URL` (default `http://127.0.0.1:8000`) with the owner token from `backend/.env`.
+2. Claude Desktop → **Settings → Developer → Edit Config** and add (use your own absolute paths;
+   on macOS/Linux the command is `backend/.venv/bin/python`):
+
+   ```json
+   {
+     "mcpServers": {
+       "ai-creator-os": {
+         "command": "C:\\path\\to\\ai-creator-os\\backend\\.venv\\Scripts\\python.exe",
+         "args": ["-m", "creator_os.mcp_server"],
+         "env": {"PYTHONPATH": "C:\\path\\to\\ai-creator-os\\backend", "PYTHONUTF8": "1"}
+       }
+     }
+   }
+   ```
+3. Quit Claude Desktop completely (also from the system tray / menu bar) and start it again.
+   **ai-creator-os** appears under the tools (connectors) menu in a chat.
+4. Ask, for example: *"Use AI Creator OS to make a video about the Mars Climate Orbiter."*
+   Claude calls `start_video`, writes the script from the brief, `submit_script`, then follows
+   production with `get_run_status`. If the quality review sends the script back, Claude gets the
+   feedback and revises. When the run reaches *awaiting approval*, watch and approve it in the dashboard.
+
+Tools: `list_topics`, `start_video`, `get_script_brief`, `submit_script`, `get_run_status`,
+`list_runs`, `cancel_run`. Runs started this way show the status *awaiting script* in the dashboard
+until Claude submits. Scheduled (unattended) runs can't use Claude Desktop, because a chat has to
+be open; they keep using Gemini or the offline composer. Usage counts against your Claude plan's limits.
+
 ## 4. Optional: PostgreSQL and S3
 
 - PostgreSQL: `pip install "psycopg[binary]"`, set `CREATOR_OS_DATABASE_URL=postgresql+psycopg://…`.

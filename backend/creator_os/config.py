@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     calibration_privacy: str = "unlisted"
     public_publishing_enabled: bool = False
 
+    # --- MCP server (Claude Desktop) -----------------------------------------
+    mcp_api_url: str = "http://127.0.0.1:8000"  # the running AI Creator OS server the MCP tools talk to
+
     # --- rendering ---------------------------------------------------------
     font_dir: Path | None = None  # folder holding the Inter .otf files; see media/graphics.py
     render_workers: int = 4

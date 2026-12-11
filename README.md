@@ -31,6 +31,8 @@ Or with Docker: `docker compose up --build` (see docs/SETUP.md).
 
 Command line: `python -m creator_os.cli run`, `status`, `approve <run_id>`, `reject <run_id>`, `agents`, `upload-sample <folder>` (see docs/OPERATIONS.md).
 
+Claude Desktop: an MCP server (`python -m creator_os.mcp_server`) lets Claude write the scripts with your own Claude plan, no API key (see docs/SETUP.md, 3b).
+
 ## Docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): agents, workflow, data model
