@@ -10,6 +10,8 @@
   agents                    list agents with their schemas and permissions
   youtube-auth-url          print the OAuth consent URL (web flow)
   analytics                 collect analytics for uploaded videos
+  upload-sample FOLDER [--privacy unlisted|private] [--yes]
+                            upload a finished sample folder (long form + Shorts)
 """
 from __future__ import annotations
 
@@ -37,6 +39,10 @@ def main(argv=None):
     sub.add_parser("agents")
     sub.add_parser("youtube-auth-url")
     sub.add_parser("analytics")
+    us = sub.add_parser("upload-sample")
+    us.add_argument("folder")
+    us.add_argument("--privacy", default="unlisted", choices=["unlisted", "private"])
+    us.add_argument("--yes", action="store_true", help="skip the confirmation question")
     args = ap.parse_args(argv)
     setup_logging("WARNING")
     init_db()
@@ -77,6 +83,13 @@ def main(argv=None):
         from .agents.distribution import AnalyticsAgent
 
         print(AnalyticsAgent().run({}, "analytics").model_dump_json(indent=2))
+    elif args.cmd == "upload-sample":
+        from .samples import SampleError, upload_sample
+
+        try:
+            upload_sample(args.folder, args.privacy, confirm=(lambda q: "yes") if args.yes else input)
+        except SampleError as e:
+            raise SystemExit(f"Not uploaded: {e}")
 
 
 if __name__ == "__main__":

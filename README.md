@@ -29,7 +29,7 @@ cd ../backend && uvicorn creator_os.api.main:app --port 8000
 
 Or with Docker: `docker compose up --build` (see docs/SETUP.md).
 
-Command line: `python -m creator_os.cli run`, `status`, `approve <run_id>`, `reject <run_id>`, `agents`.
+Command line: `python -m creator_os.cli run`, `status`, `approve <run_id>`, `reject <run_id>`, `agents`, `upload-sample <folder>` (see docs/OPERATIONS.md).
 
 ## Docs
 

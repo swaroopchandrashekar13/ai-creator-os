@@ -32,6 +32,23 @@ higher budget in the server config, then Resume.
   it stops and asks you to look in YouTube Studio.
 - Quota errors (403 quotaExceeded) are not retried; try again after Google's daily reset.
 
+### Uploading a finished sample folder
+
+A sample folder (`long_form.mp4`, `long_form.en.srt`, `short_1.mp4`, `short_2.mp4`,
+`thumb_a.jpg`, `metadata.json`) can be uploaded as it stands. Run it from `backend/`
+with the venv active, so it uses the same `.env`, database and YouTube connection as
+the dashboard:
+
+```bash
+python -m creator_os.cli upload-sample ../samples/02-tacoma-narrows-bridge
+```
+
+It shows the channel, the three videos and the privacy, and uploads only after you
+type `yes`. Uploads are unlisted by default (`--privacy private` is the other choice;
+public isn't offered). The long form gets its thumbnail and English captions. Running
+it again for the same folder does not upload a second copy. The `samples/` folder is
+in `.gitignore`, so the videos never go into the repo.
+
 ## Schedule
 
 **Settings → Automation schedule** (UTC cron). Off by default. Enabled jobs:
