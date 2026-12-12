@@ -1,5 +1,31 @@
 # Development log
 
+## 2026-12-12: optional AI video clips on rented GPUs (opt-in, branch feature/subscription-llm-mcp)
+
+### Built
+- `providers/video_gen.py`: the only GPU-aware module. Stand-in `mock` (ffmpeg test clips, $0), `runpod_serverless`
+  (pay per second) and `http_worker` (an hourly machine running `gpu-worker/`, with optional RunPod Pod start/stop and
+  RunPod's own stop time as a backstop). Quality profiles `fast` (LTX-2.5), `standard` (Wan 2.2 TI2V-5B, default) and
+  `high` (Wan 2.2 A14B), overridable in `.env`.
+- `ai_clips` step between keyframes and scene rendering, only for runs started with `visuals=ai_video`. Jobs are kept
+  in a per-run manifest (never resubmitted or paid twice); the run waits in `awaiting_gpu` without holding the worker,
+  and a poller re-queues it. Per-clip retries and timeouts, a whole-step time limit, a per-video cap, a monthly GPU
+  budget and the global paid-call guard; every failure falls back to motion graphics for that clip.
+- Renderer: AI clip as the scene background (conformed to exact frames), with captions, and the data graphics on top
+  for data scenes. Shorts get vertical clips.
+- Disclosure: description says the visuals include AI-generated footage; compliance blocks AI footage without it.
+- API (`visuals`, `video_profile`, `video_start_from`, `/api/video-gen`, connection check, GPU keys as write-only
+  secrets), MCP `start_video` options, dashboard (Command options and estimate, Settings card, approval summary).
+- `gpu-worker/` (diffusers generator, RunPod handler, HTTP server, Dockerfile) and docs/AI_VIDEO.md.
+
+### Verified here
+- 109 tests pass (85 existing + 24 new), including one small end-to-end AI run on the stand-in GPU through QA,
+  compliance and approval. The dashboard builds.
+
+### Not yet verified
+- The GPU worker on a real GPU and a real RunPod account (no account, no spending). GPU seconds per clip in the
+  cost estimate are planning figures from model cards, not measurements.
+
 ## 2026-12-12: LLM steps on the owner's Claude or ChatGPT plan (branch feature/subscription-llm-mcp)
 
 ### Built

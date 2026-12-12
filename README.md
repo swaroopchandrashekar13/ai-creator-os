@@ -50,5 +50,5 @@ Claude Code or Codex drive the whole pipeline from a chat: research, scripts, ti
 ## Tests
 
 ```bash
-cd backend && pytest            # 85 tests, ~2 minutes (includes two small end-to-end renders)
+cd backend && pytest            # 109 tests, ~3.5 minutes (includes three small end-to-end renders)
 ```

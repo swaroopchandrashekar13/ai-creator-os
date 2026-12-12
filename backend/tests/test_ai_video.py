@@ -31,7 +31,7 @@ def _use(monkeypatch, **env):
 
 
 def _mock(monkeypatch, **env):
-    _use(monkeypatch, video_gen_provider="mock", video_gen_profiles=FAST_PROFILES, video_gen_max_parallel_jobs=50, **env)
+    _use(monkeypatch, **{"video_gen_provider": "mock", "video_gen_profiles": FAST_PROFILES, "video_gen_max_parallel_jobs": 50, **env})
 
 
 def _run_row(params=None) -> str:
