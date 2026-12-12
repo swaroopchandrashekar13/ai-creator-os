@@ -32,5 +32,5 @@ input, select { background: #0f1325; color: var(--text); border: 1px solid var(-
 .tabs { display: flex; gap: 6px; margin: 8px 0 } .tabs button.on { border-color: var(--accent); color: var(--accent) }
 pre.desc { white-space: pre-wrap; font-family: inherit; font-size: 13px; color: #c8cbe0; max-height: 320px; overflow: auto; background: #0f1325; padding: 10px; border-radius: 6px }
 .checks td:first-child { width: 22px; font-weight: 700 } .section p { line-height: 1.55 }
-.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px } .thumbs img, .thumbs video { width: 100%; border-radius: 6px; max-height: 240px; object-fit: contain; background: #000 }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px } .thumbs img, .thumbs video { width: 100%; border-radius: 6px; max-height: 360px; object-fit: contain; background: #000 }
 code { background: #0f1325; padding: 1px 6px; border-radius: 4px }

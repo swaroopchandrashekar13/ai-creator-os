@@ -21,8 +21,11 @@ function Approval({ run, videos, connected, onDone }) {
       <div className="thumbs">
         {mine.map((v) => (
           <div key={v.id}>
-            {v.thumbnail_url ? <img src={media(v.thumbnail_url)} alt="" /> : <video src={media(v.file_url)} preload="metadata" />}
-            <p><b>{v.metadata?.title}</b><br /><span className="muted">{v.kind} · QA {v.qa?.passed ? '✓' : '✗'} · compliance {v.compliance?.passed ? '✓' : '✗'}</span></p>
+            <video controls preload="metadata" poster={media(v.thumbnail_url) || undefined} src={media(v.file_url)}>
+              {v.captions_vtt_url && <track kind="captions" srcLang="en" label="English" src={media(v.captions_vtt_url)} />}
+            </video>
+            <p><b>{v.metadata?.title}</b><br /><span className="muted">{v.kind} · QA {v.qa?.passed ? '✓' : '✗'} · compliance {v.compliance?.passed ? '✓' : '✗'}</span>
+              {v.thumbnail_url && <><br /><a href={media(v.thumbnail_url)} target="_blank" rel="noreferrer">Open thumbnail</a></>}</p>
           </div>))}
       </div>
       <p className="muted">The first three videos upload as unlisted for quality checks whatever you choose here (calibration mode). Scheduled uploads are private until their publish time.</p>
