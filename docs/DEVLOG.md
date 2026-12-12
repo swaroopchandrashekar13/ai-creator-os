@@ -10,8 +10,12 @@
 - **Chat-assistant provider** (`providers/assistant.py`, `llm_tasks` table, `/api/llm-tasks`): a pipeline step's LLM call
   is handed to the chat connected over MCP, which answers it on its own plan; unanswered tasks expire and the chain
   falls back. "Connected" comes from the MCP server's calls (`X-Creator-OS-Client` header, owner token still required).
-- **MCP server** grown from 7 script tools to 14 tools plus a `make_video` prompt: system status, any-topic runs, LLM
-  tasks (get/answer/decline), pause/resume, and a read-only video package. Still no approve or upload tool.
+- **MCP server** grown from 7 script tools to 15 tools plus a `make_video` prompt: system status with recommendations,
+  any-topic runs, a per-run preferred provider with the rest of the chain as fallback, LLM tasks (get/answer/decline),
+  pause/resume/cancel, a sign-in test, and a read-only video package. Optional run ids default to the latest run; API
+  calls retry while the server restarts (reads only for timeouts, so a write is never sent twice). Still no approve or
+  upload tool.
+- Pausing or cancelling while a step waits for the chat now pauses the run instead of falling back to the next provider.
 - **Any topic**: `start_video(topic_title=...)` / `POST /api/runs {"topic_title"}` creates an owner-requested topic that
   is researched live by the first web-search-capable provider. Sources without Gemini grounding metadata are probed;
   dead links (404/410, unknown host) are dropped, and the fact-checker rejects claims left without a working source.
@@ -21,7 +25,7 @@
 - Docs: SUBSCRIPTION_LLM.md (Claude Desktop, Claude Code, Codex config snippets), CLAUDE_CODE_SETUP_PROMPT.md.
 
 ### Verified here
-- 81 tests pass (63 existing + 18 new). The CLIs are faked with small executables that record their arguments,
+- 85 tests pass (63 existing + 22 new). The CLIs are faked with small executables that record their arguments,
   stdin and environment; one slow test renders a full video with (fake) Claude Code writing the script and SEO.
 - The real `claude` 2.1.346 and `codex` 0.177.3 CLIs accept every flag used; neither is signed in in this
   environment, and `llm-check` reports that with the sign-in command.

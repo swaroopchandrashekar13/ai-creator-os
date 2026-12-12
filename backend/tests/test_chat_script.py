@@ -123,7 +123,7 @@ def test_mcp_exposes_scriptwriting_tools_but_no_upload():
     names = set(anyio.run(go))
     assert names == {"get_system_status", "list_topics", "start_video", "get_script_brief", "submit_script", "get_run_status", "list_runs",
                      "get_video_package", "pause_run", "resume_run", "cancel_run", "get_pending_llm_tasks", "answer_llm_task",
-                     "decline_llm_task"}
+                     "decline_llm_task", "test_llm_provider"}
     assert not any("approve" in n or "upload" in n or "publish" in n for n in names)
 
 

@@ -21,6 +21,7 @@ from creator_os.db import CostEntry, session
 from creator_os.orchestrator import graph as orch
 from creator_os.providers import assistant, research
 from creator_os.providers.cli_llm import ClaudeCodeProvider, CLINotSignedIn, CodexProvider
+from creator_os.logging_setup import run_ctx
 from creator_os.providers.llm import LLMChain, LLMProvider, LLMResult
 
 H = {"Authorization": "Bearer test-token"}
@@ -355,6 +356,111 @@ def test_mcp_prompt_and_provider_listing(mcp_api, tmp_path, monkeypatch):
     assert c.post("/api/llm/test", json={"provider": "claude_code"}, headers=H).json() == {
         "ok": True, "provider": "claude_code", "model": "claude-sonnet-x", "reply": "OK"}
     assert c.post("/api/llm/test", json={"provider": "assistant"}, headers=H).status_code == 400
+
+
+# ----------------------------------------------------------------------------- flexible MCP tools
+def test_a_run_can_prefer_a_provider_and_keeps_the_rest_as_fallback(tmp_path, monkeypatch):
+    broken, _ = _fake_cli(tmp_path, "claude", 'print(json.dumps({"is_error": True, "result": "Authentication error"}))')
+    codex_ok, _ = _fake_cli(tmp_path, "codex", CODEX_OK)
+    _use(monkeypatch, claude_code_command=broken, codex_command=codex_ok, llm_chain="codex,claude_code,offline")
+    c = TestClient(app)
+    assert c.post("/api/runs", json={"llm_provider": "nope"}, headers=H).status_code == 400
+    assert c.post("/api/runs", json={"shorts": 9}, headers=H).status_code == 400
+    rid = c.post("/api/runs", json={"llm_provider": "claude_code", "shorts": 3}, headers=H).json()["run_id"]
+    params = c.get(f"/api/runs/{rid}", headers=H).json()["params"]
+    assert params["llm_chain"] == "claude_code,codex,offline" and params["shorts"] == 3
+    tok = run_ctx.set(rid)
+    try:
+        chain = LLMChain()
+        assert [p.name for p in chain.providers] == ["claude_code", "codex", "offline"]
+        res = chain.generate("hi")  # the preferred CLI isn't signed in, so the run falls back to the next one
+        assert res.provider == "codex"
+    finally:
+        run_ctx.reset(tok)
+    assert [p.name for p in LLMChain().providers] == ["codex", "claude_code", "offline"]  # other runs keep the configured order
+
+
+def test_mcp_tools_adapt_to_what_is_set_up(fast_assistant, mcp_api, monkeypatch):
+    _use(monkeypatch, llm_chain="codex,offline", codex_command="/nonexistent/codex")
+    err, st, _ = _mcp("get_system_status")
+    assert not err and st["server_reachable"] and not st["can_research_new_topics"] and st["fallback_order"] == []
+    assert any("search the web" in r for r in st["recommendations"]) and any("offline templates" in r for r in st["recommendations"])
+
+    err, topics, _ = _mcp("list_topics", {"include_produced": False, "limit": 3})
+    assert not err and len(topics["topics"]) <= 3 and all(t["status"] != "produced" for t in topics["topics"])
+    err, none, _ = _mcp("list_topics", {"category": "zzz-no-such-category"})
+    assert none["topics"] == [] and "topic_title" in none["note"]
+
+    err, data, _ = _mcp("start_video", {"topic_title": "The Halifax Explosion", "llm_provider": "codex", "wait_seconds": 0})
+    assert not err and data["status"] == "queued"
+    assert any("codex is not usable" in w for w in data["warnings"]) and any("search the web" in w for w in data["warnings"])
+    rid = data["run_id"]
+    err, _, text = _mcp("start_video", {"topic_slug": "x", "shorts": 7})
+    assert err and "shorts must be from 1 to 5" in text
+
+    err, latest, _ = _mcp("get_run_status")  # no run_id: the latest run
+    assert not err and latest["run_id"] == rid
+    err, runs, _ = _mcp("list_runs", {"status": "queued"})
+    assert rid in [r["run_id"] for r in runs["runs"]] and all(r["status"] == "queued" for r in runs["runs"])
+    err, _, text = _mcp("get_script_brief")
+    assert err and "no run with status awaiting_script" in text
+    err, _, text = _mcp("get_run_status", {"run_id": "run_doesnotexist"})
+    assert err and "HTTP 404" in text and "list_runs" in text
+    err, _, text = _mcp("submit_script", {"run_id": rid, "script": "not json at all"})
+    assert err and "not valid JSON" in text
+
+    assistant.touch_presence("test")
+    t, box = _in_thread(lambda: assistant.AssistantProvider().generate("anything"))
+    task = _wait_for_task()
+    assert not _mcp("decline_llm_task", {"task_id": task["task_id"]})[0]  # a reason is optional
+    t.join(5)
+    assert "declined" in str(box["error"])
+
+
+def test_mcp_retries_a_restarting_server_and_reports_a_stopped_one(monkeypatch):
+    import httpx
+
+    monkeypatch.setattr(mcp_server, "RETRY_DELAYS", (0, 0))
+    hits = {"n": 0}
+
+    def flaky(request):
+        hits["n"] += 1
+        if hits["n"] == 1:
+            return httpx.Response(503, json={"detail": "starting"})
+        return httpx.Response(200, json={"candidates": []})
+
+    monkeypatch.setattr(mcp_server, "_api", lambda: httpx.Client(base_url="http://x", transport=httpx.MockTransport(flaky)))
+    err, data, _ = _mcp("list_topics")
+    assert not err and hits["n"] == 2 and data["total"] == 0
+
+    def down(request):
+        raise httpx.ConnectError("refused", request=request)
+
+    monkeypatch.setattr(mcp_server, "_api", lambda: httpx.Client(base_url="http://x", transport=httpx.MockTransport(down)))
+    err, st, _ = _mcp("get_system_status")  # never fails: it says how to start the server
+    assert not err and st["server_reachable"] is False and "uvicorn" in st["problem"]
+    err, _, text = _mcp("pause_run", {"run_id": "r1"})
+    assert err and "not reachable" in text
+
+    posts = {"n": 0}
+
+    def slow_write(request):
+        posts["n"] += 1
+        raise httpx.ReadTimeout("slow", request=request)
+
+    monkeypatch.setattr(mcp_server, "_api", lambda: httpx.Client(base_url="http://x", transport=httpx.MockTransport(slow_write)))
+    err, _, text = _mcp("cancel_run", {"run_id": "r1"})
+    assert err and posts["n"] == 1 and "get_run_status" in text  # a write that may have landed is never sent twice
+
+
+def test_llm_provider_tool_checks_sign_ins_without_paid_calls(mcp_api, tmp_path, monkeypatch):
+    cli, log = _fake_cli(tmp_path, "claude", CLAUDE_OK)
+    _use(monkeypatch, claude_code_command=cli, llm_chain="claude_code,gemini,offline", gemini_api_key="g-key")
+    err, data, _ = _mcp("test_llm_provider")
+    assert not err and data["working"] == ["claude_code"] and [r["provider"] for r in data["results"]] == ["claude_code"]
+    assert len(_calls(log)) == 1  # gemini, an API-key provider, was not called
+    err, data, _ = _mcp("test_llm_provider", {"provider": "codex"})
+    assert not err and data["results"][0]["ok"] is False
 
 
 def test_llm_check_cli(tmp_path, monkeypatch, capsys):

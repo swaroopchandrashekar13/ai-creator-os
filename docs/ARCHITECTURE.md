@@ -57,8 +57,9 @@ permission errors stop immediately; everything else is retried.
   assistant over MCP (`providers/assistant.py`, `llm_tasks` table) → Gemini (REST, JSON mode, Google Search grounding)
   → OpenRouter → Bedrock (Converse) → offline composer. Calls that need web search (research, fact-checking) skip
   providers that can't search. See SUBSCRIPTION_LLM.md.
-- **MCP server** (`mcp_server.py`): 14 tools and a `make_video` prompt for Claude Desktop, Claude Code and Codex.
-  It is a client of the HTTP API with the owner token; it has no approve or upload tool.
+- **MCP server** (`mcp_server.py`): 15 tools and a `make_video` prompt for Claude Desktop, Claude Code and Codex.
+  It is a client of the HTTP API with the owner token (with retries while the server restarts); it has no approve or
+  upload tool. A run can prefer one provider (`llm_provider`, stored as the run's `llm_chain`) with the rest as fallback.
 - **Voice**: Kokoro-82M ONNX on CPU (Apache-2.0) → espeak-ng.
 - **Images/video**: original procedural motion graphics (PIL + ffmpeg): title, chapter, big stat, timeline, compare, flow, bars, quote, dot map, wave, orbit scenes. No stock or third-party footage.
 - **Music**: procedural score generated per video (original work).

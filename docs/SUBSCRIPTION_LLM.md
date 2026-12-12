@@ -198,7 +198,19 @@ What happens:
 Tools: `get_system_status`, `list_topics`, `start_video`, `get_script_brief`,
 `submit_script`, `get_pending_llm_tasks`, `answer_llm_task`, `decline_llm_task`,
 `get_run_status`, `list_runs`, `get_video_package`, `pause_run`, `resume_run`,
-`cancel_run`. Prompt: `make_video`.
+`cancel_run`, `test_llm_provider`. Prompt: `make_video`.
+
+How the tools adapt to what is set up:
+
+| | |
+|---|---|
+| `get_system_status` | Says which provider would write and which would search the web, the fallback order, and what to fix. If the server is down it says how to start it instead of failing. |
+| `start_video(llm_provider=...)` | Tries that provider first for this run only (kept across resumes); the rest of `CREATOR_OS_LLM_CHAIN` stays as fallback. Warns when the provider isn't usable now, or when a new topic has no web-search provider. `shorts` (1-5) and `wait_seconds` (0-45) are optional. |
+| `test_llm_provider` | One-word test call to check a sign-in. Without a name it tests the plan-billed providers only; API-key providers are tested only when named or with `include_paid=true`. |
+| `get_run_status`, `get_script_brief`, `get_video_package` | `run_id` is optional: the latest run (waiting for a script, or finished) is used. |
+| `list_topics`, `list_runs` | Filters: `include_produced`, `category`, `limit`; `status`, `limit`. |
+| `submit_script`, `answer_llm_task` | Take an object or a JSON string (a ```json block is fine). |
+| All tools | Retry for a few seconds while the server restarts. Reads also retry timeouts and 502/503/504; writes are never sent twice. A 404 points to `list_runs`. |
 
 When is the chat used for a step? Providers are tried in `CREATOR_OS_LLM_CHAIN`
 order. With the default order, an installed Claude Code or Codex CLI handles the

@@ -115,6 +115,17 @@ def start_run(body: dict = Body(default={})):
     for k, n in (("topic_title", 150), ("topic_angle", 300)):
         if k in params and (not isinstance(params[k], str) or len(params[k]) > n):
             raise HTTPException(400, f"{k} must be text of at most {n} characters")
+    if "shorts" in body:
+        if not isinstance(body["shorts"], int) or isinstance(body["shorts"], bool) or not 1 <= body["shorts"] <= 5:
+            raise HTTPException(400, "shorts must be a whole number from 1 to 5")
+        params["shorts"] = body["shorts"]
+    if body.get("llm_provider"):
+        from ..providers.llm import chain_with_preference
+
+        try:
+            params["llm_chain"] = chain_with_preference(body["llm_provider"])
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
     est = costs.estimate_video_cost(900, n_shorts=params.get("shorts", 2))
     return {"run_id": worker.enqueue(params), "estimate": est}
 
