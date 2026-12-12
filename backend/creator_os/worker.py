@@ -97,16 +97,31 @@ class Worker:
                     out.append(r.id)
         return out
 
+    @staticmethod
+    def gpu_tick() -> None:
+        """One poller pass: re-queue runs waiting on the GPU, keep an app-managed pod's own stop
+        time ahead while a run has clips on it, and stop an idle hourly machine."""
+        from .providers import video_gen
+
+        Worker.requeue_gpu_waits()
+        with session() as s:
+            busy = s.query(Run).filter(Run.status.in_(["awaiting_gpu", "running"])).count() > 0
+            # paused runs are left out: their clips aren't collected until you resume, so they don't keep the pod on
+            ai_runs = [r.id for r in s.query(Run).filter(Run.status.in_(["queued", "running", "awaiting_gpu"]))
+                       if (r.params or {}).get("visuals") == "ai_video"]
+        if ai_runs:
+            from .agents.ai_video import clips_in_flight
+
+            if any(clips_in_flight(rid) for rid in ai_runs):
+                video_gen.keep_pod_alive()
+        video_gen.stop_if_idle(busy)
+
     def _gpu_loop(self):
         from .config import get_settings
-        from .providers import video_gen
 
         while not self._stop.is_set():
             try:
-                self.requeue_gpu_waits()
-                with session() as s:
-                    busy = s.query(Run).filter(Run.status.in_(["awaiting_gpu", "running"])).count() > 0
-                video_gen.stop_if_idle(busy)
+                self.gpu_tick()
             except Exception as e:  # the poller must never take the app down
                 log.warning("gpu poller error", extra={"data": {"error": str(e)[:300]}})
             self._stop.wait(max(5, get_settings().video_gen_poll_seconds))

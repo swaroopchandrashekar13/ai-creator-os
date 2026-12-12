@@ -179,6 +179,7 @@ first few videos.
 | `VIDEO_GEN_MAX_PARALLEL_JOBS` | `3` | Finishes a typical video in about 2 hours on `standard` without many workers at once |
 | `VIDEO_GEN_WAIT_FOR_GPU_MINUTES` | `15` | Long enough for a cold start, short enough not to hold the run |
 | `VIDEO_GEN_IDLE_STOP_MINUTES` | `10` | Stops an hourly machine soon after the last clip |
+| `VIDEO_GEN_POD_LEASE_MINUTES` | `30` | RunPod's own stop time for a pod the app manages, moved forward while it's used; longer than a typical wait in the queue, short enough to limit the cost if the app goes away |
 | `VIDEO_GEN_SERVERLESS_IDLE_S` | `5` | RunPod Serverless's default idle timeout; billed after each clip |
 
 Raise them in `backend/.env` once you've seen what a few videos cost. The GPU spend also counts
@@ -226,8 +227,17 @@ See `gpu-worker/README.md` for the worker's settings (`ALLOWED_MODELS`, `CPU_OFF
 3. Add the same token as "GPU worker token" in Settings (or `CREATOR_OS_VIDEO_WORKER_TOKEN`), and
    the RunPod API key if you set a pod id.
 
-When the app starts a RunPod Pod it also sets RunPod's own stop time
-(`MAX_MINUTES_PER_VIDEO + IDLE_STOP_MINUTES` ahead), so the pod stops even if the app crashes.
+With a pod id, the app also manages RunPod's own stop time, as a backstop for when the app isn't
+there to stop the pod (a crash, a shutdown, a lost connection). It starts the pod with a stop time
+`VIDEO_GEN_POD_LEASE_MINUTES` (30) ahead and moves it forward whenever less than half of that is
+left while the pod is in use: on every pass of a run, and from the poller while a run has clips on
+the pod but is queued behind other runs. So a run that starts on a pod that is already on isn't
+stopped partway through, and a pod the app has lost track of stops by itself within 30 minutes.
+A paused run doesn't keep the pod on. If you started the pod yourself, the app gives it a stop
+time the first time it uses it. Don't lock the pod in RunPod: a locked pod ignores its stop time
+and rejects a new one. Stopping a pod wipes its container disk, so mount a volume at
+`/root/.cache/huggingface` or the model downloads again (and is billed again) after each start.
+
 With a pod id, the caps count the pod's running time (see "How spending is counted"). Without
 one, start and stop the machine yourself: an idle machine keeps costing money, and the caps can
 only count clip time, so the real bill is higher.

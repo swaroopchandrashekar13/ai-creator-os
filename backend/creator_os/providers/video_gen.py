@@ -35,7 +35,7 @@ import subprocess
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -388,14 +388,40 @@ class HTTPWorker(Provider):
         tok = secrets_store.resolve("video_worker_token", get_settings().video_worker_token.get_secret_value())
         return {"authorization": f"Bearer {tok}"} if tok else {}
 
+    def _pod_headers(self) -> dict:
+        return {"authorization": f"Bearer {_runpod_key()}", "content-type": "application/json"}
+
     def _pod_action(self, action: str, **extra) -> dict | None:
         """None when RunPod says the pod is already in that state (409)."""
         r = self.client.post(f"https://api.runpod.io/v2/pods/{self.pod_id}/action", json={"action": action, **extra},
-                             headers={"authorization": f"Bearer {_runpod_key()}", "content-type": "application/json"})
+                             headers=self._pod_headers())
         if r.status_code == 409:
             return None
         r.raise_for_status()
         return r.json() if r.content else {}
+
+    def keep_alive(self) -> None:
+        """Keep RunPod's own stop time at least half a lease ahead while the app uses the pod, so a
+        run that starts on a pod that is already on isn't stopped partway through, while the pod
+        still stops by itself within one lease if the app goes away. Never raises."""
+        if not self.pod_id:
+            return
+        lease = timedelta(minutes=max(1, get_settings().video_gen_pod_lease_minutes))
+        now = utcnow()
+        v = machine_session()
+        if not v.get("charged_until"):  # the app isn't counting it as on (stopped, or never seen running)
+            return
+        if v.get("stop_at") and datetime.fromisoformat(v["stop_at"]) - now > lease / 2:
+            return
+        new = now + lease
+        try:
+            r = self.client.patch(f"https://api.runpod.io/v2/pods/{self.pod_id}", json={"stopAt": _rfc3339(new)}, headers=self._pod_headers())
+            r.raise_for_status()
+        except Exception as e:  # noqa: BLE001 - the next pass tries again; the old stop time still stands
+            log.warning("could not move the pod's stop time; will retry", extra={"data": {"pod": self.pod_id, "error": str(e)[:300]}})
+            return
+        set_machine_stop_at(new)
+        log.info("gpu machine stop time moved", extra={"data": {"pod": self.pod_id, "stop_at": _rfc3339(new)}})
 
     def ensure_started(self) -> None:
         ok, why = self.configured()
@@ -410,16 +436,18 @@ class HTTPWorker(Provider):
             up = False
         if up:
             open_machine_session(None, restart=False, pod=self.pod_id)  # up already (maybe started by hand): count from now
+            self.keep_alive()  # a run starting on a pod that is already on moves its stop time forward
             return
-        st = get_settings()
-        stop_dt = utcnow() + timedelta(minutes=st.video_gen_max_minutes_per_video + st.video_gen_idle_stop_minutes)
-        stop_at = stop_dt.isoformat().replace("+00:00", "Z")
+        stop_dt = utcnow() + timedelta(minutes=max(1, get_settings().video_gen_pod_lease_minutes))
+        stop_at = _rfc3339(stop_dt)
         try:
             started = self._pod_action("start", stopAt=stop_at) is not None  # RunPod stops it at stop_at even if this app dies
         except Exception as e:  # noqa: BLE001
             raise ComputeUnavailable(f"Could not start the GPU machine: {_http_error(e, 'start')}") from e
         # The machine bills from this moment (booting and the model download included), not from its first clip.
         open_machine_session(stop_dt if started else None, restart=started, pod=self.pod_id)
+        if not started:
+            self.keep_alive()  # it was already starting: make sure its stop time is ahead too
         log.info("gpu machine starting", extra={"data": {"pod": self.pod_id, "stop_at": stop_at, "already_starting": not started}})
 
     def stop(self) -> None:
@@ -565,6 +593,37 @@ def stop_if_idle(busy: bool) -> bool:
 # so the per-video cap, the monthly GPU budget and the global budgets all see it.
 _MACHINE_KEY = "video_gen:machine"
 _machine_lock = threading.Lock()  # the run worker and the poller both charge machine time
+
+
+def _rfc3339(d: datetime) -> str:
+    """RunPod's stopAt format: RFC 3339 in UTC, e.g. 2026-12-15T18:30:00Z."""
+    return d.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def machine_session() -> dict:
+    """What the app knows about the hourly machine it counts: started_at, charged_until (None once
+    stopped), stop_at (RunPod's own stop time, if set) and the hourly price."""
+    with session() as s:
+        rec = s.get(Setting, _MACHINE_KEY)
+        return dict(rec.value) if rec else {}
+
+
+def set_machine_stop_at(stop_at: datetime) -> None:
+    with _machine_lock, session() as s:
+        rec = s.get(Setting, _MACHINE_KEY)
+        if rec and rec.value.get("charged_until"):
+            rec.value = {**rec.value, "stop_at": stop_at.isoformat()}
+
+
+def keep_pod_alive() -> None:
+    """Called by the poller while a run has clips on the GPU (it may be queued behind other runs, so
+    its own passes can't renew the pod's stop time). Never raises."""
+    try:
+        p = get_provider()
+        if isinstance(p, HTTPWorker) and p.pod_id and p.configured()[0]:
+            p.keep_alive()
+    except Exception as e:  # noqa: BLE001
+        log.warning("keep-alive failed", extra={"data": {"error": str(e)[:300]}})
 
 
 def _machine_end(v: dict, now: datetime) -> datetime:

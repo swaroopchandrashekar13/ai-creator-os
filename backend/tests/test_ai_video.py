@@ -410,7 +410,7 @@ class _Clock:
 
 def test_hourly_machine_is_charged_for_its_running_time(monkeypatch):
     _use(monkeypatch, video_gen_provider="http_worker", video_worker_url="https://gpu.example", runpod_pod_id="pod1",
-         runpod_api_key="k", video_gen_usd_per_hour=3600, video_gen_max_minutes_per_video=60, video_gen_idle_stop_minutes=10)
+         runpod_api_key="k", video_gen_usd_per_hour=3600, video_gen_pod_lease_minutes=70, video_gen_idle_stop_minutes=10)
     clock = _Clock()
     monkeypatch.setattr(vg, "utcnow", clock)
     actions, up = [], {"v": False}
@@ -432,7 +432,7 @@ def test_hourly_machine_is_charged_for_its_running_time(monkeypatch):
     assert vg.accrue_machine_time("run1", min_seconds=60) == (0.0, 0.0)  # too little to write down yet
     prov.ensure_started()  # already up: same meter, no second start
     assert actions == ["start"]
-    clock.add(hours=2)  # RunPod's own stop time (60 + 10 minutes after the start) has passed
+    clock.add(hours=2)  # RunPod's own stop time (one 70-minute lease after the start, never moved here) has passed
     secs, _ = vg.accrue_machine_time()
     assert secs == pytest.approx(70 * 60 - 120)  # counted only up to RunPod's stop time
     up["v"] = False
@@ -448,6 +448,89 @@ def test_hourly_machine_is_charged_for_its_running_time(monkeypatch):
     assert total == pytest.approx(120 + (70 * 60 - 120) + 26 * 60)
     clock.add(hours=1)
     assert vg.accrue_machine_time() == (0.0, 0.0)  # stopped: nothing more is counted
+
+
+def _pod(monkeypatch, handler):
+    _use(monkeypatch, video_gen_provider="http_worker", video_worker_url="https://gpu.example", runpod_pod_id="pod1",
+         runpod_api_key="k", video_gen_pod_lease_minutes=30)
+    clock = _Clock()
+    monkeypatch.setattr(vg, "utcnow", clock)
+    return vg.HTTPWorker(client=httpx.Client(transport=httpx.MockTransport(handler))), clock
+
+
+def test_pod_stop_time_moves_forward_while_it_is_used(monkeypatch):
+    calls, state = [], {"up": False, "patch_status": 200}
+
+    def handler(req):
+        if req.url.path.endswith("/health"):
+            return httpx.Response(200 if state["up"] else 503, json={})
+        body = json.loads(req.content)
+        calls.append((req.method, body.get("action"), body.get("stopAt")))
+        return httpx.Response(state["patch_status"] if req.method == "PATCH" else 200, json={})
+
+    prov, clock = _pod(monkeypatch, handler)
+    t0 = clock.t
+    at = lambda minutes: vg._rfc3339(t0 + timedelta(minutes=minutes))  # noqa: E731
+    prov.ensure_started()  # down: started with its own stop time one lease ahead
+    assert calls == [("POST", "start", at(30))]
+    state["up"] = True
+    clock.add(minutes=10)
+    prov.ensure_started()  # a pass 10 minutes in: 20 minutes left, nothing to do
+    assert len(calls) == 1
+    clock.add(minutes=6)
+    prov.ensure_started()  # 14 minutes left, under half a lease: moved to a lease from now
+    assert calls[-1] == ("PATCH", None, at(46))
+    clock.add(minutes=24)  # say a second run starts on the pod that is still on
+    state["patch_status"] = 500
+    prov.ensure_started()  # the move fails: no error, the old stop time stands, the next pass tries again
+    assert calls[-1] == ("PATCH", None, at(70)) and vg.machine_session()["stop_at"] == (t0 + timedelta(minutes=46)).isoformat()
+    state["patch_status"] = 200
+    prov.ensure_started()
+    assert calls[-1] == ("PATCH", None, at(70)) and len(calls) == 4
+    clock.add(minutes=16)  # 56 minutes after the start: past the first two stop times, still on
+    secs, _ = vg.accrue_machine_time()
+    assert secs == pytest.approx(56 * 60)  # counted up to now, not cut off at an old stop time
+
+
+def test_pod_started_by_hand_gets_a_stop_time(monkeypatch):
+    calls = []
+
+    def handler(req):
+        if req.url.path.endswith("/health"):
+            return httpx.Response(200, json={})
+        calls.append((req.method, json.loads(req.content)))
+        return httpx.Response(200, json={})
+
+    prov, clock = _pod(monkeypatch, handler)
+    prov.ensure_started()  # already on, with no stop time the app knows of
+    assert calls == [("PATCH", {"stopAt": vg._rfc3339(clock.t + timedelta(minutes=30))})]
+    assert vg.machine_session()["charged_until"]  # and its running time is counted from now
+
+
+def test_poller_keeps_the_pod_on_only_while_a_run_has_clips_on_it(monkeypatch):
+    kept = []
+    monkeypatch.setattr(vg, "keep_pod_alive", lambda: kept.append(1))
+    monkeypatch.setattr(vg, "stop_if_idle", lambda busy: False)
+
+    def run_with(status, visuals, clip_state):
+        with session() as s:
+            r = Run(params={"visuals": visuals} if visuals else {}, status=status, updated_at=utcnow())
+            s.add(r)
+            s.flush()
+            rid = r.id
+        if clip_state:
+            ai_video.manifest_path(rid).parent.mkdir(parents=True, exist_ok=True)
+            ai_video.manifest_path(rid).write_text(json.dumps({"clips": {"s1#0": {"state": clip_state}}}))
+        return rid
+
+    run_with("running", None, None)  # a motion-graphics run
+    run_with("paused", "ai_video", "submitted")  # paused: its clips wait for you, so it doesn't keep the pod on
+    run_with("queued", "ai_video", "done")  # its clips are all back
+    Worker.gpu_tick()
+    assert kept == []
+    run_with("awaiting_gpu", "ai_video", "submitted")
+    Worker.gpu_tick()
+    assert kept == [1]
 
 
 def test_machine_time_counts_toward_the_cap_and_jobs_are_not_charged_twice(monkeypatch, tmp_path):

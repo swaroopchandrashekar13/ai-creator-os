@@ -441,6 +441,16 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
         m["spent_usd"] = m.get("spent_usd", 0.0) + usd
 
 
+def clips_in_flight(run_id: str) -> bool:
+    """True while this run has clip jobs on the GPU. Never raises (a manifest being written reads as no)."""
+    path = manifest_path(run_id)
+    try:
+        m = load_json(path) if path.exists() else {}
+    except (OSError, ValueError):
+        return False
+    return not m.get("final") and any(c.get("state") == "submitted" for c in m.get("clips", {}).values())
+
+
 def cancel_run(run_id: str) -> int:
     """Cancel this run's clip jobs that are still in flight. Best effort; returns the count."""
     path = manifest_path(run_id)

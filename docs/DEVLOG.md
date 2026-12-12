@@ -13,13 +13,18 @@
   end of the video and every Short. Now the clips are picked before anything is sent: picture scenes first, then whole
   Shorts, then data scenes, each scene or Short whole, spread through the video. With paid calls off nothing is planned,
   so the GPU (or an hourly pod) is never contacted; before, a pod was started and then nothing was sent.
+- A pod's own RunPod stop time was set only when the app started it, so a second run on a pod that was still on could
+  be stopped partway through. Now the stop time is a lease (`VIDEO_GEN_POD_LEASE_MINUTES`, 30) moved forward with
+  `PATCH /v2/pods/{id}` while the pod is used (each pass, and from the poller while a queued run has clips on it), and
+  a pod started by hand gets one too. A pod the app loses track of stops within one lease.
 
 ### Verified here
-- On Windows: 93 tests pass and 21 are skipped (the sign-in tests need Linux or macOS), plus the slow end-to-end AI
-  run. The 9 new tests and the strengthened paid-calls test each fail on the code before these fixes.
+- On Windows: 96 tests pass and 21 are skipped (the sign-in tests need Linux or macOS), plus the slow end-to-end AI
+  run. The 12 new tests and the strengthened paid-calls test each fail on the code before these fixes.
 
 ### Not yet verified
-- The counts against a real RunPod invoice.
+- The counts against a real RunPod invoice, and the stop-time calls against a real RunPod pod (written from RunPod's
+  API reference and pod lifecycle guide).
 
 ## 2026-12-12: optional AI video clips on rented GPUs (opt-in, branch feature/subscription-llm-mcp)
 
