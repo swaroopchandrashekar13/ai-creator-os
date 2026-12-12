@@ -126,19 +126,73 @@ def _summary(m: dict, run_id: str) -> dict:
     return {"enabled": True, "profile": m["profile"], "provider": m["provider"], "model": m.get("model"), "clips": by_scene,
             "used": len(done), "total": len(m["clips"]), "long_scenes_ai": long_ai, "long_scenes": long_total,
             "fallbacks": fallbacks, "usd": round(m.get("spent_usd", 0.0), 4), "gpu_seconds": round(m.get("gpu_seconds", 0.0), 1),
+            "machine_seconds": round(m.get("machine_seconds", 0.0), 1),
             "notes": m.get("notes", []), "overlay": get_settings().video_gen_overlay, "run_id": run_id}
 
 
-def _fallback_all(m: dict, reason: str) -> None:
-    for c in m["clips"].values():
-        if c["state"] in ACTIVE:
-            c["state"], c["error"] = "skipped", reason
+def _note(m: dict, reason: str) -> None:
     if reason not in m["notes"]:
         m["notes"].append(reason)
 
 
+def _fallback_all(m: dict, reason: str) -> None:
+    """The GPU can't be used at all: every clip not finished yet uses motion graphics."""
+    for c in m["clips"].values():
+        if c["state"] in ACTIVE:
+            c["state"], c["error"] = "skipped", reason
+    _note(m, reason)
+
+
+def _stop_sending(m: dict, reason: str) -> None:
+    """Send nothing more: clips not sent yet use motion graphics. Clips already on the GPU are
+    being paid for, so they stay in flight and are still collected and charged."""
+    for c in m["clips"].values():
+        if c["state"] == "pending":
+            c["state"], c["error"] = "skipped", reason
+    _note(m, reason)
+
+
 def _clip_usd(m: dict, gpu_s: float) -> float:
     return 0.0 if m["provider"] == "mock" else gpu_s * get_settings().video_gen_usd_per_hour / 3600.0
+
+
+def _billable_s(m: dict, gpu_s: float, delay_s: float = 0.0) -> float:
+    """Seconds the provider bills for one job. RunPod Serverless bills a worker from its start,
+    so the cold start (inside RunPod's delayTime) and the idle window after the job count as well
+    as the run itself. delayTime also includes time waiting in the queue, which RunPod doesn't
+    bill, so this errs on the high side: the caps stop a little early rather than late."""
+    if gpu_s <= 0 and delay_s <= 0:
+        return 0.0
+    if m["provider"] == "runpod_serverless":
+        return gpu_s + delay_s + get_settings().video_gen_serverless_idle_s
+    return gpu_s
+
+
+def _charge(m: dict, c: dict, gpu_s: float, run_id: str, delay_s: float = 0.0) -> None:
+    billed = _billable_s(m, gpu_s, delay_s)
+    if billed <= 0:
+        return
+    # An hourly machine the app starts is charged for its running time instead (vg.accrue_machine_time).
+    usd = 0.0 if m.get("billing") == "uptime" else _clip_usd(m, billed)
+    m["spent_usd"] = m.get("spent_usd", 0.0) + usd
+    m["gpu_seconds"] = m.get("gpu_seconds", 0.0) + gpu_s
+    c["gpu_s"] = c.get("gpu_s", 0.0) + gpu_s
+    costs.record(f"gpu:{m['provider']}", m.get("model", ""),
+                 {"gpu_seconds": round(gpu_s, 2), "billed_seconds": round(billed, 2), "clip": c["scene_id"]}, usd, run_id=run_id)
+
+
+def _ran_s(c: dict, now: datetime) -> float:
+    """How long a job we stop ourselves has been running (counted from the check before it was
+    first seen running, so it errs on the high side). 0 if it was never seen running."""
+    since = c.get("running_since")
+    return max(0.0, (now - datetime.fromisoformat(since)).total_seconds()) if since else 0.0
+
+
+def _cancel_in_flight(prov, m: dict, c: dict, run_id: str, now: datetime) -> None:
+    """Cancel a job still on the GPU and charge the time it ran (the provider bills it)."""
+    if prov is not None:
+        prov.cancel(c["job_id"])
+    _charge(m, c, _ran_s(c, now), run_id, c.get("delay_s", 0.0))
 
 
 class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
@@ -189,6 +243,8 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
             ok, why = prov.configured()
             if not ok:
                 raise vg.ComputeUnavailable(why)
+            m["billing"] = prov.billing
+            self._add_machine_time(m, run_id)
             prov.ensure_started()
             prov.health()
             m.pop("gpu_unavailable_since", None)
@@ -200,14 +256,8 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
                 m["waiting_reason"] = f"Waiting for the GPU: {e}"
             return
         vg.touch_active()
-        if now > datetime.fromisoformat(m["deadline"]):
-            for c in m["clips"].values():
-                if c["state"] == "submitted":
-                    prov.cancel(c["job_id"])
-            _fallback_all(m, f"Time limit of {st.video_gen_max_minutes_per_video} minutes reached; the rest used motion graphics.")
-            return
         clips_dir = run_dir(run_id) / "ai_video" / "clips"
-        # 1) check jobs in flight
+        # 1) check jobs in flight. This runs before the time limit, so clips that finished are kept.
         for key, c in m["clips"].items():
             if c["state"] != "submitted":
                 continue
@@ -217,45 +267,59 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
                 if not e.retryable:
                     self._failed(m, c, str(e))
                 continue  # temporary error: check again next pass
+            if js.delay_seconds:
+                c["delay_s"] = js.delay_seconds
+            if js.state == "running" and not c.get("running_since"):
+                c["running_since"] = c.get("checked_at") or c["submitted_at"]
+            c["checked_at"] = _iso(now)
             if js.state == "completed":
                 try:
                     out = prov.fetch(c["job_id"], js, clips_dir / f"{_safe(key)}.mp4")
                 except vg.VideoGenError as e:
-                    self._charge(m, c, js.gpu_seconds, run_id)
+                    _charge(m, c, js.gpu_seconds, run_id, js.delay_seconds)
                     self._failed(m, c, str(e))
                     continue
-                self._charge(m, c, js.gpu_seconds, run_id)
+                _charge(m, c, js.gpu_seconds, run_id, js.delay_seconds)
                 c.update(state="done", path=str(out), error="")
             elif js.state in ("failed", "cancelled"):
-                self._charge(m, c, js.gpu_seconds, run_id)
+                _charge(m, c, js.gpu_seconds, run_id, js.delay_seconds)
                 self._failed(m, c, js.error or js.state)
             elif (now - datetime.fromisoformat(c["submitted_at"])).total_seconds() > st.video_gen_clip_timeout_s:
-                prov.cancel(c["job_id"])
+                _cancel_in_flight(prov, m, c, run_id, now)
                 self._failed(m, c, f"timed out after {st.video_gen_clip_timeout_s}s")
+        if now > datetime.fromisoformat(m["deadline"]):
+            reason = f"Time limit of {st.video_gen_max_minutes_per_video} minutes reached; the rest used motion graphics."
+            for c in m["clips"].values():
+                if c["state"] == "submitted":
+                    _cancel_in_flight(prov, m, c, run_id, now)
+                    c.update(state="skipped", error=reason)
+            _fallback_all(m, reason)
+            return
         # 2) submit more, within the parallel and cost limits
         _, prof = vg.get_profile(m["profile"])
-        est_clip = _clip_usd(m, prof["est_gpu_s_per_clip"])
+        est_clip = _clip_usd(m, _billable_s(m, prof["est_gpu_s_per_clip"]))
         in_flight = sum(c["state"] == "submitted" for c in m["clips"].values())
         for key, c in m["clips"].items():
             if c["state"] != "pending" or in_flight >= st.video_gen_max_parallel_jobs:
                 continue
             reason = self._budget_refusal(m, est_clip, in_flight)
             if reason:
-                _fallback_all(m, reason)
+                _stop_sending(m, reason)
                 return
             try:
                 spec = vg.clip_spec(prof, c["prompt"], st.video_gen_negative, c["vertical"], c.get("image"), c["seed"])
                 c["job_id"] = prov.submit(spec)
             except vg.VideoGenError as e:
-                if not e.retryable:  # bad key or rejected request: no clip will work
-                    _fallback_all(m, f"GPU provider refused the job, used motion graphics: {e}")
+                if not e.retryable:  # bad key or rejected request: no new clip will work
+                    _stop_sending(m, f"GPU provider refused the job, used motion graphics: {e}")
                     return
                 self._failed(m, c, str(e))
                 continue
             except (OSError, ValueError) as e:  # e.g. unreadable start image
                 c.update(state="failed", error=f"could not prepare the clip: {e}")
                 continue
-            c.update(state="submitted", submitted_at=_iso(_now()), attempts=c["attempts"] + 1)
+            c.update(state="submitted", submitted_at=_iso(_now()), attempts=c["attempts"] + 1,
+                     running_since=None, checked_at=None, delay_s=0.0)  # a retry is a new job: its own timings
             in_flight += 1
 
     def _budget_refusal(self, m: dict, est_clip: float, in_flight: int) -> str | None:
@@ -281,12 +345,14 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
         else:
             c.update(state="failed", error=f"failed after {c['attempts']} attempts: {err}")
 
-    def _charge(self, m: dict, c: dict, gpu_s: float, run_id: str) -> None:
-        usd = _clip_usd(m, gpu_s)
+    def _add_machine_time(self, m: dict, run_id: str) -> None:
+        """An hourly machine the app starts and stops: charge its running time since the last
+        charge to this run, so the per-video cap sees it (booting and idle time included)."""
+        if m.get("billing") != "uptime":
+            return
+        secs, usd = vg.accrue_machine_time(run_id, min_seconds=60)
+        m["machine_seconds"] = m.get("machine_seconds", 0.0) + secs
         m["spent_usd"] = m.get("spent_usd", 0.0) + usd
-        m["gpu_seconds"] = m.get("gpu_seconds", 0.0) + gpu_s
-        c["gpu_s"] = c.get("gpu_s", 0.0) + gpu_s
-        costs.record(f"gpu:{m['provider']}", m.get("model", ""), {"gpu_seconds": round(gpu_s, 2), "clip": c["scene_id"]}, usd, run_id=run_id)
 
 
 def cancel_run(run_id: str) -> int:
@@ -300,11 +366,12 @@ def cancel_run(run_id: str) -> int:
         prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
     except vg.ComputeUnavailable:
         prov = None
+    now = _now()
     for c in m["clips"].values():
         if c["state"] in ACTIVE:
-            if c["state"] == "submitted" and prov:
-                prov.cancel(c["job_id"])
-                n += 1
+            if c["state"] == "submitted":
+                _cancel_in_flight(prov, m, c, run_id, now)  # charged for the time it ran, even if the cancel can't be sent
+                n += 1 if prov else 0
             c.update(state="cancelled", error="run cancelled")
     m["final"] = True
     save_json(path, m)

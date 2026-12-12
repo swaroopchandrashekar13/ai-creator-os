@@ -21,7 +21,8 @@ roughly $0.03 (`fast`), $0.16 (`standard`) or $0.75 (`high`) each at list prices
 for a 6-minute video before the cap. Each video is capped at `CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO`
 ($5) and GPU spending at `CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD` ($40) a month; past either, the
 remaining scenes use motion graphics. GPU spend is recorded as `gpu:<provider>` and also counts
-toward the budgets below. Details: [AI_VIDEO.md](AI_VIDEO.md).
+toward the budgets below. It includes cold starts and idle windows and, for a pod the app starts,
+the pod's whole running time. Details: [AI_VIDEO.md](AI_VIDEO.md).
 
 ## Guards
 

@@ -140,7 +140,7 @@ def estimate_ai_video_cost(n_clips: int, profile: str | None = None) -> dict:
         "assumptions": [
             f"{prof['est_gpu_s_per_clip']} GPU seconds per clip is a planning figure from model cards, not a measurement.",
             f"GPU price ${st.video_gen_usd_per_hour}/hour (CREATOR_OS_VIDEO_GEN_USD_PER_HOUR); check your provider's current price.",
-            "Cold starts, model downloads and idle time on hourly machines are not included.",
+            "Cold starts, model downloads and idle time aren't in this estimate; the spending caps count them as they happen.",
             f"Spending stops at ${st.video_gen_max_usd_per_video:.2f} per video; scenes after that use motion graphics.",
         ],
     }

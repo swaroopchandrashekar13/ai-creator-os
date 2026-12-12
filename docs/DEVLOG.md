@@ -1,5 +1,22 @@
 # Development log
 
+## 2026-12-12: AI video spending fixes (branch feature/subscription-llm-mcp)
+
+### Fixed
+- Reaching the per-video cap, a monthly budget, a provider refusal or the time limit dropped clips already on the GPU:
+  they were never collected, cancelled or recorded. Now only clips not yet sent fall back; jobs in flight are
+  collected and charged, and finished clips are collected before the time limit cancels the rest.
+- Spending counts what the provider bills: RunPod Serverless adds the wait before a clip ran (`delayTime`, which holds
+  the cold start) and the endpoint's idle window to the run time; a pod the app starts is charged for its running time,
+  start to stop; jobs the app cancels are charged for the time they ran. Details in AI_VIDEO.md.
+
+### Verified here
+- On Windows: 91 tests pass and 21 are skipped (the sign-in tests need Linux or macOS), plus the slow end-to-end AI
+  run. The 7 new tests each fail on the previous code.
+
+### Not yet verified
+- The counts against a real RunPod invoice.
+
 ## 2026-12-12: optional AI video clips on rented GPUs (opt-in, branch feature/subscription-llm-mcp)
 
 ### Built

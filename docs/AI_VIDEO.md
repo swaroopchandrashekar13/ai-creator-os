@@ -49,13 +49,13 @@ clips and the rest of the run carries on:
 |---|---|
 | A clip fails | Retried up to `CLIP_RETRIES` times, then that scene uses motion graphics |
 | The worker says the request can never work (bad input, 400/404/413/422) | No retry; that clip uses motion graphics |
-| A clip runs past `CLIP_TIMEOUT_S` | Cancelled on the provider; that scene uses motion graphics |
-| Wrong or missing API key (401/403) | Every remaining clip uses motion graphics; the run note says to check the key |
+| A clip runs past `CLIP_TIMEOUT_S` | Cancelled on the provider and charged for the time it ran; that scene uses motion graphics |
+| Wrong or missing API key (401/403) | Nothing more is sent; clips already on the GPU are still collected; the rest use motion graphics and the run note says to check the key |
 | No provider set up, or the GPU can't be reached | Waits up to `WAIT_FOR_GPU_MINUTES`, then all clips use motion graphics |
-| The whole step runs past `MAX_MINUTES_PER_VIDEO` | Jobs still running are cancelled; finished clips are kept |
-| The next clip would pass the per-video cap, the monthly GPU budget or the global budget | Nothing more is sent; remaining clips use motion graphics |
+| The whole step runs past `MAX_MINUTES_PER_VIDEO` | Finished clips are collected first; jobs still running are cancelled and charged for the time they ran |
+| The next clip would pass the per-video cap, the monthly GPU budget or the global budget | Nothing more is sent; clips already on the GPU are paid for, so they are still collected; the rest use motion graphics |
 | A finished clip can't be read or conformed | That scene uses motion graphics |
-| You cancel the run | Clips still on the GPU are cancelled (best effort) |
+| You cancel the run | Clips still on the GPU are cancelled (best effort) and charged for the time they ran |
 | You pause the run | Clips already on the GPU finish; they're collected when you resume |
 
 The Publishing page shows how many clips came from the model, what they cost and why any fell
@@ -69,7 +69,7 @@ change often: check the provider's page before you set `USD_PER_HOUR`.
 | | Pay-per-second serverless | Hourly GPU machine |
 |---|---|---|
 | Supported provider | RunPod Serverless (`runpod_serverless`) | Any machine running `gpu-worker/server.py` (`http_worker`); RunPod Pods can also be started and stopped by the app |
-| You pay for | GPU seconds while a clip is generated (plus cold starts) | Every hour the machine is on, busy or idle |
+| You pay for | Each worker from its cold start, through the clip, to the end of its idle window | Every hour the machine is on, busy or idle |
 | Example price | RTX 4090 about $1.34/h, A100 80 GB about $2.99/h, H100 about $5.89/h (RunPod serverless flex) | RunPod Pods: RTX 4090 about $0.34/h community or $0.89/h secure; A100 80 GB about $1.19 to $2.09/h |
 | Parallel clips | Up to `MAX_PARALLEL_JOBS` workers at once | One clip at a time per machine |
 | Good for | Occasional videos, no idle cost | Many videos in a batch; cheaper per GPU hour but slower |
@@ -116,9 +116,33 @@ prices (serverless RTX 4090 at $1.34/h; A100 at $2.99/h for `high`):
 | `standard` | ~$0.16 | ~$8.60 | about the first 30 clips AI, the rest motion graphics |
 | `high` | ~$0.75 | ~$41 | about the first 6 clips AI |
 
-Cold starts, model downloads and idle time on hourly machines are not in these figures. The
-real cost is recorded per clip from the GPU time the provider reports, under `gpu:<provider>` on
-the Financial page. When you start an AI run, the dashboard and the API show the estimate first.
+Cold starts, model downloads and idle time are not in these figures, but the spending caps count
+them as they happen. When you start an AI run, the dashboard and the API show the estimate.
+
+### How spending is counted
+
+The caps and the Financial page use what the provider bills, recorded under `gpu:<provider>`:
+
+- **RunPod Serverless** bills a worker from the moment it starts until it scales down. For each
+  clip the app counts the run time RunPod reports (`executionTime`), plus the wait before it ran
+  (`delayTime`, which holds the cold start), plus the idle window after it
+  (`VIDEO_GEN_SERVERLESS_IDLE_S`, set it to your endpoint's idle timeout). `delayTime` also
+  includes time spent queueing, which RunPod doesn't bill, so the count errs on the high side and
+  the caps stop a little early rather than late. Keep `MAX_PARALLEL_JOBS` at or below your
+  endpoint's maximum workers so clips don't queue behind each other.
+- **A RunPod Pod the app starts and stops** (`http_worker` with `RUNPOD_POD_ID`) is counted by its
+  running time: from the start request (booting and the model download included) until the app
+  stops it after `IDLE_STOP_MINUTES`, or until RunPod's own stop time. Time during a run counts
+  toward that run's per-video cap; idle time between runs counts toward the monthly budgets.
+- **A machine the app doesn't start** (`http_worker` without a pod id) is counted by the clip time
+  the worker reports, because the app can't see when the machine is on. Your real bill is higher.
+- **Jobs the app stops** (a clip timeout, the time limit, or cancelling the run) are charged for
+  the time they ran, counted from the check before they were first seen running.
+- When a cap is reached, clips already on the GPU are kept and collected, since they're paid for.
+  Only clips that haven't been sent fall back to motion graphics.
+
+These are the app's own counts, not your invoice: check the provider's billing page after your
+first few videos.
 
 ### Default limits and why
 
@@ -132,6 +156,7 @@ the Financial page. When you start an AI run, the dashboard and the API show the
 | `VIDEO_GEN_MAX_PARALLEL_JOBS` | `3` | Finishes a typical video in about 2 hours on `standard` without many workers at once |
 | `VIDEO_GEN_WAIT_FOR_GPU_MINUTES` | `15` | Long enough for a cold start, short enough not to hold the run |
 | `VIDEO_GEN_IDLE_STOP_MINUTES` | `10` | Stops an hourly machine soon after the last clip |
+| `VIDEO_GEN_SERVERLESS_IDLE_S` | `5` | RunPod Serverless's default idle timeout; billed after each clip |
 
 Raise them in `backend/.env` once you've seen what a few videos cost. The GPU spend also counts
 toward the global daily and monthly budgets, and nothing is sent at all unless
@@ -180,8 +205,9 @@ See `gpu-worker/README.md` for the worker's settings (`ALLOWED_MODELS`, `CPU_OFF
 
 When the app starts a RunPod Pod it also sets RunPod's own stop time
 (`MAX_MINUTES_PER_VIDEO + IDLE_STOP_MINUTES` ahead), so the pod stops even if the app crashes.
-Without a pod id, start and stop the machine yourself: an idle machine keeps costing money.
-The per-video cap counts generation time only, so on an hourly machine the real bill is higher.
+With a pod id, the caps count the pod's running time (see "How spending is counted"). Without
+one, start and stop the machine yourself: an idle machine keeps costing money, and the caps can
+only count clip time, so the real bill is higher.
 
 ### 3. Allow paid calls and check
 

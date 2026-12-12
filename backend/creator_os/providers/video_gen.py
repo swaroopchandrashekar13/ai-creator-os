@@ -32,8 +32,10 @@ from __future__ import annotations
 import base64
 import json
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -41,7 +43,7 @@ import httpx
 
 from .. import secrets_store
 from ..config import get_settings
-from ..db import Setting, session, utcnow
+from ..db import CostEntry, Setting, session, utcnow
 from ..logging_setup import get_logger
 
 log = get_logger("video_gen")
@@ -105,6 +107,7 @@ class JobStatus:
     gpu_seconds: float = 0.0
     error: str = ""
     output: dict = field(default_factory=dict)
+    delay_seconds: float = 0.0  # time before the job ran: queue wait plus the worker's cold start (RunPod's delayTime)
 
 
 def profiles() -> dict[str, dict]:
@@ -200,6 +203,9 @@ def _http_error(e: Exception, what: str) -> VideoGenError:
 class Provider:
     name = "base"
     hourly = False  # billed while the machine runs (needs ensure_started/stop)
+    # per_job: the app charges each job's billed seconds. uptime: the app charges the machine's
+    # running time instead (a pod it starts and stops), so jobs themselves are not charged again.
+    billing = "per_job"
 
     def configured(self) -> tuple[bool, str]:
         return True, ""
@@ -341,7 +347,8 @@ class RunPodServerless(Provider):
         if state == "completed" and out.get("error"):
             state = "failed"
         err = str(j.get("error") or out.get("error") or "")[:500]
-        return JobStatus(state, gpu_seconds=float(j.get("executionTime") or 0) / 1000.0, error=err, output=out)
+        return JobStatus(state, gpu_seconds=float(j.get("executionTime") or 0) / 1000.0, error=err, output=out,
+                         delay_seconds=float(j.get("delayTime") or 0) / 1000.0)
 
     def fetch(self, job_id: str, st: JobStatus, out: Path) -> Path:
         return _save_output(st.output, out, self.client)
@@ -365,6 +372,7 @@ class HTTPWorker(Provider):
         self.url = st.video_worker_url.rstrip("/")
         self.pod_id = st.runpod_pod_id.strip()
         self.hourly = bool(self.pod_id) or st.video_gen_hourly
+        self.billing = "uptime" if self.pod_id else "per_job"  # without a pod id the app can't see when the machine is on
         self.client = client or httpx.Client(timeout=60)
 
     def configured(self) -> tuple[bool, str]:
@@ -380,11 +388,12 @@ class HTTPWorker(Provider):
         tok = secrets_store.resolve("video_worker_token", get_settings().video_worker_token.get_secret_value())
         return {"authorization": f"Bearer {tok}"} if tok else {}
 
-    def _pod_action(self, action: str, **extra) -> dict:
+    def _pod_action(self, action: str, **extra) -> dict | None:
+        """None when RunPod says the pod is already in that state (409)."""
         r = self.client.post(f"https://api.runpod.io/v2/pods/{self.pod_id}/action", json={"action": action, **extra},
                              headers={"authorization": f"Bearer {_runpod_key()}", "content-type": "application/json"})
-        if r.status_code == 409:  # already in the requested state
-            return {}
+        if r.status_code == 409:
+            return None
         r.raise_for_status()
         return r.json() if r.content else {}
 
@@ -396,18 +405,22 @@ class HTTPWorker(Provider):
             return
         try:
             self.client.get(f"{self.url}/health", headers=self._h(), timeout=10).raise_for_status()
-            return
+            up = True
         except Exception:  # noqa: BLE001 - not up yet: start it
-            pass
+            up = False
+        if up:
+            open_machine_session(None, restart=False, pod=self.pod_id)  # up already (maybe started by hand): count from now
+            return
         st = get_settings()
-        from datetime import timedelta
-
-        stop_at = (utcnow() + timedelta(minutes=st.video_gen_max_minutes_per_video + st.video_gen_idle_stop_minutes)).isoformat().replace("+00:00", "Z")
+        stop_dt = utcnow() + timedelta(minutes=st.video_gen_max_minutes_per_video + st.video_gen_idle_stop_minutes)
+        stop_at = stop_dt.isoformat().replace("+00:00", "Z")
         try:
-            self._pod_action("start", stopAt=stop_at)  # RunPod stops it at stop_at even if this app dies
+            started = self._pod_action("start", stopAt=stop_at) is not None  # RunPod stops it at stop_at even if this app dies
         except Exception as e:  # noqa: BLE001
             raise ComputeUnavailable(f"Could not start the GPU machine: {_http_error(e, 'start')}") from e
-        log.info("gpu machine starting", extra={"data": {"pod": self.pod_id, "stop_at": stop_at}})
+        # The machine bills from this moment (booting and the model download included), not from its first clip.
+        open_machine_session(stop_dt if started else None, restart=started, pod=self.pod_id)
+        log.info("gpu machine starting", extra={"data": {"pod": self.pod_id, "stop_at": stop_at, "already_starting": not started}})
 
     def stop(self) -> None:
         if self.pod_id:
@@ -520,11 +533,10 @@ def touch_active() -> None:
 def stop_if_idle(busy: bool) -> bool:
     """Called by the worker's poller. Stops an hourly machine after the idle window.
     Returns True when it sent a stop."""
-    from datetime import datetime, timedelta
-
     st = get_settings()
     if busy or not st.video_gen_provider:
         return False
+    accrue_machine_time(min_seconds=300)  # idle time between runs is billed too; runs charge their own passes
     with session() as s:
         rec = s.get(Setting, _ACTIVE_KEY)
         val = dict(rec.value) if rec else None
@@ -539,7 +551,84 @@ def stop_if_idle(busy: bool) -> bool:
         p.stop()
     except Exception as e:  # noqa: BLE001
         log.warning("idle stop failed; will retry", extra={"data": {"error": str(e)}})
-        return False
+        return False  # still running, so its time keeps being counted
+    close_machine_session()
     with session() as s:
         s.get(Setting, _ACTIVE_KEY).value = {**val, "stopped": True}
     return True
+
+
+# --------------------------------------------------------------------------- hourly machine time
+# A pod the app starts bills for every second it is on: booting, downloading the model, making
+# clips and idling until it is stopped. The app counts that running time, from the start request
+# until it stops the pod (or RunPod's own stop time passes), as `gpu:http_worker` machine time,
+# so the per-video cap, the monthly GPU budget and the global budgets all see it.
+_MACHINE_KEY = "video_gen:machine"
+_machine_lock = threading.Lock()  # the run worker and the poller both charge machine time
+
+
+def _machine_end(v: dict, now: datetime) -> datetime:
+    return min(now, datetime.fromisoformat(v["stop_at"])) if v.get("stop_at") else now
+
+
+def _charge_machine(s, v: dict, now: datetime, run_id: str | None) -> tuple[float, float, dict]:
+    """Add a cost entry for the running time since the last charge, inside session `s`, so the
+    entry and the new charged-until time are saved together. Returns (seconds, usd, new value)."""
+    end = _machine_end(v, now)
+    secs = max(0.0, (end - datetime.fromisoformat(v["charged_until"])).total_seconds())
+    if secs <= 0:
+        return 0.0, 0.0, v
+    usd = secs * float(v.get("usd_per_hour") or get_settings().video_gen_usd_per_hour) / 3600.0
+    s.add(CostEntry(provider="gpu:http_worker", model="machine time", units={"uptime_seconds": round(secs, 1), "pod": v.get("pod", "")},
+                    usd=round(usd, 6), run_id=run_id))
+    return secs, usd, {**v, "charged_until": end.isoformat()}
+
+
+def open_machine_session(stop_at: datetime | None, restart: bool, pod: str = "") -> None:
+    """Start counting the machine's running time. restart=True: the app has just started it
+    (count from now; any earlier count is settled first). restart=False: it is already up; keep
+    the count going, or start one now if there is none (for example a pod you started by hand)."""
+    now = utcnow()
+    with _machine_lock, session() as s:
+        rec = s.get(Setting, _MACHINE_KEY)
+        v = dict(rec.value) if rec else {}
+        counting = bool(v.get("charged_until")) and _machine_end(v, now) == now  # open and not past RunPod's stop time
+        if counting and not restart:
+            return
+        if v.get("charged_until"):
+            _charge_machine(s, v, now, None)
+        val = {"pod": pod, "started_at": now.isoformat(), "charged_until": now.isoformat(),
+               "stop_at": stop_at.isoformat() if stop_at else None, "usd_per_hour": get_settings().video_gen_usd_per_hour}
+        if rec:
+            rec.value = val
+        else:
+            s.add(Setting(key=_MACHINE_KEY, value=val))
+
+
+def accrue_machine_time(run_id: str | None = None, min_seconds: float = 0.0) -> tuple[float, float]:
+    """Charge the machine's running time since the last charge (to `run_id` when a run's pass
+    calls it). Waits until at least `min_seconds` have built up, to keep the ledger short.
+    Returns (seconds, usd); (0, 0) when no hourly machine is being counted."""
+    now = utcnow()
+    with _machine_lock, session() as s:
+        rec = s.get(Setting, _MACHINE_KEY)
+        v = dict(rec.value) if rec else {}
+        if not v.get("charged_until"):
+            return 0.0, 0.0
+        pending = (_machine_end(v, now) - datetime.fromisoformat(v["charged_until"])).total_seconds()
+        if pending <= 0 or pending < min_seconds:
+            return 0.0, 0.0
+        secs, usd, rec.value = _charge_machine(s, v, now, run_id)
+        return secs, usd
+
+
+def close_machine_session() -> None:
+    """The machine was stopped: charge its last stretch and stop counting."""
+    now = utcnow()
+    with _machine_lock, session() as s:
+        rec = s.get(Setting, _MACHINE_KEY)
+        v = dict(rec.value) if rec else {}
+        if not v.get("charged_until"):
+            return
+        _, _, v = _charge_machine(s, v, now, None)
+        rec.value = {**v, "charged_until": None, "stopped_at": _machine_end(v, now).isoformat()}

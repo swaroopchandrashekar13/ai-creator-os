@@ -6,6 +6,7 @@ import subprocess
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -234,6 +235,174 @@ def test_cancel_run_cancels_jobs_in_flight(monkeypatch, tmp_path):
     for j in ids:
         assert json.loads((vg.get_settings().data_dir / "mock_gpu" / f"{j}.json").read_text())["cancelled"]
     assert orch.cancel_gpu_jobs("no-such-run") == 0  # never raises
+
+
+# ----------------------------------------------------------------------------- clips already on the GPU, and what is billed
+def _manifest(rid: str) -> dict:
+    return json.loads(ai_video.manifest_path(rid).read_text())
+
+
+def _paid(monkeypatch, **env):
+    _mock(monkeypatch, **{"allow_paid_calls": "true", "daily_budget_usd": 100, "monthly_budget_usd": 100, **env})
+
+
+def test_cap_keeps_clips_already_on_the_gpu(monkeypatch, tmp_path):
+    # Several jobs are in flight when the cap is reached: they are paid for, so they are collected, not dropped.
+    _paid(monkeypatch, video_gen_max_usd_per_video="0.25", video_gen_max_parallel_jobs=3)
+    monkeypatch.setattr(ai_video, "_clip_usd", lambda m, s: 0.1 if s > 0 else 0.0)
+    rid = _run_row()
+    inp = {**_inputs(tmp_path), "profile": "fast"}
+    assert not ai_video.AIVideoAgent().run(inp, rid).done  # two sent, then the cap: waits for those two
+    assert sum(c["state"] == "submitted" for c in _manifest(rid)["clips"].values()) == 2
+    summary = _drive(rid, inp)
+    sent = [c for c in _manifest(rid)["clips"].values() if c.get("job_id")]
+    assert len(sent) == 2 and all(c["state"] == "done" for c in sent)
+    assert summary["used"] == 2 and summary["usd"] == pytest.approx(0.2)
+    assert all(f["reason"].startswith("Per-video GPU cap") for f in summary["fallbacks"])
+    with session() as s:
+        assert s.query(CostEntry).filter(CostEntry.provider == "gpu:mock").count() == 2  # both are in the ledger
+
+
+def test_provider_refusal_keeps_clips_already_on_the_gpu(monkeypatch, tmp_path):
+    _mock(monkeypatch)
+    real, calls = vg.MockProvider.submit, {"n": 0}
+
+    def submit(self, spec):
+        calls["n"] += 1
+        if calls["n"] > 2:
+            raise vg.VideoGenError("submit: request rejected (422): too many jobs", retryable=False)
+        return real(self, spec)
+
+    monkeypatch.setattr(vg.MockProvider, "submit", submit)
+    summary = _drive(_run_row(), {**_inputs(tmp_path), "profile": "fast"})
+    assert summary["used"] == 2 and "refused the job" in summary["notes"][0]
+
+
+def test_time_limit_keeps_clips_that_finished(monkeypatch, tmp_path):
+    _mock(monkeypatch)
+    real = vg.MockProvider.status
+
+    def status(self, job_id):  # the storm scene's clips are still running; the rest have finished
+        spec = json.loads((self.dir / f"{job_id}.json").read_text(encoding="utf-8"))["spec"]
+        return vg.JobStatus("running") if "storm" in spec["prompt"] else real(self, job_id)
+
+    monkeypatch.setattr(vg.MockProvider, "status", status)
+    rid = _run_row()
+    inp = {**_inputs(tmp_path), "profile": "fast"}
+    assert not ai_video.AIVideoAgent().run(inp, rid).done  # everything sent
+    m = _manifest(rid)
+    m["deadline"] = (utcnow() - timedelta(minutes=1)).isoformat()  # the time limit passes before the next check
+    ai_video.manifest_path(rid).write_text(json.dumps(m))
+    out = ai_video.AIVideoAgent().run(inp, rid)
+    assert out.done and any("Time limit" in n for n in out.summary["notes"])
+    states = {k: c["state"] for k, c in _manifest(rid)["clips"].items()}
+    assert {k for k, v in states.items() if v != "done"} == {"s3#0", "s3#1", "s3#2"}
+    assert out.summary["used"] == len(states) - 3
+
+
+def test_jobs_the_app_stops_are_charged_for_the_time_they_ran(monkeypatch, tmp_path):
+    _paid(monkeypatch, video_gen_max_usd_per_video=100)
+    monkeypatch.setattr(ai_video, "_clip_usd", lambda m, s: s * 0.01)  # $0.01 per billed second
+    monkeypatch.setattr(vg.MockProvider, "status", lambda self, j: vg.JobStatus("running"))
+    rid = _run_row()
+    inp = {**_inputs(tmp_path), "profile": "fast"}
+    assert not ai_video.AIVideoAgent().run(inp, rid).done
+    m = _manifest(rid)
+    for c in m["clips"].values():
+        c["submitted_at"] = (utcnow() - timedelta(seconds=100)).isoformat()
+    ai_video.manifest_path(rid).write_text(json.dumps(m))
+    assert not ai_video.AIVideoAgent().run(inp, rid).done  # every job is seen running
+    n = len(m["clips"])
+    assert orch.cancel_gpu_jobs(rid) == n
+    with session() as s:
+        usd = sum(e.usd for e in s.query(CostEntry).filter(CostEntry.provider == "gpu:mock", CostEntry.run_id == rid))
+    assert usd == pytest.approx(n * 1.0, rel=0.05)  # about 100 s each at $0.01 a second
+
+
+def test_runpod_serverless_bills_cold_start_and_idle_window(monkeypatch):
+    _use(monkeypatch, video_gen_provider="runpod_serverless", runpod_endpoint_id="ep1", runpod_api_key="k",
+         video_gen_usd_per_hour=3600, video_gen_serverless_idle_s=5)  # $1 a second keeps the sums readable
+
+    def handler(req):
+        return httpx.Response(200, json={"id": "j1", "status": "COMPLETED", "executionTime": 30000, "delayTime": 12000,
+                                         "output": {"video_b64": ""}})
+
+    prov = vg.RunPodServerless(client=httpx.Client(transport=httpx.MockTransport(handler)))
+    js = prov.status("j1")
+    assert (js.state, js.gpu_seconds, js.delay_seconds) == ("completed", 30.0, 12.0)
+    rid = _run_row()
+    m = {"provider": "runpod_serverless", "model": "wan", "spent_usd": 0.0, "gpu_seconds": 0.0}
+    ai_video._charge(m, {"scene_id": "s1"}, js.gpu_seconds, rid, js.delay_seconds)
+    assert m["spent_usd"] == pytest.approx(30 + 12 + 5)  # the clip + cold start (and queue) + idle window
+    with session() as s:
+        e = s.query(CostEntry).filter_by(run_id=rid).one()
+        assert e.provider == "gpu:runpod_serverless" and e.units["billed_seconds"] == 47 and e.units["gpu_seconds"] == 30
+
+
+class _Clock:
+    def __init__(self):
+        self.t = utcnow()
+
+    def __call__(self):
+        return self.t
+
+    def add(self, **kw):
+        self.t += timedelta(**kw)
+
+
+def test_hourly_machine_is_charged_for_its_running_time(monkeypatch):
+    _use(monkeypatch, video_gen_provider="http_worker", video_worker_url="https://gpu.example", runpod_pod_id="pod1",
+         runpod_api_key="k", video_gen_usd_per_hour=3600, video_gen_max_minutes_per_video=60, video_gen_idle_stop_minutes=10)
+    clock = _Clock()
+    monkeypatch.setattr(vg, "utcnow", clock)
+    actions, up = [], {"v": False}
+
+    def handler(req):
+        if req.url.path.endswith("/health"):
+            return httpx.Response(200 if up["v"] else 503, json={})
+        actions.append(json.loads(req.content)["action"])
+        return httpx.Response(200, json={})
+
+    prov = vg.HTTPWorker(client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert prov.billing == "uptime"
+    prov.ensure_started()  # down: the app starts it and the meter starts now
+    assert actions == ["start"]
+    up["v"] = True
+    clock.add(seconds=120)
+    assert vg.accrue_machine_time("run1") == (pytest.approx(120), pytest.approx(120))  # booting counts
+    clock.add(seconds=30)
+    assert vg.accrue_machine_time("run1", min_seconds=60) == (0.0, 0.0)  # too little to write down yet
+    prov.ensure_started()  # already up: same meter, no second start
+    assert actions == ["start"]
+    clock.add(hours=2)  # RunPod's own stop time (60 + 10 minutes after the start) has passed
+    secs, _ = vg.accrue_machine_time()
+    assert secs == pytest.approx(70 * 60 - 120)  # counted only up to RunPod's stop time
+    up["v"] = False
+    prov.ensure_started()  # RunPod stopped it; the app starts it again with a new meter
+    assert actions == ["start", "start"]
+    clock.add(minutes=15)
+    vg.touch_active()
+    clock.add(minutes=11)
+    monkeypatch.setattr(vg, "get_provider", lambda name=None: prov)
+    assert vg.stop_if_idle(busy=False) and actions[-1] == "stop"  # idle: stopped, last stretch settled
+    with session() as s:
+        total = sum(e.usd for e in s.query(CostEntry).filter(CostEntry.provider == "gpu:http_worker"))
+    assert total == pytest.approx(120 + (70 * 60 - 120) + 26 * 60)
+    clock.add(hours=1)
+    assert vg.accrue_machine_time() == (0.0, 0.0)  # stopped: nothing more is counted
+
+
+def test_machine_time_counts_toward_the_cap_and_jobs_are_not_charged_twice(monkeypatch, tmp_path):
+    _paid(monkeypatch, video_gen_max_usd_per_video=5)
+    monkeypatch.setattr(vg.MockProvider, "billing", "uptime")  # stand-in for a pod the app starts and stops
+    monkeypatch.setattr(vg, "accrue_machine_time", lambda run_id=None, min_seconds=0: (600.0, 6.0))  # 10 minutes, $6
+    monkeypatch.setattr(ai_video, "_clip_usd", lambda m, s: 0.1 if s > 0 else 0.0)
+    summary = _drive(_run_row(), {**_inputs(tmp_path), "profile": "fast"})
+    assert summary["used"] == 0 and summary["usd"] == pytest.approx(6.0) and summary["machine_seconds"] == 600
+    assert all(f["reason"].startswith("Per-video GPU cap") for f in summary["fallbacks"])
+    _paid(monkeypatch, video_gen_max_usd_per_video=50)
+    summary = _drive(_run_row(), {**_inputs(tmp_path), "profile": "fast"})
+    assert summary["used"] == summary["total"] and summary["usd"] == pytest.approx(12.0)  # two passes of machine time only
 
 
 # ----------------------------------------------------------------------------- worker, API, MCP

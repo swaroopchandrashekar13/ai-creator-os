@@ -117,6 +117,8 @@ class Settings(BaseSettings):
     video_gen_wait_for_gpu_minutes: int = 15  # how long to wait for an unreachable GPU before using motion graphics
     video_gen_poll_seconds: int = 30
     video_gen_idle_stop_minutes: int = 10  # hourly machines are stopped after this long without work
+    # RunPod Serverless keeps a worker (and bills it) for this long after each job: set it to your endpoint's idle timeout
+    video_gen_serverless_idle_s: int = 5
     video_gen_hourly: bool = False  # set true if your http_worker machine bills by the hour without a pod id
     video_gen_mock_fail: str = ""  # tests only: prompt substrings that make the stand-in GPU fail
     runpod_api_key: SecretStr = SecretStr("")
