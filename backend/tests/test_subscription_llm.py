@@ -25,28 +25,33 @@ from creator_os.logging_setup import run_ctx
 from creator_os.providers.llm import LLMChain, LLMProvider, LLMResult
 
 H = {"Authorization": "Bearer test-token"}
-pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="fake CLIs are POSIX scripts")
+WINDOWS = sys.platform == "win32"
 
 
 def _fake_cli(tmp_path, name: str, body: str):
-    """A fake CLI: records argv, stdin and whether API keys leaked into its env, then runs `body`."""
+    """A fake CLI: records argv, stdin and whether API keys leaked into its env, then runs `body`.
+    On Windows it is a .cmd wrapper around the script, the way npm installs CLIs there."""
     log = tmp_path / f"{name}.log"
-    p = tmp_path / name
-    p.write_text(f"""#!{sys.executable}
+    script = tmp_path / (f"{name}.py" if WINDOWS else name)
+    script.write_text(f"""#!{sys.executable}
 import json, os, sys
 args = sys.argv[1:]
 stdin = sys.stdin.read()
-with open({str(log)!r}, "a") as f:
+with open({str(log)!r}, "a", encoding="utf-8") as f:
     f.write(json.dumps({{"args": args, "stdin": stdin, "cwd": os.getcwd(),
                          "keys": [k for k in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "CODEX_API_KEY") if k in os.environ]}}) + "\\n")
 {body}
-""")
-    p.chmod(p.stat().st_mode | stat.S_IEXEC)
-    return p, log
+""", encoding="utf-8")
+    if WINDOWS:
+        p = tmp_path / f"{name}.cmd"
+        p.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
+        return p, log
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return script, log
 
 
 def _calls(log):
-    return [json.loads(line) for line in log.read_text().splitlines()]
+    return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
 
 
 def _use(monkeypatch, **env):
