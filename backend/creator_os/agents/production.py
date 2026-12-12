@@ -184,11 +184,11 @@ def _attach_ai(job: dict, paths: list[str] | None, overlay_mode: str, out: Path,
         return 0
     vtype = job["spec"].get("type", "")
     job["bg_video"] = str(out)
-    job["overlay"] = overlay_mode == "always" or (overlay_mode == "auto" and vtype in _DATA_SCENES)
+    job["overlay"] = overlay_mode == "always" or (overlay_mode == "auto" and vtype in DATA_SCENES)
     return 1
 
 
-_DATA_SCENES = {"title", "chapter", "big_stat", "timeline", "compare", "flow", "bars", "quote", "text_reveal"}
+DATA_SCENES = {"title", "chapter", "big_stat", "timeline", "compare", "flow", "bars", "quote", "text_reveal"}
 
 
 # =========================================================================== Video editing (assembly)

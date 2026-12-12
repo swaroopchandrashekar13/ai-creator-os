@@ -169,6 +169,8 @@ def test_spending_cap_stops_sending(monkeypatch, tmp_path):
 def test_paid_calls_off_means_no_gpu_job(monkeypatch, tmp_path):
     _mock(monkeypatch)  # allow_paid_calls defaults to false
     monkeypatch.setattr(ai_video, "_clip_usd", lambda m, gpu_s: 0.1)
+    for call in ("ensure_started", "health", "submit"):  # an hourly machine would start billing here
+        monkeypatch.setattr(vg.MockProvider, call, lambda self, *a, _c=call: pytest.fail(f"{_c} called with paid calls off"))
     summary = _drive(_run_row(), {**_inputs(tmp_path), "profile": "fast"})
     assert summary["used"] == 0 and any("Paid provider calls are disabled" in n for n in summary["notes"])
     assert costs.spent_this_month() == 0  # nothing sent, nothing billed
@@ -247,20 +249,76 @@ def _paid(monkeypatch, **env):
 
 
 def test_cap_keeps_clips_already_on_the_gpu(monkeypatch, tmp_path):
-    # Several jobs are in flight when the cap is reached: they are paid for, so they are collected, not dropped.
-    _paid(monkeypatch, video_gen_max_usd_per_video="0.25", video_gen_max_parallel_jobs=3)
-    monkeypatch.setattr(ai_video, "_clip_usd", lambda m, s: 0.1 if s > 0 else 0.0)
+    # Clips cost more than planned ($0.10 estimated, $0.30 billed), so the cap is reached while a
+    # job is still running. That job is paid for, so it is collected, not dropped.
+    _paid(monkeypatch, video_gen_max_usd_per_video="0.45", video_gen_max_parallel_jobs=2)
+    monkeypatch.setattr(ai_video, "_clip_usd", lambda m, s: 0.1 if s >= 90 else 0.3 if s > 0 else 0.0)
+    slow = {"on": True}
+    real = vg.MockProvider.status
+
+    def status(self, job_id):  # the storm scene's first clip is still running
+        spec = json.loads((self.dir / f"{job_id}.json").read_text(encoding="utf-8"))["spec"]
+        return vg.JobStatus("running") if slow["on"] and "storm" in spec["prompt"] else real(self, job_id)
+
+    monkeypatch.setattr(vg.MockProvider, "status", status)
     rid = _run_row()
     inp = {**_inputs(tmp_path), "profile": "fast"}
-    assert not ai_video.AIVideoAgent().run(inp, rid).done  # two sent, then the cap: waits for those two
-    assert sum(c["state"] == "submitted" for c in _manifest(rid)["clips"].values()) == 2
+    assert not ai_video.AIVideoAgent().run(inp, rid).done  # s1#0 and s3#0 sent
+    assert not ai_video.AIVideoAgent().run(inp, rid).done  # s1#0 billed $0.30; sending s3#1 would pass the cap
+    clips = _manifest(rid)["clips"]
+    assert clips["s3#0"]["state"] == "submitted"
+    assert clips["s3#1"]["state"] == clips["s3#2"]["state"] == "skipped" and clips["s3#1"]["error"].startswith("Per-video GPU cap")
+    slow["on"] = False
     summary = _drive(rid, inp)
     sent = [c for c in _manifest(rid)["clips"].values() if c.get("job_id")]
     assert len(sent) == 2 and all(c["state"] == "done" for c in sent)
-    assert summary["used"] == 2 and summary["usd"] == pytest.approx(0.2)
-    assert all(f["reason"].startswith("Per-video GPU cap") for f in summary["fallbacks"])
+    assert summary["used"] == 2 and summary["usd"] == pytest.approx(0.6)
     with session() as s:
         assert s.query(CostEntry).filter(CostEntry.provider == "gpu:mock").count() == 2  # both are in the ledger
+
+
+def _mixed_inputs(tmp_path: Path) -> dict:
+    """Eight scenes, picture (p) and data (d), one Short. p5 is long enough for three clips."""
+    kinds = [("p0", "dot_map", 1.0), ("d1", "big_stat", 1.0), ("p2", "wave", 1.0), ("d3", "timeline", 1.0),
+             ("p4", "orbit", 1.0), ("p5", "dot_map", 4.0), ("d6", "compare", 1.0), ("p7", "wave", 1.0)]
+    sb = {"title": "Mixed", "scenes": [{"id": i, "text": f"Scene {i}.", "section": "", "visual": {"type": t}} for i, t, _ in kinds]}
+    vm = {"scenes": [{"id": i, "duration": d} for i, _, d in kinds]}
+    script = {"title": "Mixed", "sections": [{"beats": [{"text": "A fact.", "fact_ids": ["f1"]}]}],
+              "shorts": [{"hook": "A hook.", "fact_ids": ["f1"], "payoff": "A payoff."}]}
+    verified = {"facts": [{"id": "f1", "claim": "A fact."}]}
+    paths = {}
+    for name, obj in (("storyboard", sb), ("voice", vm), ("script", script), ("verified", verified)):
+        p = tmp_path / f"mixed_{name}.json"
+        p.write_text(json.dumps(obj))
+        paths[name] = str(p)
+    return {"storyboard_path": paths["storyboard"], "voice_manifest_path": paths["voice"], "script_path": paths["script"],
+            "verified_path": paths["verified"], "keyframes": [], "shorts": 1, "profile": "fast"}
+
+
+def test_plan_puts_ai_footage_where_it_shows_and_spreads_it(monkeypatch, tmp_path):
+    _mock(monkeypatch)
+    clips = ai_video.plan_clips(ai_video.AIVideoIn(**_mixed_inputs(tmp_path)))
+    assert len(clips) == 13  # 7 picture clips (p5 has 3), 3 data clips, 3 for the Short
+    pick = lambda budget: ai_video.choose_within_budget(clips, 0.1, budget)  # noqa: E731
+    # 4 clips: picture scenes spread through the video; p5 needs 3 clips and only 1 is left, so it isn't split
+    assert pick(0.45) == ["p0#0", "p4#0", "p2#0", "p7#0"]
+    # 9 clips: every picture scene, then data scenes with what's left (the Short needs 3, only 2 are left)
+    assert set(pick(0.95)) == {"p0#0", "p2#0", "p4#0", "p5#0", "p5#1", "p5#2", "p7#0", "d1#0", "d3#0"}
+    # 10 clips: every picture scene and the whole Short; no data scene
+    assert set(pick(1.05)) == {k for k in clips if k.startswith(("p", "short1:"))}
+    assert pick(0.05) == [] and len(pick(100)) == 13 and len(ai_video.choose_within_budget(clips, 0.0, 0)) == 13
+    assert sorted(ai_video._spread(7)) == list(range(7)) and ai_video._spread(1) == [0] and ai_video._spread(0) == []
+
+
+def test_short_budget_is_planned_before_anything_is_sent(monkeypatch, tmp_path):
+    _paid(monkeypatch, video_gen_max_usd_per_video="0.45")
+    monkeypatch.setattr(ai_video, "_clip_usd", lambda m, s: 0.1 if s > 0 else 0.0)
+    rid = _run_row()
+    summary = _drive(rid, _mixed_inputs(tmp_path))
+    sent = {k for k, c in _manifest(rid)["clips"].items() if c.get("job_id")}
+    assert sent == {"p0#0", "p2#0", "p4#0", "p7#0"}  # nothing outside the plan was sent
+    assert summary["planned"] == summary["used"] == 4 and summary["usd"] == pytest.approx(0.4)
+    assert all(f["reason"].startswith("Per-video GPU cap $0.45 covers about 4 of 13") for f in summary["fallbacks"])
 
 
 def test_provider_refusal_keeps_clips_already_on_the_gpu(monkeypatch, tmp_path):

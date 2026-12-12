@@ -19,8 +19,9 @@ video plus about the same in intermediates) and electricity or VM time. Measured
 Off by default. When you pick AI video for a run, clips are made on a GPU you rent and cost
 roughly $0.03 (`fast`), $0.16 (`standard`) or $0.75 (`high`) each at list prices, so about $2 to $9
 for a 6-minute video before the cap. Each video is capped at `CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO`
-($5) and GPU spending at `CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD` ($40) a month; past either, the
-remaining scenes use motion graphics. GPU spend is recorded as `gpu:<provider>` and also counts
+($5) and GPU spending at `CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD` ($40) a month. When those don't
+cover every clip, the app picks which scenes get AI footage before sending anything (picture
+scenes first, spread through the video) and the rest use motion graphics. GPU spend is recorded as `gpu:<provider>` and also counts
 toward the budgets below. It includes cold starts and idle windows and, for a pod the app starts,
 the pod's whole running time. Details: [AI_VIDEO.md](AI_VIDEO.md).
 

@@ -24,6 +24,7 @@ from ..db import Asset, session, utcnow
 from ..providers import video_gen as vg
 from .base import Agent
 from .common import load_json, run_dir, save_json
+from .production import DATA_SCENES
 
 ACTIVE = {"pending", "submitted"}
 
@@ -81,7 +82,7 @@ def plan_clips(p: AIVideoIn) -> dict[str, dict]:
         for j in range(n):
             key = f"{sc['id']}#{j}"
             clips[key] = {"kind": "long", "scene_id": sc["id"], "part": j, "prompt": _prompt(subject, ctx), "image": image if j == 0 else None,
-                          "vertical": False, "seed": 1000 + i * 10 + j, "state": "pending", "attempts": 0}
+                          "vertical": False, "seed": 1000 + i * 10 + j, "state": "pending", "attempts": 0, "vtype": vtype}
     if st.video_gen_ai_shorts:
         facts = {f["id"]: f for f in load_json(p.verified_path)["facts"]} if p.verified_path else {}
         beats = {fid: b["text"] for s in script["sections"] for b in s["beats"] for fid in b.get("fact_ids", [])}
@@ -95,6 +96,88 @@ def plan_clips(p: AIVideoIn) -> dict[str, dict]:
                 clips[key] = {"kind": "short", "scene_id": key, "part": 0, "prompt": _prompt(text, f"{title}, vertical framing"), "image": None,
                               "vertical": True, "seed": 5000 + k * 50 + li, "state": "pending", "attempts": 0}
     return clips
+
+
+# ----------------------------------------------------------------------------- what the budget covers
+# Decided before anything is sent, so a short budget doesn't simply run out partway through the
+# video (AI footage for the first scenes, motion graphics for the end and every Short).
+def _spread(n: int) -> list[int]:
+    """0..n-1 in an order whose every prefix is spread evenly through the range:
+    the first, the middle, then the quarters, the eighths, ..."""
+    order, seen, j = [], set(), 0
+    while len(order) < n and j < 8 * n + 8:
+        f, half, k = 0.0, 0.5, j  # j-th term of the base-2 van der Corput sequence: 0, 1/2, 1/4, 3/4, 1/8, ...
+        while k:
+            f, k, half = f + half * (k & 1), k >> 1, half / 2
+        i = int(f * n)
+        if i not in seen:
+            seen.add(i)
+            order.append(i)
+        j += 1
+    return order + [i for i in range(n) if i not in seen]
+
+
+def choose_within_budget(clips: dict[str, dict], est_clip: float, budget: float) -> list[str]:
+    """The clips to make with AI, in the order to send them. Each scene and each Short gets all of
+    its clips or none. First the scenes where the footage is the picture (not data scenes, which
+    draw their chart over it), then whole Shorts, then data scenes. Within each group the picks
+    are spread through the video instead of taken from the start."""
+    if est_clip <= 0:
+        return list(clips)
+    units: dict[str, list[str]] = {}
+    tier: dict[str, int] = {}
+    for key, c in clips.items():
+        unit = key.split(":")[0] if c["kind"] == "short" else c["scene_id"]
+        units.setdefault(unit, []).append(key)
+        tier[unit] = 1 if c["kind"] == "short" else 2 if c.get("vtype") in DATA_SCENES else 0
+    slots = int(budget / est_clip + 1e-9)  # whole clips the budget covers
+    chosen: list[str] = []
+    for t in (0, 1, 2):
+        group = [keys for u, keys in units.items() if tier[u] == t]  # timeline order (Shorts in their own order)
+        for i in (range(len(group)) if t == 1 else _spread(len(group))):
+            if len(group[i]) <= slots:
+                chosen += group[i]
+                slots -= len(group[i])
+    return chosen
+
+
+def _plan(m: dict) -> None:
+    """Mark the clips the budget can't cover as motion graphics before any job is sent, and give
+    the rest their sending order. Paid calls switched off means no clip is planned, so the GPU
+    (or an hourly machine) is never contacted."""
+    st = get_settings()
+    _, prof = vg.get_profile(m["profile"])
+    est_clip = _clip_usd(m, _billable_s(m, prof["est_gpu_s_per_clip"]))
+    try:
+        prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+        set_up = prov.configured()[0]
+    except vg.ComputeUnavailable:
+        set_up = False
+    if est_clip <= 0 or not set_up:  # free, or no GPU to ask: the pass reports why and falls back
+        chosen, why = list(m["clips"]), ""
+    else:
+        try:
+            costs.check_paid_call(est_clip)
+        except (costs.PaidCallsDisabled, costs.BudgetExceeded) as e:
+            chosen, why = [], f"{e} The AI scenes used motion graphics instead."
+        else:
+            limits = [("Per-video GPU cap", st.video_gen_max_usd_per_video, m.get("spent_usd", 0.0)),
+                      ("Monthly GPU budget", st.video_gen_monthly_budget_usd, costs.gpu_spent_this_month()),
+                      ("Daily budget", st.daily_budget_usd, costs.spent_today()),
+                      ("Monthly budget", st.monthly_budget_usd, costs.spent_this_month())]
+            label, limit, spent = min(limits, key=lambda x: x[1] - x[2])
+            chosen = choose_within_budget(m["clips"], est_clip, max(0.0, limit - spent))
+            why = (f"{label} ${limit:.2f} covers about {len(chosen)} of {len(m['clips'])} AI clips at about ${est_clip:.2f} each: "
+                   "AI footage went to picture scenes first, then whole Shorts, then data scenes, spread through the video.")
+    order = {k: i for i, k in enumerate(chosen)}
+    for key, c in m["clips"].items():
+        if key in order:
+            c["order"] = order[key]
+        else:
+            c.update(state="skipped", error=why)
+    m["planned"] = len(chosen)
+    if len(chosen) < len(m["clips"]):
+        _note(m, why)
 
 
 def rough_clip_count(script_words: int, shorts: int, profile: str | None = None) -> int:
@@ -124,7 +207,8 @@ def _summary(m: dict, run_id: str) -> dict:
     long_total = len({c["scene_id"] for c in m["clips"].values() if c["kind"] == "long"})
     long_ai = len({c["scene_id"] for c in done.values() if c["kind"] == "long"})
     return {"enabled": True, "profile": m["profile"], "provider": m["provider"], "model": m.get("model"), "clips": by_scene,
-            "used": len(done), "total": len(m["clips"]), "long_scenes_ai": long_ai, "long_scenes": long_total,
+            "used": len(done), "total": len(m["clips"]), "planned": m.get("planned", len(m["clips"])),
+            "long_scenes_ai": long_ai, "long_scenes": long_total,
             "fallbacks": fallbacks, "usd": round(m.get("spent_usd", 0.0), 4), "gpu_seconds": round(m.get("gpu_seconds", 0.0), 1),
             "machine_seconds": round(m.get("machine_seconds", 0.0), 1),
             "notes": m.get("notes", []), "overlay": get_settings().video_gen_overlay, "run_id": run_id}
@@ -216,13 +300,15 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
                  "spent_usd": 0.0, "gpu_seconds": 0.0, "notes": [], "final": False}
             est = costs.estimate_ai_video_cost(len(m["clips"]), pname)
             m["estimate"] = est
+            _plan(m)
             save_json(path, m)
         if m.get("final"):
             return AIVideoOut(done=True, summary=_summary(m, run_id))
-        try:
-            self._advance(m, run_id)
-        finally:
-            save_json(path, m)
+        if any(c["state"] in ACTIVE for c in m["clips"].values()):  # nothing planned: never contact the GPU
+            try:
+                self._advance(m, run_id)
+            finally:
+                save_json(path, m)
         if any(c["state"] in ACTIVE for c in m["clips"].values()):
             return AIVideoOut(done=False, summary={"waiting": sum(c["state"] in ACTIVE for c in m["clips"].values()), "total": len(m["clips"])})
         m["final"] = True
@@ -299,7 +385,7 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
         _, prof = vg.get_profile(m["profile"])
         est_clip = _clip_usd(m, _billable_s(m, prof["est_gpu_s_per_clip"]))
         in_flight = sum(c["state"] == "submitted" for c in m["clips"].values())
-        for key, c in m["clips"].items():
+        for key, c in sorted(m["clips"].items(), key=lambda kv: kv[1].get("order", 0)):  # the plan's order
             if c["state"] != "pending" or in_flight >= st.video_gen_max_parallel_jobs:
                 continue
             reason = self._budget_refusal(m, est_clip, in_flight)

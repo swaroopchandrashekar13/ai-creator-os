@@ -9,10 +9,14 @@
 - Spending counts what the provider bills: RunPod Serverless adds the wait before a clip ran (`delayTime`, which holds
   the cold start) and the endpoint's idle window to the run time; a pod the app starts is charged for its running time,
   start to stop; jobs the app cancels are charged for the time they ran. Details in AI_VIDEO.md.
+- A budget too small for every clip ran out partway through: AI footage for the first scenes, motion graphics for the
+  end of the video and every Short. Now the clips are picked before anything is sent: picture scenes first, then whole
+  Shorts, then data scenes, each scene or Short whole, spread through the video. With paid calls off nothing is planned,
+  so the GPU (or an hourly pod) is never contacted; before, a pod was started and then nothing was sent.
 
 ### Verified here
-- On Windows: 91 tests pass and 21 are skipped (the sign-in tests need Linux or macOS), plus the slow end-to-end AI
-  run. The 7 new tests each fail on the previous code.
+- On Windows: 93 tests pass and 21 are skipped (the sign-in tests need Linux or macOS), plus the slow end-to-end AI
+  run. The 9 new tests and the strengthened paid-calls test each fail on the code before these fixes.
 
 ### Not yet verified
 - The counts against a real RunPod invoice.

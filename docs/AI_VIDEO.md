@@ -53,7 +53,8 @@ clips and the rest of the run carries on:
 | Wrong or missing API key (401/403) | Nothing more is sent; clips already on the GPU are still collected; the rest use motion graphics and the run note says to check the key |
 | No provider set up, or the GPU can't be reached | Waits up to `WAIT_FOR_GPU_MINUTES`, then all clips use motion graphics |
 | The whole step runs past `MAX_MINUTES_PER_VIDEO` | Finished clips are collected first; jobs still running are cancelled and charged for the time they ran |
-| The next clip would pass the per-video cap, the monthly GPU budget or the global budget | Nothing more is sent; clips already on the GPU are paid for, so they are still collected; the rest use motion graphics |
+| The budget can't cover every clip | Decided before anything is sent: picture scenes first, then whole Shorts, then data scenes, spread through the video (see "When the budget doesn't cover every clip"); the rest use motion graphics |
+| Clips cost more than planned and the next one would pass the per-video cap, the monthly GPU budget or the global budget | Nothing more is sent; clips already on the GPU are paid for, so they are still collected; the rest use motion graphics |
 | A finished clip can't be read or conformed | That scene uses motion graphics |
 | You cancel the run | Clips still on the GPU are cancelled (best effort) and charged for the time they ran |
 | You pause the run | Clips already on the GPU finish; they're collected when you resume |
@@ -113,11 +114,33 @@ prices (serverless RTX 4090 at $1.34/h; A100 at $2.99/h for `high`):
 | Profile | Per clip | About 55 clips | With the default $5 per-video cap |
 |---|---|---|---|
 | `fast` | ~$0.03 | ~$1.80 | all clips AI |
-| `standard` | ~$0.16 | ~$8.60 | about the first 30 clips AI, the rest motion graphics |
-| `high` | ~$0.75 | ~$41 | about the first 6 clips AI |
+| `standard` | ~$0.16 | ~$8.60 | about 30 clips AI, picked as described below; the rest motion graphics |
+| `high` | ~$0.75 | ~$41 | about 6 clips AI, for picture scenes |
 
 Cold starts, model downloads and idle time are not in these figures, but the spending caps count
 them as they happen. When you start an AI run, the dashboard and the API show the estimate.
+
+### When the budget doesn't cover every clip
+
+Before anything is sent, the app works out how many clips the tightest limit covers (the
+per-video cap, what's left of the monthly GPU budget, or what's left of the global daily and
+monthly budgets) at the planning figure per clip, and picks them in this order:
+
+1. Scenes where the footage is the picture (maps, waves, orbits).
+2. Whole Shorts, in order.
+3. Data scenes (titles, numbers, timelines, comparisons, quotes), where the chart is drawn over
+   the footage anyway.
+
+Each scene and each Short gets all of its clips or none. Within each group the picks are spread
+through the video (the first scene, the middle, then the quarters, and so on) instead of being
+taken from the start, so a short budget gives a mix through the whole video rather than AI
+footage at the start and motion graphics at the end. Clips that aren't picked are marked as
+motion graphics straight away, with the reason on the approval page. If clips turn out to cost
+more than planned, the cap still stops sending during the run, and the clips left out are the
+ones lowest in this order.
+
+With paid calls switched off, or a global budget already used up, nothing is planned and the
+GPU is never contacted, so an hourly machine isn't started.
 
 ### How spending is counted
 
