@@ -1,7 +1,20 @@
 import { useState } from 'react'
 import { api, media } from '../api'
 import { useApi } from '../hooks'
-import { Badge, Card, Empty, Err, when } from '../ui'
+import { Badge, Card, Empty, Err, usd, when } from '../ui'
+
+function AIVideoNote({ runId }) {
+  const d = useApi(`/api/runs/${runId}`)
+  const ai = d.data?.state?.ai_clips
+  if (!ai || !ai.total) return null
+  return (
+    <p className="muted">
+      AI video: {ai.used} of {ai.total} clips came from the video model{ai.usd ? ` (GPU cost ${usd(ai.usd)})` : ''}.
+      {ai.fallbacks?.length > 0 && ` ${ai.fallbacks.length} used motion graphics instead (${[...new Set(ai.fallbacks.map((f) => f.reason))].slice(0, 3).join('; ')}).`}
+      {' '}Watch the AI scenes closely: models can draw wrong details, hands, text or faces. The upload is marked as altered or synthetic content.
+    </p>
+  )
+}
 
 function Approval({ run, videos, connected, onDone }) {
   const [privacy, setPrivacy] = useState('unlisted')
@@ -25,6 +38,7 @@ function Approval({ run, videos, connected, onDone }) {
             <p><b>{v.metadata?.title}</b><br /><span className="muted">{v.kind} · QA {v.qa?.passed ? '✓' : '✗'} · compliance {v.compliance?.passed ? '✓' : '✗'}</span></p>
           </div>))}
       </div>
+      <AIVideoNote runId={run.id} />
       <p className="muted">The first three videos upload as unlisted for quality checks whatever you choose here (calibration mode). Scheduled uploads are private until their publish time.</p>
       <div className="row">
         <label>Privacy <select value={privacy} onChange={(e) => setPrivacy(e.target.value)}><option>unlisted</option><option>private</option><option>public</option></select></label>

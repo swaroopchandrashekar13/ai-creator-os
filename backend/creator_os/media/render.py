@@ -7,7 +7,9 @@ import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from .graphics import Ctx, Theme, background_frame, draw_captions, draw_scene
+from PIL import Image
+
+from .graphics import Ctx, Theme, background_frame, draw_captions, draw_chrome, draw_scene
 
 VCODEC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-profile:v", "high"]
 
@@ -34,19 +36,65 @@ def render_scene_job(job: dict) -> str:
         stdin=subprocess.PIPE,
     )
     words = job.get("words") or []
+    # Optional AI footage as the background (already conformed to W x H, fps and duration).
+    bg = None
+    if job.get("bg_video"):
+        bg = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", job["bg_video"], "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-"],
+                              stdout=subprocess.PIPE)
+    overlay = bool(job.get("overlay", True))
+    scrim = Image.new("RGBA", (W, H), (0, 0, 0, int(255 * (0.5 if overlay else 0.12))))
+    frame_bytes, last = W * H * 3, None
     try:
         for i in range(n):
             t = i / fps
-            img = background_frame(ctx, job["t_offset"] + t)
-            draw_scene(img, job["spec"], t, dur, ctx)
+            if bg:
+                buf = bg.stdout.read(frame_bytes)
+                if len(buf) == frame_bytes:
+                    last = buf
+                img = Image.frombytes("RGB", (W, H), last).convert("RGBA") if last else background_frame(ctx, job["t_offset"] + t)
+                img.alpha_composite(scrim)
+                if overlay:
+                    draw_scene(img, job["spec"], t, dur, ctx)
+                else:
+                    draw_chrome(img, ctx, t, dur, 1.0)
+            else:
+                img = background_frame(ctx, job["t_offset"] + t)
+                draw_scene(img, job["spec"], t, dur, ctx)
             if words:
                 draw_captions(img, words, t, ctx)
             proc.stdin.write(img.convert("RGB").tobytes())
     finally:
         proc.stdin.close()
         proc.wait()
+        if bg:
+            bg.stdout.close()
+            bg.kill()
+            bg.wait()
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg failed rendering {out}")
+    return out
+
+
+def conform_clip(paths: list[str], out: Path, W: int, H: int, fps: int, duration: float) -> Path:
+    """Fit AI clips to a scene: join them, scale to cover W x H (centre crop), set the
+    frame rate, then fit the length: trim if long, slow down up to 2x if short, and
+    loop beyond that. Output has exactly round(duration * fps) frames and no audio."""
+    n = max(1, int(round(duration * fps)))
+    total = sum(float(probe(Path(p))["format"]["duration"]) for p in paths) or 0.001
+    factor = duration / total
+    parts = [f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={fps}[v{i}]" for i in range(len(paths))]
+    joined = "".join(f"[v{i}]" for i in range(len(paths))) + f"concat=n={len(paths)}:v=1:a=0[c]"
+    if factor <= 1:
+        tail = "[c]null[o]"
+    elif factor <= 2:
+        tail = f"[c]setpts={factor:.4f}*PTS,fps={fps}[o]"
+    else:
+        loop_frames = max(1, min(32767, int(total * 2 * fps)))
+        tail = f"[c]setpts=2*PTS,fps={fps},loop=loop=-1:size={loop_frames}:start=0[o]"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    for p in paths:
+        cmd += ["-i", str(p)]
+    run(cmd + ["-filter_complex", ";".join([*parts, joined, tail]), "-map", "[o]", "-frames:v", str(n), "-an", *VCODEC, "-r", str(fps), str(out)])
     return out
 
 

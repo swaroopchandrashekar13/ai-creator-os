@@ -53,11 +53,16 @@ class Worker:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.current: str | None = None
+        self._gpu_thread: threading.Thread | None = None
 
     def start(self):
         self.recover()
         self._thread = threading.Thread(target=self._loop, daemon=True, name="run-worker")
         self._thread.start()
+        # Runs waiting on rented-GPU clips free the run worker (status awaiting_gpu); this light poller
+        # re-queues them so they check their jobs again, and stops an idle hourly GPU machine.
+        self._gpu_thread = threading.Thread(target=self._gpu_loop, daemon=True, name="gpu-poller")
+        self._gpu_thread.start()
 
     def stop(self):
         self._stop.set()
@@ -68,6 +73,43 @@ class Worker:
             for r in s.query(Run).filter(Run.status == "running"):
                 log.warning("recovering interrupted run", extra={"data": {"run_id": r.id}})
                 r.status, r.params = "queued", {**r.params, "_resume": True}
+        Worker.requeue_gpu_waits(min_age_s=0)
+
+    @staticmethod
+    def requeue_gpu_waits(min_age_s: float | None = None) -> list[str]:
+        """Re-queue runs in `awaiting_gpu` that have waited at least `min_age_s` (default: the poll
+        interval). They resume from their checkpoint; the AI clips step reads its manifest, so jobs
+        already submitted are polled, never submitted (or paid for) twice."""
+        from datetime import timedelta
+
+        from .config import get_settings
+
+        age = get_settings().video_gen_poll_seconds if min_age_s is None else min_age_s
+        cutoff = utcnow() - timedelta(seconds=age)
+        out = []
+        with session() as s:
+            for r in s.query(Run).filter(Run.status == "awaiting_gpu"):
+                upd = r.updated_at
+                if upd is not None and upd.tzinfo is None and cutoff.tzinfo is not None:
+                    upd = upd.replace(tzinfo=cutoff.tzinfo)
+                if upd is None or upd <= cutoff:
+                    r.status, r.params, r.updated_at = "queued", {**r.params, "_resume": True}, utcnow()
+                    out.append(r.id)
+        return out
+
+    def _gpu_loop(self):
+        from .config import get_settings
+        from .providers import video_gen
+
+        while not self._stop.is_set():
+            try:
+                self.requeue_gpu_waits()
+                with session() as s:
+                    busy = s.query(Run).filter(Run.status.in_(["awaiting_gpu", "running"])).count() > 0
+                video_gen.stop_if_idle(busy)
+            except Exception as e:  # the poller must never take the app down
+                log.warning("gpu poller error", extra={"data": {"error": str(e)[:300]}})
+            self._stop.wait(max(5, get_settings().video_gen_poll_seconds))
 
     def enqueue(self, params: dict) -> str:
         with session() as s:

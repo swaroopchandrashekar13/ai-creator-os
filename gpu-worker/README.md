@@ -1,0 +1,46 @@
+# GPU worker for the optional AI video clips
+
+This folder runs on the GPU you rent, not in the app. It turns one clip request into one short
+mp4 with an open-source video model through Hugging Face `diffusers`. Setup, costs and limits are
+in [docs/AI_VIDEO.md](../docs/AI_VIDEO.md).
+
+**Untested on a GPU.** The code is syntax-checked only. Video pipelines change between `diffusers`
+releases, so the first run on your account may need a pinned `diffusers` version or a different
+model id in the app's profile.
+
+| File | Purpose |
+|---|---|
+| `generate.py` | Loads the model once per container and makes a clip; validates the request first |
+| `handler.py` | RunPod Serverless entry point (`MODE=serverless`, the default) |
+| `server.py` | HTTP mode for an hourly machine (`MODE=http`) |
+| `Dockerfile` | CUDA 12.4 + PyTorch 2.5 image with ffmpeg |
+
+## Request and response
+
+The app sends `{"input": spec}`:
+
+```json
+{"model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "prompt": "...", "negative_prompt": "...",
+ "width": 1280, "height": 704, "num_frames": 121, "fps": 24, "steps": 40, "guidance": 5.0,
+ "seed": 1001, "image_b64": "<optional JPEG start image>"}
+```
+
+and expects `{"video_b64": "<mp4>"}` (or `{"video_url": "https://..."}`). A request that can never
+work comes back as `{"error": "bad input: ..."}`, which the app does not retry.
+
+## Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MODE` | `serverless` | `serverless` (RunPod) or `http` |
+| `WORKER_TOKEN` | (required for `http`) | Bearer token the app sends; set the same value as "GPU worker token" in the app |
+| `ALLOWED_MODELS` | any | Comma-separated model ids this worker may load; set it so a stray request can't download other models |
+| `MAX_FRAMES` | `241` | Largest `num_frames` accepted |
+| `MAX_PIXELS` | `921600` | Largest width × height accepted (1280×720) |
+| `CPU_OFFLOAD` | off | `1` fits larger models on smaller cards, more slowly |
+| `JOB_TTL_S` | `1800` | `http` mode: how long finished clips are kept in memory |
+| `HF_HOME` | `/root/.cache/huggingface` | Model cache; mount a persistent volume here |
+
+Some models (for example LTX-2.x) need you to accept their licence on Hugging Face and set
+`HF_TOKEN` in the worker's environment. Keep that token in your provider's secret settings,
+never in this repository.

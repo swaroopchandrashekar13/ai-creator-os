@@ -62,6 +62,11 @@ permission errors stop immediately; everything else is retried.
   upload tool. A run can prefer one provider (`llm_provider`, stored as the run's `llm_chain`) with the rest as fallback.
 - **Voice**: Kokoro-82M ONNX on CPU (Apache-2.0) → espeak-ng.
 - **Images/video**: original procedural motion graphics (PIL + ffmpeg): title, chapter, big stat, timeline, compare, flow, bars, quote, dot map, wave, orbit scenes. No stock or third-party footage.
+- **AI video (optional, opt-in per run)**: `providers/video_gen.py` is the only file that knows about GPU providers
+  (stand-in `mock`, `runpod_serverless`, `http_worker` with optional RunPod Pod start/stop). The `ai_clips` step
+  (`agents/ai_video.py`) sits between keyframes and scene rendering, keeps every job in a manifest, waits in
+  `awaiting_gpu` without holding the worker, and falls back to motion graphics per clip. The renderer draws the
+  clip as the scene background with captions (and the data graphics for data scenes) on top. See AI_VIDEO.md.
 - **Music**: procedural score generated per video (original work).
 
 Every asset gets a licence record (`assets.license`) that Compliance checks.

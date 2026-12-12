@@ -129,6 +129,8 @@ NEXT_STEP = {
     "queued": "Waiting for the worker. Call get_run_status(run_id, wait_seconds=45).",
     "running": "Production is running. Call get_run_status(run_id, wait_seconds=45) to follow it.",
     "awaiting_script": "Call get_script_brief(run_id), write the script from the verified facts, then submit_script.",
+    "awaiting_gpu": "AI video clips are being made on the rented GPU (this can take a while). Call get_run_status(run_id, "
+                    "wait_seconds=45) to follow it; scenes whose clip fails use motion graphics.",
     "awaiting_approval": "Finished. Show the user get_video_package(run_id) and ask them to watch and approve the video and Shorts in the "
                          "dashboard (Publishing page). Uploading happens only there.",
     "completed": "Run is complete.",
@@ -153,6 +155,9 @@ def _summary(run: dict) -> dict:
     if state.get("quality"):
         out["quality_review"] = {"passed": state["quality"].get("passed"), "issues": state["quality"].get("issues"),
                                  "metrics": state["quality"].get("metrics")}
+    ai = state.get("ai_clips") or {}
+    if ai.get("total"):
+        out["ai_video"] = {k: ai.get(k) for k in ("used", "total", "fallbacks", "usd", "notes") if k in ai}
     if state.get("videos"):
         out["videos"] = state["videos"]
         out["dashboard"] = f"{_base_url()}/#/publishing"
@@ -160,7 +165,7 @@ def _summary(run: dict) -> dict:
 
 
 def _settled(run: dict) -> bool:
-    return run["status"] not in ("queued", "running") or bool(run.get("pending_llm_tasks"))
+    return run["status"] not in ("queued", "running", "awaiting_gpu") or bool(run.get("pending_llm_tasks"))
 
 
 def _wait(run_id: str, seconds: float, until=_settled) -> dict:
@@ -241,13 +246,17 @@ def _latest_run(statuses: tuple[str, ...] = ()) -> str:
 # ----------------------------------------------------------------------------- tools: runs
 @server.tool(annotations=WRITE)
 def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", niche: str = "", write_script_myself: bool = True,
-                llm_provider: str = "", shorts: int = 0, wait_seconds: int = MAX_WAIT_S) -> dict:
+                llm_provider: str = "", shorts: int = 0, visuals: str = "", video_profile: str = "", video_start_from: str = "",
+                wait_seconds: int = MAX_WAIT_S) -> dict:
     """Start producing a video. Pick ONE of: topic_slug from list_topics; topic_title (+ optional angle) for any new topic,
     which is researched live with web search; niche keyword; or nothing for the best unproduced curated topic.
     write_script_myself=true (default): you write the script (returns the brief when ready). false: the pipeline's own
     LLM chain writes it.
     llm_provider (optional): the provider to try first for this run's language steps, e.g. claude_code, codex, assistant
     (this chat), gemini. The rest of the configured chain stays as fallback. shorts: how many Shorts (1-5, default 2).
+    visuals (optional): "motion_graphics" (default) or "ai_video" (opt-in clips from an open-source video model on rented
+    GPU; only when the user asks for it, since it can cost money). video_profile: fast, standard or high (or a custom
+    profile from the server's settings). video_start_from: auto, keyframe or text. Any clip that fails uses motion graphics.
     wait_seconds (0-45): how long to wait for the first thing that needs you. Returns the brief, pending LLM tasks for you,
     or the run status to follow with get_run_status, plus any warnings about what is set up."""
     if topic_slug and topic_title:
@@ -255,6 +264,28 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
     if shorts and not 1 <= shorts <= 5:
         raise ToolError("shorts must be from 1 to 5 (or leave it out for 2).")
     warnings = []
+    vis = {"": "", "default": "", "motion_graphics": "", "motion graphics": "", "graphics": "",
+           "ai": "ai_video", "ai_video": "ai_video", "ai video": "ai_video", "video_model": "ai_video"}.get(visuals.strip().lower())
+    if vis is None:
+        raise ToolError("visuals must be motion_graphics (default) or ai_video.")
+    start = video_start_from.strip().lower() or ""
+    if start in ("image", "picture"):
+        start = "keyframe"
+    if start not in ("", "auto", "keyframe", "text"):
+        raise ToolError("video_start_from must be auto, keyframe or text.")
+    if vis:
+        try:
+            vg = _call("GET", "/api/video-gen")
+            if not vg.get("configured"):
+                warnings.append(f"AI video is not set up ({vg.get('detail') or 'no GPU provider'}), so this run will wait up to "
+                                "the configured time for a GPU and then use motion graphics.")
+            elif not vg.get("paid_calls_enabled") and vg.get("provider") not in (None, "mock"):
+                warnings.append("Paid calls are off on the server (CREATOR_OS_ALLOW_PAID_CALLS), so no GPU job will be sent and "
+                                "the video will use motion graphics.")
+            if video_profile and video_profile not in (vg.get("profiles") or {}):
+                raise ToolError(f"Unknown video_profile {video_profile!r}; choose from {', '.join(vg.get('profiles') or {})}.")
+        except ServerUnreachable:
+            pass  # the start below gives the real error
     try:
         prov = _call("GET", "/api/llm/providers")
     except ToolError:
@@ -273,7 +304,8 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
     body = {**({"script_source": "chat"} if write_script_myself else {}), **({"topic_slug": topic_slug} if topic_slug else {}),
             **({"topic_title": topic_title} if topic_title else {}), **({"topic_angle": angle} if angle else {}),
             **({"niche": niche} if niche else {}), **({"llm_provider": llm_provider} if llm_provider else {}),
-            **({"shorts": shorts} if shorts else {})}
+            **({"shorts": shorts} if shorts else {}), **({"visuals": vis} if vis else {}),
+            **({"video_profile": video_profile} if vis and video_profile else {}), **({"video_start_from": start} if vis and start else {})}
     run_id = _call("POST", "/api/runs", json=body)["run_id"]
     run = _wait(run_id, wait_seconds)
     if run["status"] == "awaiting_script":

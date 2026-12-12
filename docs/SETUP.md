@@ -124,6 +124,13 @@ Nothing here uses browser cookies, scrapes claude.ai or chatgpt.com, or copies l
 tokens; each app keeps its own sign-in. Usage counts against your plan's limits, and
 scheduled (unattended) runs can use the CLI providers but not a chat.
 
+## 3c. Optional: AI video clips on a rented GPU
+
+Off by default; every run uses motion graphics unless you pick AI video for it. You create the
+GPU provider account (RunPod Serverless, or an hourly machine running `gpu-worker/`), add its
+key in Settings, and set the limits in `.env`. Steps, prices and limits: [AI_VIDEO.md](AI_VIDEO.md).
+To try the flow for free first, set `CREATOR_OS_VIDEO_GEN_PROVIDER=mock`.
+
 ## 4. Optional: PostgreSQL and S3
 
 - PostgreSQL: `pip install "psycopg[binary]"`, set `CREATOR_OS_DATABASE_URL=postgresql+psycopg://…`.

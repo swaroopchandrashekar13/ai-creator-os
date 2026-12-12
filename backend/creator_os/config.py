@@ -95,6 +95,36 @@ class Settings(BaseSettings):
     # --- MCP server (Claude Desktop) -----------------------------------------
     mcp_api_url: str = "http://127.0.0.1:8000"  # the running AI Creator OS server the MCP tools talk to
 
+    # --- AI video generation (optional, opt-in per run; see docs/AI_VIDEO.md) ----
+    # Empty provider = the AI option falls back to motion graphics. mock | runpod_serverless | http_worker
+    video_gen_provider: str = ""
+    video_gen_default_profile: str = "standard"
+    video_gen_profiles: dict[str, dict] = Field(default_factory=dict)  # overrides/additions to the built-in profiles
+    video_gen_start_from: str = "auto"  # auto | keyframe | text
+    video_gen_overlay: str = "auto"  # auto (graphics over footage for data scenes) | always | never
+    video_gen_style: str = ("cinematic documentary footage, natural light, realistic period detail, steady camera, "
+                            "no text, no captions, no logos, no watermark")
+    video_gen_negative: str = "text, letters, subtitles, watermark, logo, distorted faces, extra limbs, flicker, low quality"
+    video_gen_ai_shorts: bool = True  # also generate vertical clips for Shorts when a run uses AI video
+    # cost and time limits (server-side so the dashboard can't raise them)
+    video_gen_usd_per_hour: float = 1.34  # what your GPU costs per hour; used for estimates and the ledger
+    video_gen_max_usd_per_video: float = 5.0
+    video_gen_monthly_budget_usd: float = 40.0
+    video_gen_max_minutes_per_video: int = 180
+    video_gen_clip_timeout_s: int = 1200  # per clip, from submission (includes queueing and cold start)
+    video_gen_clip_retries: int = 2
+    video_gen_max_parallel_jobs: int = 3
+    video_gen_wait_for_gpu_minutes: int = 15  # how long to wait for an unreachable GPU before using motion graphics
+    video_gen_poll_seconds: int = 30
+    video_gen_idle_stop_minutes: int = 10  # hourly machines are stopped after this long without work
+    video_gen_hourly: bool = False  # set true if your http_worker machine bills by the hour without a pod id
+    video_gen_mock_fail: str = ""  # tests only: prompt substrings that make the stand-in GPU fail
+    runpod_api_key: SecretStr = SecretStr("")
+    runpod_endpoint_id: str = ""
+    runpod_pod_id: str = ""  # hourly machine the app may start/stop (http_worker)
+    video_worker_url: str = ""
+    video_worker_token: SecretStr = SecretStr("")
+
     # --- rendering ---------------------------------------------------------
     font_dir: Path | None = None  # folder holding the Inter .otf files; see media/graphics.py
     render_workers: int = 4

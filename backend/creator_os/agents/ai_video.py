@@ -1,0 +1,311 @@
+"""AI clips agent: optional AI-generated footage for a run that opted in.
+
+The orchestrator calls this agent once per pass. A pass submits clip jobs, checks
+the ones in flight, downloads finished clips and retries failed ones, then returns
+straight away. If jobs are still running, the run waits in `awaiting_gpu` (which
+frees the worker for other runs) and the worker's poller queues it again a little
+later. Everything is recorded in `ai_video/manifest.json` in the run folder, so a
+restart picks the same jobs up again and never submits (or pays for) a clip twice.
+
+It never breaks a run. A clip that fails after its retries, times out, would cross
+a cost limit or can't reach a GPU is simply rendered as motion graphics, and the
+reason is listed for the approval page."""
+from __future__ import annotations
+
+import math
+import re
+from datetime import datetime, timedelta
+
+from pydantic import BaseModel, Field
+
+from .. import costs
+from ..config import get_settings
+from ..db import Asset, session, utcnow
+from ..providers import video_gen as vg
+from .base import Agent
+from .common import load_json, run_dir, save_json
+
+ACTIVE = {"pending", "submitted"}
+
+
+class AIVideoIn(BaseModel):
+    storyboard_path: str
+    voice_manifest_path: str
+    script_path: str
+    verified_path: str = ""
+    keyframes: list[str] = Field(default_factory=list)
+    profile: str | None = None
+    start_from: str | None = None  # auto | keyframe | text
+    shorts: int = 2
+
+
+class AIVideoOut(BaseModel):
+    done: bool
+    summary: dict = Field(default_factory=dict)
+
+
+def manifest_path(run_id: str):
+    return run_dir(run_id) / "ai_video" / "manifest.json"
+
+
+def _safe(key: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", key)
+
+
+def _prompt(subject: str, context: str) -> str:
+    st = get_settings()
+    subject = re.sub(r"\s+", " ", subject).strip()[:400]
+    return f"{subject} Setting: {context}. Style: {st.video_gen_style}".strip()
+
+
+def plan_clips(p: AIVideoIn) -> dict[str, dict]:
+    """One entry per clip: long-form scenes (longer scenes get up to three clips so
+    they don't need heavy slow-motion) and, if enabled, the Shorts' lines."""
+    st = get_settings()
+    _, prof = vg.get_profile(p.profile)
+    native = prof["frames"] / prof["fps"]
+    sb = load_json(p.storyboard_path)
+    vm = {s["id"]: s for s in load_json(p.voice_manifest_path)["scenes"]}
+    script = load_json(p.script_path)
+    title = script.get("title") or sb.get("title") or ""
+    start = p.start_from or st.video_gen_start_from
+    clips: dict[str, dict] = {}
+    for i, sc in enumerate(sb["scenes"]):
+        dur = vm[sc["id"]]["duration"]
+        vtype = sc["visual"].get("type", "")
+        subject = sc["text"] or sc.get("section") or sc["visual"].get("title") or title
+        ctx = f"{title}{' / ' + sc['section'] if sc.get('section') else ''}"
+        use_image = start == "keyframe" or (start == "auto" and vtype in vg.PICTURE_SCENES)
+        image = p.keyframes[i] if use_image and i < len(p.keyframes) else None
+        n = max(1, min(3, math.ceil(dur / (native * 1.6))))
+        for j in range(n):
+            key = f"{sc['id']}#{j}"
+            clips[key] = {"kind": "long", "scene_id": sc["id"], "part": j, "prompt": _prompt(subject, ctx), "image": image if j == 0 else None,
+                          "vertical": False, "seed": 1000 + i * 10 + j, "state": "pending", "attempts": 0}
+    if st.video_gen_ai_shorts:
+        facts = {f["id"]: f for f in load_json(p.verified_path)["facts"]} if p.verified_path else {}
+        beats = {fid: b["text"] for s in script["sections"] for b in s["beats"] for fid in b.get("fact_ids", [])}
+        for k, plan in enumerate(script.get("shorts", [])[: p.shorts]):
+            lines = [("hook", plan.get("hook", ""))] + [(f"fact:{f}", beats.get(f) or facts.get(f, {}).get("narration") or facts.get(f, {}).get("claim", ""))
+                                                       for f in plan.get("fact_ids", [])] + [("payoff", plan.get("payoff", ""))]
+            for li, (name, text) in enumerate(lines):
+                if not text:
+                    continue
+                key = f"short{k + 1}:{name}"
+                clips[key] = {"kind": "short", "scene_id": key, "part": 0, "prompt": _prompt(text, f"{title}, vertical framing"), "image": None,
+                              "vertical": True, "seed": 5000 + k * 50 + li, "state": "pending", "attempts": 0}
+    return clips
+
+
+def rough_clip_count(script_words: int, shorts: int, profile: str | None = None) -> int:
+    """Pre-run planning figure (the real plan needs the storyboard): narration at about
+    150 words a minute, one clip per 1.6x the model's native clip length, plus about five
+    lines per Short when AI Shorts are on."""
+    _, prof = vg.get_profile(profile)
+    native = prof["frames"] / prof["fps"]
+    long_clips = math.ceil(script_words / 150 * 60 / (native * 1.6))
+    return long_clips + (5 * shorts if get_settings().video_gen_ai_shorts else 0)
+
+
+def _now() -> datetime:
+    return utcnow()
+
+
+def _iso(d: datetime) -> str:
+    return d.isoformat()
+
+
+def _summary(m: dict, run_id: str) -> dict:
+    done = {k: c for k, c in m["clips"].items() if c["state"] == "done"}
+    by_scene: dict[str, list[str]] = {}
+    for k, c in sorted(done.items(), key=lambda kv: (kv[1]["scene_id"], kv[1]["part"])):
+        by_scene.setdefault(c["scene_id"], []).append(c["path"])
+    fallbacks = [{"clip": k, "reason": c.get("error") or c["state"]} for k, c in m["clips"].items() if c["state"] != "done"]
+    long_total = len({c["scene_id"] for c in m["clips"].values() if c["kind"] == "long"})
+    long_ai = len({c["scene_id"] for c in done.values() if c["kind"] == "long"})
+    return {"enabled": True, "profile": m["profile"], "provider": m["provider"], "model": m.get("model"), "clips": by_scene,
+            "used": len(done), "total": len(m["clips"]), "long_scenes_ai": long_ai, "long_scenes": long_total,
+            "fallbacks": fallbacks, "usd": round(m.get("spent_usd", 0.0), 4), "gpu_seconds": round(m.get("gpu_seconds", 0.0), 1),
+            "notes": m.get("notes", []), "overlay": get_settings().video_gen_overlay, "run_id": run_id}
+
+
+def _fallback_all(m: dict, reason: str) -> None:
+    for c in m["clips"].values():
+        if c["state"] in ACTIVE:
+            c["state"], c["error"] = "skipped", reason
+    if reason not in m["notes"]:
+        m["notes"].append(reason)
+
+
+def _clip_usd(m: dict, gpu_s: float) -> float:
+    return 0.0 if m["provider"] == "mock" else gpu_s * get_settings().video_gen_usd_per_hour / 3600.0
+
+
+class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
+    name = "ai_video"
+    responsibility = "Generate AI footage for each scene and Short on a rented GPU, within the cost and time limits; fall back to motion graphics per scene."
+    system_prompt = "Footage must match the narration and contain no text, logos or watermarks. Never exceed the per-video or monthly GPU budget."
+    input_model, output_model = AIVideoIn, AIVideoOut
+    permissions = frozenset({"image_gen", "spend"})
+    max_attempts = 1  # a pass is cheap to repeat: the orchestrator calls it again
+    timeout_s = 1800
+
+    def execute(self, p: AIVideoIn, run_id: str) -> AIVideoOut:
+        st = get_settings()
+        path = manifest_path(run_id)
+        if path.exists():
+            m = load_json(path)
+        else:
+            pname, prof = vg.get_profile(p.profile)
+            m = {"profile": pname, "model": prof["model"], "provider": st.video_gen_provider or "none", "created_at": _iso(_now()),
+                 "deadline": _iso(_now() + timedelta(minutes=st.video_gen_max_minutes_per_video)), "clips": plan_clips(p),
+                 "spent_usd": 0.0, "gpu_seconds": 0.0, "notes": [], "final": False}
+            est = costs.estimate_ai_video_cost(len(m["clips"]), pname)
+            m["estimate"] = est
+            save_json(path, m)
+        if m.get("final"):
+            return AIVideoOut(done=True, summary=_summary(m, run_id))
+        try:
+            self._advance(m, run_id)
+        finally:
+            save_json(path, m)
+        if any(c["state"] in ACTIVE for c in m["clips"].values()):
+            return AIVideoOut(done=False, summary={"waiting": sum(c["state"] in ACTIVE for c in m["clips"].values()), "total": len(m["clips"])})
+        m["final"] = True
+        save_json(path, m)
+        if any(c["state"] == "done" for c in m["clips"].values()):
+            _, prof = vg.get_profile(m["profile"])
+            with session() as s:
+                s.add(Asset(run_id=run_id, kind="video", path=str(run_dir(run_id) / "ai_video" / "clips"), provider=f"ai_video:{m['model']}",
+                            license=dict(prof["license"]), meta={"profile": m["profile"], "gpu_provider": m["provider"]}))
+        return AIVideoOut(done=True, summary=_summary(m, run_id))
+
+    # ------------------------------------------------------------------ one pass
+    def _advance(self, m: dict, run_id: str) -> None:
+        st = get_settings()
+        now = _now()
+        try:
+            prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+            ok, why = prov.configured()
+            if not ok:
+                raise vg.ComputeUnavailable(why)
+            prov.ensure_started()
+            prov.health()
+            m.pop("gpu_unavailable_since", None)
+        except vg.ComputeUnavailable as e:
+            since = datetime.fromisoformat(m.setdefault("gpu_unavailable_since", _iso(now)))
+            if now - since >= timedelta(minutes=st.video_gen_wait_for_gpu_minutes) or m["provider"] == "none":
+                _fallback_all(m, f"GPU unavailable, used motion graphics: {e}")
+            else:
+                m["waiting_reason"] = f"Waiting for the GPU: {e}"
+            return
+        vg.touch_active()
+        if now > datetime.fromisoformat(m["deadline"]):
+            for c in m["clips"].values():
+                if c["state"] == "submitted":
+                    prov.cancel(c["job_id"])
+            _fallback_all(m, f"Time limit of {st.video_gen_max_minutes_per_video} minutes reached; the rest used motion graphics.")
+            return
+        clips_dir = run_dir(run_id) / "ai_video" / "clips"
+        # 1) check jobs in flight
+        for key, c in m["clips"].items():
+            if c["state"] != "submitted":
+                continue
+            try:
+                js = prov.status(c["job_id"])
+            except vg.VideoGenError as e:
+                if not e.retryable:
+                    self._failed(m, c, str(e))
+                continue  # temporary error: check again next pass
+            if js.state == "completed":
+                try:
+                    out = prov.fetch(c["job_id"], js, clips_dir / f"{_safe(key)}.mp4")
+                except vg.VideoGenError as e:
+                    self._charge(m, c, js.gpu_seconds, run_id)
+                    self._failed(m, c, str(e))
+                    continue
+                self._charge(m, c, js.gpu_seconds, run_id)
+                c.update(state="done", path=str(out), error="")
+            elif js.state in ("failed", "cancelled"):
+                self._charge(m, c, js.gpu_seconds, run_id)
+                self._failed(m, c, js.error or js.state)
+            elif (now - datetime.fromisoformat(c["submitted_at"])).total_seconds() > st.video_gen_clip_timeout_s:
+                prov.cancel(c["job_id"])
+                self._failed(m, c, f"timed out after {st.video_gen_clip_timeout_s}s")
+        # 2) submit more, within the parallel and cost limits
+        _, prof = vg.get_profile(m["profile"])
+        est_clip = _clip_usd(m, prof["est_gpu_s_per_clip"])
+        in_flight = sum(c["state"] == "submitted" for c in m["clips"].values())
+        for key, c in m["clips"].items():
+            if c["state"] != "pending" or in_flight >= st.video_gen_max_parallel_jobs:
+                continue
+            reason = self._budget_refusal(m, est_clip, in_flight)
+            if reason:
+                _fallback_all(m, reason)
+                return
+            try:
+                spec = vg.clip_spec(prof, c["prompt"], st.video_gen_negative, c["vertical"], c.get("image"), c["seed"])
+                c["job_id"] = prov.submit(spec)
+            except vg.VideoGenError as e:
+                if not e.retryable:  # bad key or rejected request: no clip will work
+                    _fallback_all(m, f"GPU provider refused the job, used motion graphics: {e}")
+                    return
+                self._failed(m, c, str(e))
+                continue
+            except (OSError, ValueError) as e:  # e.g. unreadable start image
+                c.update(state="failed", error=f"could not prepare the clip: {e}")
+                continue
+            c.update(state="submitted", submitted_at=_iso(_now()), attempts=c["attempts"] + 1)
+            in_flight += 1
+
+    def _budget_refusal(self, m: dict, est_clip: float, in_flight: int) -> str | None:
+        st = get_settings()
+        if est_clip <= 0:
+            return None
+        committed = m["spent_usd"] + in_flight * est_clip
+        if committed + est_clip > st.video_gen_max_usd_per_video:
+            return f"Per-video GPU cap ${st.video_gen_max_usd_per_video:.2f} reached; the remaining scenes used motion graphics."
+        if costs.gpu_spent_this_month() + in_flight * est_clip + est_clip > st.video_gen_monthly_budget_usd:
+            return f"Monthly GPU budget ${st.video_gen_monthly_budget_usd:.2f} reached; the remaining scenes used motion graphics."
+        try:
+            costs.check_paid_call(est_clip + in_flight * est_clip)
+        except (costs.PaidCallsDisabled, costs.BudgetExceeded) as e:
+            return f"{e} The AI scenes used motion graphics instead."
+        return None
+
+    def _failed(self, m: dict, c: dict, err: str) -> None:
+        if err.lower().startswith("bad input"):  # the worker says this request can never work: don't pay to retry it
+            c.update(state="failed", error=err)
+        elif c["attempts"] <= get_settings().video_gen_clip_retries:
+            c.update(state="pending", error=err)  # retried on this or the next pass
+        else:
+            c.update(state="failed", error=f"failed after {c['attempts']} attempts: {err}")
+
+    def _charge(self, m: dict, c: dict, gpu_s: float, run_id: str) -> None:
+        usd = _clip_usd(m, gpu_s)
+        m["spent_usd"] = m.get("spent_usd", 0.0) + usd
+        m["gpu_seconds"] = m.get("gpu_seconds", 0.0) + gpu_s
+        c["gpu_s"] = c.get("gpu_s", 0.0) + gpu_s
+        costs.record(f"gpu:{m['provider']}", m.get("model", ""), {"gpu_seconds": round(gpu_s, 2), "clip": c["scene_id"]}, usd, run_id=run_id)
+
+
+def cancel_run(run_id: str) -> int:
+    """Cancel this run's clip jobs that are still in flight. Best effort; returns the count."""
+    path = manifest_path(run_id)
+    if not path.exists():
+        return 0
+    m = load_json(path)
+    n = 0
+    try:
+        prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+    except vg.ComputeUnavailable:
+        prov = None
+    for c in m["clips"].values():
+        if c["state"] in ACTIVE:
+            if c["state"] == "submitted" and prov:
+                prov.cancel(c["job_id"])
+                n += 1
+            c.update(state="cancelled", error="run cancelled")
+    m["final"] = True
+    save_json(path, m)
+    return n
