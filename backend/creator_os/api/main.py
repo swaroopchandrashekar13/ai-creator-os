@@ -218,6 +218,75 @@ def approve(run_id: str, body: dict = Body(default={})):
     return {"run_id": run_id, "status": "publishing", "decision": decision}
 
 
+@app.put("/api/videos/{vid}/metadata")
+def edit_video_metadata(vid: str, body: dict = Body(...)):
+    """Owner edits before approval: title, summary (first paragraph of the description), tags and,
+    for the long video, which thumbnail variant to upload. Chapters, sources and the AI disclosure
+    are kept verbatim, and Compliance is re-run on the result."""
+    from ..agents.common import run_dir
+    from ..agents.distribution import SENSATIONAL, ComplianceAgent, _fit_tags
+    from ..orchestrator.graph import run_state
+
+    with session() as s:
+        v = s.get(Video, vid)
+        if not v:
+            raise HTTPException(404)
+        r = s.get(Run, v.run_id)
+        if (r and r.status != "awaiting_approval") or v.approved:
+            raise HTTPException(409, "Metadata can only be edited while the run is awaiting approval.")
+        meta, kind, run_id, thumb = dict(v.metadata_), v.kind, v.run_id, v.thumbnail_path
+    old_title, errors = meta.get("title", ""), []
+    bad_chars = lambda t: "<" in t or ">" in t  # noqa: E731  (YouTube rejects angle brackets)
+
+    if "title" in body:
+        title = " ".join(str(body["title"] or "").split())
+        if kind == "short" and "#shorts" not in title.lower():
+            title = f"{title} #Shorts"
+        if not title or len(title) > 100:
+            errors.append(f"title must be 1-100 characters (has {len(title)})")
+        elif bad_chars(title):
+            errors.append("title must not contain < or >")
+        elif SENSATIONAL.search(title):
+            errors.append(f"title uses sensational wording that Compliance blocks: '{SENSATIONAL.search(title).group(0)}'")
+        meta["title"] = title
+    if "summary" in body:
+        summary = str(body["summary"] or "").strip()
+        rest = meta.get("description", "")
+        rest = rest[rest.index("\n\n"):] if "\n\n" in rest else ""
+        if not summary or len(summary) > 1500 or bad_chars(summary):
+            errors.append("summary must be 1-1500 characters without < or >")
+        meta["description"] = summary + rest
+    if "tags" in body:
+        tags = body["tags"]
+        if not isinstance(tags, list) or not all(isinstance(t, str) and not bad_chars(t) for t in tags):
+            errors.append("tags must be a list of strings without < or >")
+        else:
+            meta["tags"] = _fit_tags(tags)
+    if "thumbnail" in body:
+        name = Path(str(body["thumbnail"])).name
+        candidate = run_dir(run_id) / "thumbnails" / name
+        if kind != "long":
+            errors.append("only the long video has a custom thumbnail")
+        elif not candidate.is_file():
+            errors.append(f"unknown thumbnail '{name}'; choose one of {sorted(p.name for p in (run_dir(run_id) / 'thumbnails').glob('*.jpg'))}")
+        else:
+            thumb = str(candidate)
+    if errors:
+        return JSONResponse({"detail": "Metadata not changed.", "errors": errors}, status_code=422)
+
+    with session() as s:
+        v = s.get(Video, vid)
+        v.metadata_, v.thumbnail_path = meta, thumb
+        if kind == "long" and meta["title"] != old_title:  # keep "From our full video: ..." in the Shorts current
+            for sh in s.query(Video).filter_by(parent_id=vid):
+                m = dict(sh.metadata_)
+                m["description"] = m.get("description", "").replace(f"From our full video: {old_title}", f"From our full video: {meta['title']}")
+                sh.metadata_ = m
+    verified = run_state(run_id)["values"]["fact_check"]["verified_path"]
+    report = ComplianceAgent().run({"video_id": vid, "verified_path": verified, "metadata": meta}, run_id)
+    return {"video_id": vid, "metadata": meta, "thumbnail": Path(thumb).name if thumb else None, "compliance": report.model_dump()}
+
+
 @app.post("/api/runs/{run_id}/reject")
 def reject(run_id: str):
     from ..orchestrator.graph import execute
