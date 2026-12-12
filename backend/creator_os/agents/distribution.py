@@ -27,6 +27,7 @@ class SEOIn(BaseModel):
     chapters: list[dict]
     duration_s: float
     shorts: list[dict] = Field(default_factory=list)
+    ai_visuals: bool = False  # the run used AI-generated footage
 
 
 class SEOOut(BaseModel):
@@ -36,6 +37,9 @@ class SEOOut(BaseModel):
 
 DISCLOSURE = ("Narrated with an AI voice (Kokoro, open-source). Visuals are original motion graphics. "
               "Script researched and fact-checked against the sources listed above.")
+DISCLOSURE_AI = ("Narrated with an AI voice (Kokoro, open-source). Visuals include AI-generated footage made with an open-source "
+                 "video model, combined with original motion graphics; scenes of real events are AI depictions, not archive footage. "
+                 "Script researched and fact-checked against the sources listed above.")
 
 
 class SEOAgent(Agent[SEOIn, SEOOut]):
@@ -63,12 +67,13 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         tags = _fit_tags(tags)
         chapters = self._chapters(p.chapters, p.duration_s)
         sources = "\n".join(f"- {s['title']} ({s.get('publisher', '')}): {s['url']}" for s in script.get("sources", []))
-        desc = f"{summary}\n\nChapters\n" + "\n".join(f"{ts(c['start'])} {c['title']}" for c in chapters) + f"\n\nSources\n{sources}\n\n{DISCLOSURE}"
+        disclosure = DISCLOSURE_AI if p.ai_visuals else DISCLOSURE
+        desc = f"{summary}\n\nChapters\n" + "\n".join(f"{ts(c['start'])} {c['title']}" for c in chapters) + f"\n\nSources\n{sources}\n\n{disclosure}"
         long = {"title": title, "description": desc, "tags": tags, "category_id": 27, "contains_synthetic_media": True, "chapters": chapters}
         shorts = []
         for sh in p.shorts:
             st = f"{sh['title']} #Shorts"[:100]
-            sd = f"{sh['hook']}\n\nFrom our full video: {title}\n\nSources\n{sources}\n\n{DISCLOSURE}"
+            sd = f"{sh['hook']}\n\nFrom our full video: {title}\n\nSources\n{sources}\n\n{disclosure}"
             shorts.append({"title": st, "description": sd, "tags": tags[:10] + ["shorts"], "category_id": 27, "contains_synthetic_media": True})
         save_json(run_dir(run_id) / "metadata.json", {"long": long, "shorts": shorts})
         return SEOOut(long=long, shorts=shorts)
@@ -226,6 +231,10 @@ class ComplianceAgent(Agent[ComplianceIn, ComplianceOut]):
         chk("claims_sourced", not unsourced, f"{len(d['facts'])} verified claims; unsourced: {unsourced}")
         md = p.metadata
         chk("synthetic_disclosure", md.get("contains_synthetic_media") is True and "AI voice" in md.get("description", ""), "containsSyntheticMedia=true and description disclosure")
+        ai_assets = [a for a in assets if a.provider.startswith("ai_video:")]
+        if ai_assets:  # realistic AI footage: YouTube requires the altered/synthetic disclosure (status.containsSyntheticMedia)
+            chk("ai_footage_disclosure", md.get("contains_synthetic_media") is True and "AI-generated footage" in md.get("description", ""),
+                f"AI footage from {', '.join(sorted({a.provider.split(':', 1)[1] for a in ai_assets}))}: synthetic-media flag on and disclosed in the description")
         chk("attribution", "Sources" in md.get("description", ""), "Sources listed in description")
         chk("misleading_title", not SENSATIONAL.search(md.get("title", "")), md.get("title", ""))
         chk("made_for_kids_declared", True, "selfDeclaredMadeForKids=false (general audience documentary)", severity="info")

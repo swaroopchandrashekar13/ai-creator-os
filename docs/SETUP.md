@@ -89,8 +89,9 @@ permission error, set `CREATOR_OS_GEMINI_OAUTH_SCOPES` to
 `https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/generative-language.retriever`
 (broader access), restart, and connect again.
 
-This is Google's official OAuth for the Gemini API. A Gemini app, ChatGPT or Claude.ai
-subscription login can't be used: those services offer no sign-in for other apps.
+This is Google's official OAuth for the Gemini API. A Gemini app subscription can't be
+used for this. For Claude and ChatGPT plans, see 3b: they work through their official
+CLIs and MCP, not through an OAuth sign-in in this app.
 
 With Gemini, Research uses Gemini with Google Search grounding for any topic,
 Fact Checking re-verifies every claim live, and the Scriptwriter writes original
@@ -99,40 +100,36 @@ scripts instead of composing from the seed packs. Keep
 terms differ from paid terms (for example on how Google may use prompts); read them
 before you rely on it.
 
-## 3b. Optional: let Claude Desktop write the scripts (MCP, no API key)
+## 3b. Recommended: use your Claude or ChatGPT plan (no API key)
 
-Claude Desktop can act as the scriptwriter through an MCP server, using your own Claude
-plan instead of an API key. Claude reads the verified facts for a run, writes the script in
-the chat and submits it; research, fact-checking, the quality gate, voice, rendering, QA and
-compliance still run here. Approval and upload stay in the dashboard: the MCP tools cannot upload.
+The pipeline's language-model steps (live research with web search, fact-checking,
+the script, titles and tags) can run on the Claude or ChatGPT account you are
+already signed in to. Full instructions, with config snippets: **[SUBSCRIPTION_LLM.md](SUBSCRIPTION_LLM.md)**.
 
-1. Keep the AI Creator OS server running (step 1). The MCP server talks to it at
-   `CREATOR_OS_MCP_API_URL` (default `http://127.0.0.1:8000`) with the owner token from `backend/.env`.
-2. Claude Desktop → **Settings → Developer → Edit Config** and add (use your own absolute paths;
-   on macOS/Linux the command is `backend/.venv/bin/python`):
+In short:
 
-   ```json
-   {
-     "mcpServers": {
-       "ai-creator-os": {
-         "command": "C:\\path\\to\\ai-creator-os\\backend\\.venv\\Scripts\\python.exe",
-         "args": ["-m", "creator_os.mcp_server"],
-         "env": {"PYTHONPATH": "C:\\path\\to\\ai-creator-os\\backend", "PYTHONUTF8": "1"}
-       }
-     }
-   }
-   ```
-3. Quit Claude Desktop completely (also from the system tray / menu bar) and start it again.
-   **ai-creator-os** appears under the tools (connectors) menu in a chat.
-4. Ask, for example: *"Use AI Creator OS to make a video about the Mars Climate Orbiter."*
-   Claude calls `start_video`, writes the script from the brief, `submit_script`, then follows
-   production with `get_run_status`. If the quality review sends the script back, Claude gets the
-   feedback and revises. When the run reaches *awaiting approval*, watch and approve it in the dashboard.
+1. **CLI providers** (hands-off runs): install Claude Code and sign in with `/login`
+   (Claude Pro/Max), and/or the Codex CLI and `codex login` with ChatGPT. The default
+   `CREATOR_OS_LLM_CHAIN` already tries `claude_code` and `codex` first. Check with
+   `python -m creator_os.cli llm-check --web`.
+2. **MCP tools** (from a chat): register `python -m creator_os.mcp_server` in Claude
+   Desktop, Claude Code (`claude mcp add ...`) or Codex (`~/.codex/config.toml`). The
+   chat writes the script and answers the pipeline's other LLM requests on your plan.
+   Approval and upload stay in the dashboard: the MCP tools cannot upload.
 
-Tools: `list_topics`, `start_video`, `get_script_brief`, `submit_script`, `get_run_status`,
-`list_runs`, `cancel_run`. Runs started this way show the status *awaiting script* in the dashboard
-until Claude submits. Scheduled (unattended) runs can't use Claude Desktop, because a chat has to
-be open; they keep using Gemini or the offline composer. Usage counts against your Claude plan's limits.
+A ready-to-paste prompt that has Claude Code in VS Code set this up for you is in
+[CLAUDE_CODE_SETUP_PROMPT.md](CLAUDE_CODE_SETUP_PROMPT.md).
+
+Nothing here uses browser cookies, scrapes claude.ai or chatgpt.com, or copies login
+tokens; each app keeps its own sign-in. Usage counts against your plan's limits, and
+scheduled (unattended) runs can use the CLI providers but not a chat.
+
+## 3c. Optional: AI video clips on a rented GPU
+
+Off by default; every run uses motion graphics unless you pick AI video for it. You create the
+GPU provider account (RunPod Serverless, or an hourly machine running `gpu-worker/`), add its
+key in Settings, and set the limits in `.env`. Steps, prices and limits: [AI_VIDEO.md](AI_VIDEO.md).
+To try the flow for free first, set `CREATOR_OS_VIDEO_GEN_PROVIDER=mock`.
 
 ## 4. Optional: PostgreSQL and S3
 

@@ -1,5 +1,94 @@
 # Development log
 
+## 2026-12-12: AI video spending fixes (branch feature/subscription-llm-mcp)
+
+### Fixed
+- Reaching the per-video cap, a monthly budget, a provider refusal or the time limit dropped clips already on the GPU:
+  they were never collected, cancelled or recorded. Now only clips not yet sent fall back; jobs in flight are
+  collected and charged, and finished clips are collected before the time limit cancels the rest.
+- Spending counts what the provider bills: RunPod Serverless adds the wait before a clip ran (`delayTime`, which holds
+  the cold start) and the endpoint's idle window to the run time; a pod the app starts is charged for its running time,
+  start to stop; jobs the app cancels are charged for the time they ran. Details in AI_VIDEO.md.
+- A budget too small for every clip ran out partway through: AI footage for the first scenes, motion graphics for the
+  end of the video and every Short. Now the clips are picked before anything is sent: picture scenes first, then whole
+  Shorts, then data scenes, each scene or Short whole, spread through the video. With paid calls off nothing is planned,
+  so the GPU (or an hourly pod) is never contacted; before, a pod was started and then nothing was sent.
+- A pod's own RunPod stop time was set only when the app started it, so a second run on a pod that was still on could
+  be stopped partway through. Now the stop time is a lease (`VIDEO_GEN_POD_LEASE_MINUTES`, 30) moved forward with
+  `PATCH /v2/pods/{id}` while the pod is used (each pass, and from the poller while a queued run has clips on it), and
+  a pod started by hand gets one too. A pod the app loses track of stops within one lease.
+
+### Verified here
+- On Windows: 96 tests pass and 21 are skipped (the sign-in tests need Linux or macOS), plus the slow end-to-end AI
+  run. The 12 new tests and the strengthened paid-calls test each fail on the code before these fixes.
+
+### Not yet verified
+- The counts against a real RunPod invoice, and the stop-time calls against a real RunPod pod (written from RunPod's
+  API reference and pod lifecycle guide).
+
+## 2026-12-12: optional AI video clips on rented GPUs (opt-in, branch feature/subscription-llm-mcp)
+
+### Built
+- `providers/video_gen.py`: the only GPU-aware module. Stand-in `mock` (ffmpeg test clips, $0), `runpod_serverless`
+  (pay per second) and `http_worker` (an hourly machine running `gpu-worker/`, with optional RunPod Pod start/stop and
+  RunPod's own stop time as a backstop). Quality profiles `fast` (LTX-2.5), `standard` (Wan 2.2 TI2V-5B, default) and
+  `high` (Wan 2.2 A14B), overridable in `.env`.
+- `ai_clips` step between keyframes and scene rendering, only for runs started with `visuals=ai_video`. Jobs are kept
+  in a per-run manifest (never resubmitted or paid twice); the run waits in `awaiting_gpu` without holding the worker,
+  and a poller re-queues it. Per-clip retries and timeouts, a whole-step time limit, a per-video cap, a monthly GPU
+  budget and the global paid-call guard; every failure falls back to motion graphics for that clip.
+- Renderer: AI clip as the scene background (conformed to exact frames), with captions, and the data graphics on top
+  for data scenes. Shorts get vertical clips.
+- Disclosure: description says the visuals include AI-generated footage; compliance blocks AI footage without it.
+- API (`visuals`, `video_profile`, `video_start_from`, `/api/video-gen`, connection check, GPU keys as write-only
+  secrets), MCP `start_video` options, dashboard (Command options and estimate, Settings card, approval summary).
+- `gpu-worker/` (diffusers generator, RunPod handler, HTTP server, Dockerfile) and docs/AI_VIDEO.md.
+
+### Verified here
+- 109 tests pass (85 existing + 24 new), including one small end-to-end AI run on the stand-in GPU through QA,
+  compliance and approval. The dashboard builds.
+
+### Not yet verified
+- The GPU worker on a real GPU and a real RunPod account (no account, no spending). GPU seconds per clip in the
+  cost estimate are planning figures from model cards, not measurements.
+
+## 2026-12-12: LLM steps on the owner's Claude or ChatGPT plan (branch feature/subscription-llm-mcp)
+
+### Built
+- **CLI providers** (`providers/cli_llm.py`): `claude_code` runs Claude Code headless (`claude -p --output-format json`)
+  and `codex` runs `codex exec --json`, each signed in with the owner's own plan. Every call runs in an empty temp
+  folder with no MCP servers and no file/shell tools; research and fact-checks get web search only. API-key variables
+  are stripped from the CLI's environment (`CREATOR_OS_SUBSCRIPTION_ONLY`), so the CLIs can't silently bill an API key.
+- **Chat-assistant provider** (`providers/assistant.py`, `llm_tasks` table, `/api/llm-tasks`): a pipeline step's LLM call
+  is handed to the chat connected over MCP, which answers it on its own plan; unanswered tasks expire and the chain
+  falls back. "Connected" comes from the MCP server's calls (`X-Creator-OS-Client` header, owner token still required).
+- **MCP server** grown from 7 script tools to 15 tools plus a `make_video` prompt: system status with recommendations,
+  any-topic runs, a per-run preferred provider with the rest of the chain as fallback, LLM tasks (get/answer/decline),
+  pause/resume/cancel, a sign-in test, and a read-only video package. Optional run ids default to the latest run; API
+  calls retry while the server restarts (reads only for timeouts, so a write is never sent twice). Still no approve or
+  upload tool.
+- Pausing or cancelling while a step waits for the chat now pauses the run instead of falling back to the next provider.
+- **Any topic**: `start_video(topic_title=...)` / `POST /api/runs {"topic_title"}` creates an owner-requested topic that
+  is researched live by the first web-search-capable provider. Sources without Gemini grounding metadata are probed;
+  dead links (404/410, unknown host) are dropped, and the fact-checker rejects claims left without a working source.
+- Grounded calls now skip providers that can't search (OpenRouter, Bedrock) instead of letting them "verify" from memory.
+- `creator-os llm-check [--web]`, `/api/llm/providers`, `/api/llm/test`, and a Settings card with per-provider tests;
+  the Command page takes a free-text topic.
+- Docs: SUBSCRIPTION_LLM.md (Claude Desktop, Claude Code, Codex config snippets), CLAUDE_CODE_SETUP_PROMPT.md.
+
+### Verified here
+- 85 tests pass (63 existing + 22 new). The CLIs are faked with small executables that record their arguments,
+  stdin and environment; one slow test renders a full video with (fake) Claude Code writing the script and SEO.
+- The real `claude` 2.1.346 and `codex` 0.177.3 CLIs accept every flag used; neither is signed in in this
+  environment, and `llm-check` reports that with the sign-in command.
+
+### Not yet verified
+- A real call through a signed-in Claude Code or Codex (needs the owner's own sign-in), and how the plan's usage
+  limits hold up over a full run (research + fact-check + script + SEO is about 4 to 8 calls per video).
+- Claude Desktop / Codex following the LLM-task loop in a live chat; the tool flow is tested with the MCP client
+  in-process.
+- Windows paths for the CLIs (`claude.exe`, npm `.cmd` shims): handled by `shutil.which` and stdin prompts, not run here.
+
 ## 2026-12-11: first milestone prototype
 
 ### Environment found

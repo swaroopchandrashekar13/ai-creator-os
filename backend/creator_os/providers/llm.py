@@ -52,6 +52,7 @@ def parse_json(text: str):
 
 class LLMProvider:
     name = "base"
+    supports_grounding = False  # can search the web for research and fact-checking
 
     def available(self) -> bool:
         return False
@@ -62,6 +63,7 @@ class LLMProvider:
 
 class GeminiProvider(LLMProvider):
     name = "gemini"
+    supports_grounding = True  # Google Search grounding
     url = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     def _key(self) -> str:
@@ -194,28 +196,60 @@ class OfflineProvider(LLMProvider):
         return False  # never produces free text; signals agents to use deterministic logic
 
 
-PROVIDERS = {p.name: p for p in (GeminiProvider, OpenRouterProvider, BedrockProvider, OfflineProvider)}
+# Imported here because they subclass LLMProvider above.
+from .assistant import AssistantProvider, StopRequested as AssistantStop  # noqa: E402
+from .cli_llm import ClaudeCodeProvider, CodexProvider  # noqa: E402
+
+PROVIDERS = {p.name: p for p in (ClaudeCodeProvider, CodexProvider, AssistantProvider, GeminiProvider, OpenRouterProvider,
+                                 BedrockProvider, OfflineProvider)}
+SUBSCRIPTION_PROVIDERS = {"claude_code", "codex", "assistant"}
+
+
+def chain_with_preference(prefer: str, base: str | None = None) -> str:
+    """The configured chain with `prefer` moved to the front; every other provider stays as a fallback."""
+    if prefer not in PROVIDERS or prefer == "offline":
+        raise ValueError(f"llm_provider must be one of {sorted(set(PROVIDERS) - {'offline'})}")
+    names = [n.strip() for n in (base or get_settings().llm_chain).split(",") if n.strip()]
+    return ",".join([prefer, *[n for n in names if n != prefer]])
+
+
+def _run_chain() -> str | None:
+    """A run started with a preferred provider keeps that order for all its steps, including after a resume."""
+    run_id = run_ctx.get()
+    if not run_id:
+        return None
+    from ..db import Run, session
+
+    with session() as s:
+        r = s.get(Run, run_id)
+        return (r.params or {}).get("llm_chain") if r else None
 
 
 class LLMChain:
     def __init__(self, chain: str | None = None):
-        names = [n.strip() for n in (chain or get_settings().llm_chain).split(",") if n.strip()]
+        names = [n.strip() for n in (chain or _run_chain() or get_settings().llm_chain).split(",") if n.strip()]
         self.providers = [PROVIDERS[n]() for n in names if n in PROVIDERS]
 
-    def available(self) -> bool:
-        return any(p.available() for p in self.providers)
+    def available(self, grounded: bool = False) -> bool:
+        return any(p.available() and (p.supports_grounding or not grounded) for p in self.providers)
+
+    def active(self, grounded: bool = False) -> str | None:
+        """Name of the provider the next call would try first."""
+        return next((p.name for p in self.providers if p.available() and (p.supports_grounding or not grounded)), None)
 
     def generate(self, prompt: str, system: str = "", complexity: str = "fast", json_mode: bool = False, grounded: bool = False) -> LLMResult:
+        """grounded=True needs live web search, so providers that can't search are skipped
+        rather than letting them answer research or fact-checks from memory."""
         errors = []
         for p in self.providers:
-            if not p.available():
+            if not p.available() or (grounded and not p.supports_grounding):
                 continue
             try:
                 res = p.generate(prompt, system, complexity, json_mode, grounded)
                 if json_mode:
                     res.json()  # validate; malformed JSON falls through to next provider
                 return res
-            except (costs.BudgetExceeded, costs.PaidCallsDisabled):
+            except (costs.BudgetExceeded, costs.PaidCallsDisabled, AssistantStop):
                 raise
             except Exception as e:  # provider fallback
                 log.warning("provider failed, falling back", extra={"data": {"provider": p.name, "error": str(e)[:300]}})

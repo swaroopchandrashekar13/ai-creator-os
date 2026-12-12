@@ -96,7 +96,8 @@ def estimate_video_cost(script_words: int, n_shorts: int = 2) -> dict:
     model = st.gemini_model_smart if first_llm == "gemini" else ""
     tokens_out = int(script_words * 1.4 * (1 + 0.3 * n_shorts)) + 4000  # script + shorts + metadata
     tokens_in = tokens_out * 3  # prompts carry research context
-    llm = 0.0 if (first_llm == "gemini" and st.gemini_free_tier) or first_llm == "offline" else token_cost(model, tokens_in, tokens_out)
+    subscription = first_llm in ("claude_code", "codex", "assistant") and st.subscription_only  # counts against your plan, not billed
+    llm = 0.0 if (first_llm == "gemini" and st.gemini_free_tier) or first_llm == "offline" or subscription else token_cost(model, tokens_in, tokens_out)
     return {
         "llm_usd": round(llm, 4),
         "tts_usd": 0.0,  # Kokoro / espeak run locally
@@ -107,5 +108,39 @@ def estimate_video_cost(script_words: int, n_shorts: int = 2) -> dict:
             "Token counts are estimated from script length, not measured.",
             "Gemini free tier is assumed only if CREATOR_OS_GEMINI_FREE_TIER=true; free tiers can change or end.",
             "Compute (CPU rendering) and storage costs of your host are not included.",
+        ],
+    }
+
+
+# --------------------------------------------------------------------------- GPU (AI video)
+def gpu_spent_this_month() -> float:
+    now = datetime.now(timezone.utc)
+    since = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    with session() as s:
+        total = s.execute(select(func.coalesce(func.sum(CostEntry.usd), 0.0))
+                          .where(CostEntry.created_at >= since, CostEntry.provider.like("gpu:%"))).scalar()
+    return float(total or 0.0)
+
+
+def estimate_ai_video_cost(n_clips: int, profile: str | None = None) -> dict:
+    """Rough GPU estimate for an AI-video run: clips x the profile's GPU seconds per clip
+    x CREATOR_OS_VIDEO_GEN_USD_PER_HOUR. Labelled as an estimate; the real figure comes
+    from the provider's reported GPU time and is recorded per clip."""
+    from .providers.video_gen import get_profile
+
+    st = get_settings()
+    name, prof = get_profile(profile)
+    gpu_s = n_clips * float(prof["est_gpu_s_per_clip"])
+    free = st.video_gen_provider in ("", "mock")
+    usd = 0.0 if free else gpu_s * st.video_gen_usd_per_hour / 3600.0
+    workers = max(1, st.video_gen_max_parallel_jobs)
+    return {
+        "profile": name, "clips": n_clips, "gpu_hours": round(gpu_s / 3600, 2), "gpu_usd": round(usd, 2),
+        "capped_at_usd": st.video_gen_max_usd_per_video, "wall_clock_minutes": round(gpu_s / workers / 60),
+        "assumptions": [
+            f"{prof['est_gpu_s_per_clip']} GPU seconds per clip is a planning figure from model cards, not a measurement.",
+            f"GPU price ${st.video_gen_usd_per_hour}/hour (CREATOR_OS_VIDEO_GEN_USD_PER_HOUR); check your provider's current price.",
+            "Cold starts, model downloads and idle time aren't in this estimate; the spending caps count them as they happen.",
+            f"Spending stops at ${st.video_gen_max_usd_per_video:.2f} per video; scenes after that use motion graphics.",
         ],
     }

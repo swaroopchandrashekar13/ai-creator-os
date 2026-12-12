@@ -25,7 +25,10 @@ class Settings(BaseSettings):
     encryption_key: SecretStr = SecretStr("")  # Fernet key for tokens/secrets at rest
 
     # --- LLM providers (ordered fallback chain) ----------------------------
-    llm_chain: str = "gemini,openrouter,bedrock,offline"
+    # claude_code / codex run the official CLIs signed in with YOUR Claude or ChatGPT plan;
+    # assistant hands the call to a chat (Claude Desktop, Claude Code, Codex) connected over MCP.
+    # Providers that aren't installed or connected are skipped, so the order is safe to keep.
+    llm_chain: str = "claude_code,codex,assistant,gemini,openrouter,bedrock,offline"
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model_fast: str = "gemini-2.5-flash"
     gemini_model_smart: str = "gemini-2.5-pro"
@@ -33,6 +36,27 @@ class Settings(BaseSettings):
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
     bedrock_region: str = ""
     bedrock_model: str = ""
+
+    # --- subscription LLMs: official CLIs signed in with your own account ------
+    claude_code_command: str = "claude"  # Claude Code CLI; sign in once with `claude` -> /login (Pro/Max plan)
+    claude_code_model_fast: str = ""  # e.g. "sonnet"; blank = your Claude Code default
+    claude_code_model_smart: str = ""  # e.g. "opus"; blank = your Claude Code default
+    claude_code_extra_args: str = ""  # extra CLI flags, space-separated
+    codex_command: str = "codex"  # OpenAI Codex CLI; sign in once with `codex login` -> Sign in with ChatGPT
+    codex_model_fast: str = ""
+    codex_model_smart: str = ""
+    codex_extra_args: str = ""
+    cli_timeout_s: int = 600  # per call; keep below the agents' 900 s timeout
+    # Remove ANTHROPIC_API_KEY / OPENAI_API_KEY / CODEX_API_KEY from the CLI's environment, so it uses
+    # your subscription sign-in instead of silently billing an API key.
+    subscription_only: bool = True
+
+    # --- chat assistant over MCP (Claude Desktop / Claude Code / Codex) ---------
+    assistant_timeout_s: int = 600  # how long a pipeline step waits for the chat to answer before falling back
+    assistant_presence_s: int = 300  # the assistant counts as connected if its MCP server called in this recently
+
+    # --- research ------------------------------------------------------------
+    verify_source_urls: bool = True  # check that sources cited by CLI/assistant research actually resolve
 
     # --- media providers ---------------------------------------------------
     tts_chain: str = "kokoro,espeak"
@@ -70,6 +94,41 @@ class Settings(BaseSettings):
 
     # --- MCP server (Claude Desktop) -----------------------------------------
     mcp_api_url: str = "http://127.0.0.1:8000"  # the running AI Creator OS server the MCP tools talk to
+
+    # --- AI video generation (optional, opt-in per run; see docs/AI_VIDEO.md) ----
+    # Empty provider = the AI option falls back to motion graphics. mock | runpod_serverless | http_worker
+    video_gen_provider: str = ""
+    video_gen_default_profile: str = "standard"
+    video_gen_profiles: dict[str, dict] = Field(default_factory=dict)  # overrides/additions to the built-in profiles
+    video_gen_start_from: str = "auto"  # auto | keyframe | text
+    video_gen_overlay: str = "auto"  # auto (graphics over footage for data scenes) | always | never
+    video_gen_style: str = ("cinematic documentary footage, natural light, realistic period detail, steady camera, "
+                            "no text, no captions, no logos, no watermark")
+    video_gen_negative: str = "text, letters, subtitles, watermark, logo, distorted faces, extra limbs, flicker, low quality"
+    video_gen_ai_shorts: bool = True  # also generate vertical clips for Shorts when a run uses AI video
+    # cost and time limits (server-side so the dashboard can't raise them)
+    video_gen_usd_per_hour: float = 1.34  # what your GPU costs per hour; used for estimates and the ledger
+    video_gen_max_usd_per_video: float = 5.0
+    video_gen_monthly_budget_usd: float = 40.0
+    video_gen_max_minutes_per_video: int = 180
+    video_gen_clip_timeout_s: int = 1200  # per clip, from submission (includes queueing and cold start)
+    video_gen_clip_retries: int = 2
+    video_gen_max_parallel_jobs: int = 3
+    video_gen_wait_for_gpu_minutes: int = 15  # how long to wait for an unreachable GPU before using motion graphics
+    video_gen_poll_seconds: int = 30
+    video_gen_idle_stop_minutes: int = 10  # hourly machines are stopped after this long without work
+    # A RunPod Pod the app starts gets RunPod's own stop time this far ahead, moved forward while clips are on it,
+    # so it stops by itself within this long if the app goes away (crash, shutdown, lost network)
+    video_gen_pod_lease_minutes: int = 30
+    # RunPod Serverless keeps a worker (and bills it) for this long after each job: set it to your endpoint's idle timeout
+    video_gen_serverless_idle_s: int = 5
+    video_gen_hourly: bool = False  # set true if your http_worker machine bills by the hour without a pod id
+    video_gen_mock_fail: str = ""  # tests only: prompt substrings that make the stand-in GPU fail
+    runpod_api_key: SecretStr = SecretStr("")
+    runpod_endpoint_id: str = ""
+    runpod_pod_id: str = ""  # hourly machine the app may start/stop (http_worker)
+    video_worker_url: str = ""
+    video_worker_token: SecretStr = SecretStr("")
 
     # --- rendering ---------------------------------------------------------
     font_dir: Path | None = None  # folder holding the Inter .otf files; see media/graphics.py

@@ -31,19 +31,24 @@ Or with Docker: `docker compose up --build` (see docs/SETUP.md).
 
 Command line: `python -m creator_os.cli run`, `status`, `approve <run_id>`, `reject <run_id>`, `agents`, `upload-sample <folder>` (see docs/OPERATIONS.md).
 
-Claude Desktop: an MCP server (`python -m creator_os.mcp_server`) lets Claude write the scripts with your own Claude plan, no API key (see docs/SETUP.md, 3b).
+**Your Claude or ChatGPT plan, no API key:** the pipeline's LLM steps run through Claude Code (`claude -p`) or the
+Codex CLI signed in with your own account, and an MCP server (`python -m creator_os.mcp_server`) lets Claude Desktop,
+Claude Code or Codex drive the whole pipeline from a chat: research, scripts, titles and status. Check your setup with
+`python -m creator_os.cli llm-check --web`. See [docs/SUBSCRIPTION_LLM.md](docs/SUBSCRIPTION_LLM.md).
 
 ## Docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): agents, workflow, data model
 - [docs/SETUP.md](docs/SETUP.md): Google Cloud / YouTube OAuth, Gemini key, deployment
+- [docs/SUBSCRIPTION_LLM.md](docs/SUBSCRIPTION_LLM.md): Claude / ChatGPT plan via Claude Code, Codex and MCP
 - [docs/SECURITY.md](docs/SECURITY.md): secrets, auth, what the system will never do
 - [docs/COSTS.md](docs/COSTS.md): free-first providers, budgets, auto-pause
+- [docs/AI_VIDEO.md](docs/AI_VIDEO.md): optional AI video clips on a rented GPU (off by default)
 - [docs/OPERATIONS.md](docs/OPERATIONS.md): running, approving, recovering, scheduling
 - [docs/DEVLOG.md](docs/DEVLOG.md): what was built, tested and found
 
 ## Tests
 
 ```bash
-cd backend && pytest            # 36 tests, ~1 minute (includes one small end-to-end render)
+cd backend && pytest            # 109 tests, ~3.5 minutes (includes three small end-to-end renders)
 ```

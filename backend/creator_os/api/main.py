@@ -24,7 +24,7 @@ from ..providers.llm import LLMChain
 from ..providers.tts import TTSChain
 from ..worker import get_schedule, reload_scheduler, set_schedule, worker
 
-ALLOWED_SECRETS = {"gemini_api_key", "openrouter_api_key", "youtube_api_key"}
+ALLOWED_SECRETS = {"gemini_api_key", "openrouter_api_key", "youtube_api_key", "runpod_api_key", "video_worker_token"}
 PUBLIC = {"/api/health", "/api/youtube/oauth/callback", "/api/gemini/oauth/callback"}
 
 
@@ -52,6 +52,11 @@ async def auth(request: Request, call_next):
                 return JSONResponse({"detail": "unauthorized"}, status_code=401)
         elif request.client and request.client.host not in ("127.0.0.1", "::1", "localhost", "testclient"):
             return JSONResponse({"detail": "Set CREATOR_OS_OWNER_TOKEN to allow remote access"}, status_code=401)
+        if client := request.headers.get("x-creator-os-client"):
+            # The MCP server sends this: a chat assistant is connected and can take LLM tasks.
+            from ..providers.assistant import touch_presence
+
+            touch_presence(client)
     return await call_next(request)
 
 
@@ -80,14 +85,19 @@ def overview():
 
     with session() as s:
         runs = [_run_dict(r) for r in s.query(Run).order_by(Run.created_at.desc()).limit(10)]
-        counts = {st: s.query(Run).filter_by(status=st).count() for st in ("queued", "running", "paused", "awaiting_approval", "completed", "failed")}
+        counts = {st: s.query(Run).filter_by(status=st).count() for st in ("queued", "running", "paused", "awaiting_approval", "awaiting_gpu", "completed", "failed")}
         videos = s.query(Video).count()
         uploaded = s.query(Publication).filter_by(status="uploaded").count()
+    from ..providers.assistant import list_tasks, presence
+
     llm = LLMChain()
     return {"runs": runs, "run_counts": counts, "videos": videos, "uploaded": uploaded, "costs": costs.summary(),
+            "llm_active": {"text": llm.active(), "web_search": llm.active(grounded=True)},
+            "assistant": {**presence(), "pending_tasks": len(list_tasks("pending"))},
             "providers": {"llm": [{"name": p.name, "available": p.available() or p.name == "offline"} for p in llm.providers],
                           "tts": [{"name": p.name, "available": p.available()} for p in TTSChain().providers],
-                          "images": [{"name": "motion_graphics", "available": True}]},
+                          "images": [{"name": "motion_graphics", "available": True}],
+                          "video": _video_gen_providers()},
             "youtube_connected": is_connected(), "current_run": worker.current, "schedule_enabled": get_schedule().get("enabled", False)}
 
 
@@ -100,10 +110,46 @@ def list_runs(limit: int = 50):
 
 @app.post("/api/runs")
 def start_run(body: dict = Body(default={})):
-    params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts", "script_source") if body.get(k)}
+    params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts", "script_source", "topic_title", "topic_angle") if body.get(k)}
     if params.get("script_source") not in (None, "chat"):
         raise HTTPException(400, "script_source must be 'chat' or omitted")
+    for k, n in (("topic_title", 150), ("topic_angle", 300)):
+        if k in params and (not isinstance(params[k], str) or len(params[k]) > n):
+            raise HTTPException(400, f"{k} must be text of at most {n} characters")
+    if "shorts" in body:
+        if not isinstance(body["shorts"], int) or isinstance(body["shorts"], bool) or not 1 <= body["shorts"] <= 5:
+            raise HTTPException(400, "shorts must be a whole number from 1 to 5")
+        params["shorts"] = body["shorts"]
+    if body.get("llm_provider"):
+        from ..providers.llm import chain_with_preference
+
+        try:
+            params["llm_chain"] = chain_with_preference(body["llm_provider"])
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+    visuals = body.get("visuals") or "motion_graphics"
+    if visuals not in ("motion_graphics", "ai_video"):
+        raise HTTPException(400, "visuals must be 'motion_graphics' (default) or 'ai_video'")
     est = costs.estimate_video_cost(900, n_shorts=params.get("shorts", 2))
+    if visuals == "ai_video":  # opt-in only; the default run never touches the GPU code
+        from ..agents.ai_video import rough_clip_count
+        from ..providers import video_gen
+
+        profile = body.get("video_profile") or None
+        try:
+            video_gen.get_profile(profile)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        start_from = body.get("video_start_from") or None
+        if start_from not in (None, "auto", "keyframe", "text"):
+            raise HTTPException(400, "video_start_from must be 'auto', 'keyframe' or 'text'")
+        params["visuals"] = "ai_video"
+        if profile:
+            params["video_profile"] = profile
+        if start_from:
+            params["video_start_from"] = start_from
+        est["ai_video"] = {**costs.estimate_ai_video_cost(rough_clip_count(900, params.get("shorts", 2), profile), profile),
+                           "provider": video_gen.describe()}
     return {"run_id": worker.enqueue(params), "estimate": est}
 
 
@@ -160,25 +206,36 @@ def get_run(run_id: str):
     try:
         st = run_state(run_id)
         out["next"] = st["next"]
-        out["state"] = {k: v for k, v in st["values"].items() if k in ("topic", "quality", "estimate", "fact_check", "videos", "publish", "approval")}
+        out["state"] = {k: v for k, v in st["values"].items() if k in ("topic", "quality", "estimate", "fact_check", "videos", "publish", "approval", "ai_clips")}
     except Exception:
         out["next"] = []
     out["agents"] = agents
+    from ..providers.assistant import list_tasks
+
+    out["pending_llm_tasks"] = [{k: t[k] for k in ("task_id", "agent", "purpose", "needs_web_search", "reply_format")}
+                                for t in list_tasks("pending", run_id=run_id)]
     return out
 
 
 def _set_control(run_id: str, control: str):
+    cancel_jobs = False
     with session() as s:
         r = s.get(Run, run_id)
         if not r:
             raise HTTPException(404)
-        if control == "cancel" and r.status in ("queued", "paused", "failed", "awaiting_approval", "awaiting_script"):
+        if control == "cancel" and r.status in ("queued", "paused", "failed", "awaiting_approval", "awaiting_script", "awaiting_gpu"):
             r.status = "cancelled"
-        elif control == "pause" and r.status == "queued":
-            r.status = "paused"
+            cancel_jobs = True
+        elif control == "pause" and r.status in ("queued", "awaiting_gpu"):
+            r.status = "paused"  # GPU jobs already running finish; on resume they are collected, not resubmitted
         else:
             r.control = control
-        return _run_dict(r)
+        out = _run_dict(r)
+    if cancel_jobs:
+        from ..orchestrator.graph import cancel_gpu_jobs
+
+        cancel_gpu_jobs(run_id)  # stops clips still on the GPU; best effort, never raises
+    return out
 
 
 @app.post("/api/runs/{run_id}/pause")
@@ -416,7 +473,17 @@ def get_settings_view():
             "secrets_configured": sorted(n for n in stored if n in ALLOWED_SECRETS),
             "env_secrets": {"gemini_api_key": bool(st.gemini_api_key.get_secret_value()), "openrouter_api_key": bool(st.openrouter_api_key.get_secret_value())},
             "encryption_ready": bool(st.encryption_key.get_secret_value()),
+            "video_gen": _video_gen_settings(st),
             "note": "Budgets and paid-call permission are set in the server environment so that the dashboard cannot raise them silently."}
+
+
+def _video_gen_settings(st) -> dict:
+    from ..providers import video_gen
+
+    d = video_gen.describe()
+    d["env_secrets"] = {"runpod_api_key": bool(st.runpod_api_key.get_secret_value()),
+                        "video_worker_token": bool(st.video_worker_token.get_secret_value())}
+    return d
 
 
 @app.put("/api/secrets/{name}")
@@ -429,6 +496,39 @@ def put_secret(name: str, body: dict = Body(...)):
         return {"name": name, "configured": False}
     secrets_store.put(name, value)
     return {"name": name, "configured": True}  # the value is never returned
+
+
+def _video_gen_providers() -> list[dict]:
+    from ..providers import video_gen
+
+    d = video_gen.describe()
+    return [{"name": "ai_video", "provider": d["provider"], "available": d["configured"], "opt_in": True}]
+
+
+@app.get("/api/video-gen")
+def video_gen_status():
+    """Optional AI video: provider, whether it is set up, profiles and limits. Never returns a key."""
+    from ..providers import video_gen
+
+    return {**video_gen.describe(), "spent_this_month_usd": round(costs.gpu_spent_this_month(), 2)}
+
+
+@app.post("/api/video-gen/test")
+def video_gen_test():
+    """Checks the configured provider is reachable (a health call; it starts no machine and runs no job)."""
+    from ..providers import video_gen
+
+    try:
+        p = video_gen.get_provider()
+        ok, why = p.configured()
+        if not ok:
+            return {"ok": False, "detail": why}
+        h = p.health()
+        return {"ok": bool(h.get("ok")), "detail": h.get("detail", "")}
+    except video_gen.ComputeUnavailable as e:
+        return {"ok": False, "detail": str(e)}
+    except Exception as e:  # noqa: BLE001 - report, never 500
+        return {"ok": False, "detail": f"{type(e).__name__}: {str(e)[:200]}"}
 
 
 @app.get("/api/schedule")
@@ -544,6 +644,84 @@ def gemini_test():
     except Exception as e:
         return {"ok": False, "auth": mode, "error": str(e)[:500]}
     return {"ok": True, "auth": mode, "model": res.model, "reply": res.text.strip()[:80]}
+
+
+# ------------------------------------------------------------------ LLM providers and chat-assistant tasks
+@app.get("/api/llm/providers")
+def llm_providers():
+    """Each provider in CREATOR_OS_LLM_CHAIN, whether it's usable now and how it bills."""
+    from ..providers.assistant import presence
+    from ..providers.llm import SUBSCRIPTION_PROVIDERS
+
+    st = get_settings()
+    chain = LLMChain()
+    out = []
+    for p in chain.providers:
+        row = {"name": p.name, "available": p.available(), "web_search": p.supports_grounding,
+               "billing": "your plan" if p.name in SUBSCRIPTION_PROVIDERS and (st.subscription_only or p.name == "assistant") else
+                          "none (offline)" if p.name == "offline" else "API key / cloud account"}
+        if hasattr(p, "command"):
+            row["command"] = p.command()
+        if p.name == "assistant":
+            row["presence"] = presence()
+        out.append(row)
+    return {"chain": st.llm_chain, "providers": out, "active": {"text": chain.active(), "web_search": chain.active(grounded=True)},
+            "subscription_only": st.subscription_only}
+
+
+@app.post("/api/llm/test")
+def llm_test(body: dict = Body(default={})):
+    """One tiny call through a named provider (claude_code, codex, gemini, ...)."""
+    from ..providers.llm import PROVIDERS
+
+    name = body.get("provider", "")
+    if name not in PROVIDERS or name in ("offline", "assistant"):
+        raise HTTPException(400, f"provider must be one of {sorted(set(PROVIDERS) - {'offline', 'assistant'})}")
+    p = PROVIDERS[name]()
+    if not p.available():
+        return {"ok": False, "provider": name, "error": "not set up (CLI not installed, or no key/sign-in)"}
+    try:
+        res = p.generate("Reply with the single word OK.")
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "provider": name, "error": str(e)[:500]}
+    return {"ok": True, "provider": name, "model": res.model, "reply": res.text.strip()[:80]}
+
+
+@app.get("/api/llm-tasks")
+def llm_tasks(status: str = "pending", run_id: str | None = None, limit: int = 20):
+    from ..providers.assistant import list_tasks
+
+    return {"tasks": list_tasks(status or None, run_id, max(1, min(limit, 100)))}
+
+
+@app.post("/api/llm-tasks/{task_id}/answer")
+def llm_task_answer(task_id: str, request: Request, body: dict = Body(...)):
+    import json as _json
+
+    from ..providers import assistant
+
+    ans = body.get("answer")
+    text = ans if isinstance(ans, str) else _json.dumps(ans, ensure_ascii=False) if ans is not None else ""
+    try:
+        return assistant.answer_task(task_id, text, request.headers.get("x-creator-os-client", "api"))
+    except KeyError:
+        raise HTTPException(404, "No such task")
+    except assistant.TaskStateError as e:
+        raise HTTPException(409, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.post("/api/llm-tasks/{task_id}/decline")
+def llm_task_decline(task_id: str, request: Request, body: dict = Body(default={})):
+    from ..providers import assistant
+
+    try:
+        return assistant.decline_task(task_id, str(body.get("reason") or "declined"), request.headers.get("x-creator-os-client", "api"))
+    except KeyError:
+        raise HTTPException(404, "No such task")
+    except assistant.TaskStateError as e:
+        raise HTTPException(409, str(e))
 
 
 # ------------------------------------------------------------------ dashboard

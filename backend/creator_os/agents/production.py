@@ -131,6 +131,8 @@ class ImageGenerationAgent(Agent[ImageIn, ImageOut]):
 class VideoGenIn(BaseModel):
     storyboard_path: str
     voice_manifest_path: str
+    ai_clips: dict[str, list[str]] = Field(default_factory=dict)  # scene id -> AI clips (optional)
+    overlay: str = "auto"
 
 
 class VideoGenOut(BaseModel):
@@ -156,14 +158,37 @@ class VideoGenerationAgent(Agent[VideoGenIn, VideoGenOut]):
         cdir.mkdir(parents=True, exist_ok=True)
         jobs, t = [], 0.0
         theme = _theme_dict(_brand())
+        used_ai = 0
         for i, sc in enumerate(sb["scenes"]):
             dur = vm[sc["id"]]["duration"]
-            jobs.append({"W": st.long_width, "H": st.long_height, "fps": st.fps, "duration": dur, "theme": theme, "section": sc.get("section", ""),
-                         "progress": (t / total, (t + dur) / total), "seed": 1, "spec": sc["visual"], "t_offset": t,
-                         "out": str(cdir / f"{i:03d}_{sc['id']}.mp4")})
+            job = {"W": st.long_width, "H": st.long_height, "fps": st.fps, "duration": dur, "theme": theme, "section": sc.get("section", ""),
+                   "progress": (t / total, (t + dur) / total), "seed": 1, "spec": sc["visual"], "t_offset": t,
+                   "out": str(cdir / f"{i:03d}_{sc['id']}.mp4")}
+            used_ai += _attach_ai(job, p.ai_clips.get(sc["id"]), p.overlay, cdir / f"ai_{i:03d}_{sc['id']}.mp4", self)
+            jobs.append(job)
             t += dur
         clips = render.render_scenes(jobs, workers=st.render_workers)
-        return VideoGenOut(clips=clips, total_s=round(total, 2), provider="motion_graphics")
+        return VideoGenOut(clips=clips, total_s=round(total, 2), provider="ai_video+motion_graphics" if used_ai else "motion_graphics")
+
+
+def _attach_ai(job: dict, paths: list[str] | None, overlay_mode: str, out: Path, agent) -> int:
+    """Use AI footage as this scene's background when it exists. A clip that can't be
+    conformed is dropped and the scene renders as motion graphics (never fails the run)."""
+    paths = [x for x in (paths or []) if Path(x).exists()]
+    if not paths:
+        return 0
+    try:
+        render.conform_clip(paths, out, job["W"], job["H"], job["fps"], job["duration"])
+    except Exception as e:  # noqa: BLE001
+        agent.log.warning("AI clip unusable; scene uses motion graphics", extra={"data": {"out": str(out), "error": str(e)[:300]}})
+        return 0
+    vtype = job["spec"].get("type", "")
+    job["bg_video"] = str(out)
+    job["overlay"] = overlay_mode == "always" or (overlay_mode == "auto" and vtype in DATA_SCENES)
+    return 1
+
+
+DATA_SCENES = {"title", "chapter", "big_stat", "timeline", "compare", "flow", "bars", "quote", "text_reveal"}
 
 
 # =========================================================================== Video editing (assembly)
@@ -223,6 +248,8 @@ class ShortsIn(BaseModel):
     verified_path: str
     count: int = 2
     max_seconds: float = 58.0
+    ai_clips: dict[str, list[str]] = Field(default_factory=dict)  # "short<k>:hook|fact:<id>|payoff" -> AI clips
+    overlay: str = "auto"
 
 
 class ShortsOut(BaseModel):
@@ -275,9 +302,12 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 start = 0.0 if li == 0 else t0
                 end = (sents[-1]["end"] + SENTENCE_GAP) if li < len(lines) - 1 else total
                 words = [(w, ws - start, we - start) for s in sents for (w, ws, we) in render.word_timings(s["text"], s["start"], s["end"])]
-                jobs.append({"W": st.short_width, "H": st.short_height, "fps": st.fps, "duration": round(end - start, 3), "theme": theme, "section": "",
-                             "progress": (start / total, end / total), "seed": 2, "spec": spec, "t_offset": start, "words": words,
-                             "out": str(sdir / f"clip_{li:02d}.mp4")})
+                job = {"W": st.short_width, "H": st.short_height, "fps": st.fps, "duration": round(end - start, 3), "theme": theme, "section": "",
+                       "progress": (start / total, end / total), "seed": 2, "spec": spec, "t_offset": start, "words": words,
+                       "out": str(sdir / f"clip_{li:02d}.mp4")}
+                name = "hook" if li == 0 else "payoff" if li == len(lines) - 1 else f"fact:{ids[li - 1]}"
+                _attach_ai(job, p.ai_clips.get(f"short{k + 1}:{name}"), p.overlay, sdir / f"ai_{li:02d}.mp4", self)
+                jobs.append(job)
                 t0 = end
             clips = render.render_scenes(jobs, workers=st.render_workers)
             silent = render.concat_videos(clips, sdir / "silent.mp4")

@@ -231,6 +231,28 @@ class SecretRecord(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class LlmTask(Base):
+    """A language-model request handed to a chat assistant (Claude Desktop, Claude Code,
+    Codex) through the MCP server, so it runs on the owner's own Claude/ChatGPT plan."""
+
+    __tablename__ = "llm_tasks"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("llm"))
+    run_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    agent: Mapped[str] = mapped_column(String, default="")
+    prompt: Mapped[str] = mapped_column(Text)
+    system: Mapped[str] = mapped_column(Text, default="")
+    json_mode: Mapped[bool] = mapped_column(Boolean, default=False)
+    grounded: Mapped[bool] = mapped_column(Boolean, default=False)
+    complexity: Mapped[str] = mapped_column(String, default="fast")
+    status: Mapped[str] = mapped_column(String, default="pending", index=True)  # pending|answered|declined|expired|cancelled
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    answered_by: Mapped[str] = mapped_column(String, default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Setting(Base):
     __tablename__ = "settings"
     key: Mapped[str] = mapped_column(String, primary_key=True)

@@ -22,6 +22,8 @@ class TopicIn(BaseModel):
     niche: str = ""
     exclude_slugs: list[str] = Field(default_factory=list)
     preferred_slug: str | None = None
+    custom_title: str = ""  # a topic the owner (or their chat assistant) asked for; researched live
+    custom_angle: str = ""
 
 
 class TopicOut(BaseModel):
@@ -47,6 +49,10 @@ class TopicDiscoveryAgent(Agent[TopicIn, TopicOut]):
     permissions = frozenset({"llm", "web_research", "youtube_read", "db_write"})
 
     def execute(self, p: TopicIn, run_id: str) -> TopicOut:
+        if p.custom_title.strip() and not research_providers.seed_pack(slugify(p.custom_title)):
+            return self._custom(p, run_id)
+        if p.custom_title.strip():
+            p = p.model_copy(update={"preferred_slug": slugify(p.custom_title)})
         with session() as s:
             produced = {t.slug for t in s.execute(select(Topic).where(Topic.status == "produced")).scalars()}
         exclude = produced | set(p.exclude_slugs)
@@ -88,6 +94,26 @@ class TopicDiscoveryAgent(Agent[TopicIn, TopicOut]):
                         score=chosen["score"], breakdown=chosen["breakdown"], candidates=sorted(cands, key=lambda c: -c["score"]),
                         signal_source="seed_pack editor estimates (not measured audience data)")
 
+    def _custom(self, p: TopicIn, run_id: str) -> TopicOut:
+        title, angle = p.custom_title.strip()[:150], p.custom_angle.strip()[:300]
+        slug = slugify(title)
+        if not slug:
+            raise NonRetryable("The requested topic title needs some letters or numbers.")
+        with session() as s:
+            t = s.execute(select(Topic).where(Topic.slug == slug)).scalar_one_or_none()
+            if t and t.status == "produced":
+                raise NonRetryable(f"'{title}' was already produced (run {t.run_id}). Pick a different topic or angle.")
+            if not t:
+                t = Topic(slug=slug, title=title, angle=angle, format="explainer")
+                s.add(t)
+            t.angle = angle or t.angle
+            t.score, t.score_breakdown, t.status, t.run_id = 0.0, {"requested_by_owner": True}, "selected", run_id
+            s.flush()
+            tid = t.id
+        self.note_call(provider="owner_request")
+        return TopicOut(topic_id=tid, slug=slug, title=title, angle=angle, format="explainer", score=0.0,
+                        breakdown={"requested_by_owner": True}, candidates=[], signal_source="requested by the owner (not scored)")
+
 
 # =========================================================================== Research
 class ResearchIn(BaseModel):
@@ -118,8 +144,9 @@ class ResearchAgent(Agent[ResearchIn, ResearchOut]):
             dossier = pack
         else:
             try:
-                dossier = research_providers.gemini_grounded(p.title, p.angle)
-                # seed packs come with narration/visual hints; grounded research does not
+                # Claude Code / Codex on your plan, the chat assistant, or Gemini: whichever can search the web.
+                # Seed packs come with narration/visual hints; live research does not.
+                dossier = research_providers.live_research(p.title, p.angle)
             except Exception as e:
                 raise NonRetryable(f"No research provider could research '{p.title}': {e}") from e
         self.note_call(provider=dossier.get("_provider"))
@@ -162,12 +189,15 @@ class FactCheckingAgent(Agent[FactCheckIn, FactCheckOut]):
         srcs = {s["id"]: s for s in d.get("sources", [])}
         verified, rejected = [], []
         llm = LLMChain()
-        live = llm.available() and d.get("_provider") != "seed_pack"
+        live = llm.available(grounded=True) and d.get("_provider") != "seed_pack"
         verdicts = self._llm_verdicts(llm, d["facts"]) if live else {}
         for f in d.get("facts", []):
-            cited = [srcs[s] for s in f.get("sources", []) if s in srcs]
+            cited_all = [srcs[s] for s in f.get("sources", []) if s in srcs]
+            cited = [c for c in cited_all if c.get("reachable") is not False]  # drop sources that don't exist
             reasons = []
-            if not cited:
+            if cited_all and not cited:
+                reasons.append("cited sources could not be found online")
+            elif not cited:
                 reasons.append("no source cited")
             reliable = [s for s in cited if s.get("reliability") in RELIABLE]
             if cited and not reliable:
@@ -187,14 +217,14 @@ class FactCheckingAgent(Agent[FactCheckIn, FactCheckOut]):
             raise NonRetryable(f"Only {len(verified)} claims survived fact-checking; not enough for a video.")
         d["facts"] = verified
         d["fact_check"] = {"method": "llm_grounded" if live else "citation_audit", "rejected": rejected,
-                           "note": None if live else "Seed-pack claims were audited for reliable citations; sources were not re-fetched in this run. Configure Gemini to re-verify claims live."}
+                           "note": None if live else "Seed-pack claims were audited for reliable citations; sources were not re-fetched in this run. Set up Claude Code, Codex, a connected chat assistant or Gemini to re-verify claims live."}
         path = save_json(Path(p.dossier_path).with_name("verified.json"), d)
         return FactCheckOut(verified_path=path, method=d["fact_check"]["method"], verified=len(verified), rejected=rejected)
 
     def _llm_verdicts(self, llm, facts) -> dict:
         claims = "\n".join(f'{f["id"]}: {f["claim"]}' for f in facts)
-        prompt = f"Check each claim using Google Search. Return ONLY JSON {{\"<id>\": \"supported|unsupported|uncertain\"}}.\n\n{claims}"
-        res = llm.generate(prompt, system=self.system_prompt, complexity="smart", grounded=True)
+        prompt = f"Check each claim using web search. Return ONLY JSON {{\"<id>\": \"supported|unsupported|uncertain\"}}.\n\n{claims}"
+        res = llm.generate(prompt, system=self.system_prompt, complexity="smart", grounded=True, json_mode=True)
         self.note_call(provider=res.provider, model=res.model, tokens_out=res.tokens_out)
         try:
             return res.json()

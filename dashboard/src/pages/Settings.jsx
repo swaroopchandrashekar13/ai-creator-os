@@ -48,6 +48,77 @@ function GeminiSignIn({ flag }) {
   )
 }
 
+const LABELS = { claude_code: 'Claude Code (your Claude plan)', codex: 'Codex CLI (your ChatGPT plan)', assistant: 'Chat assistant over MCP',
+  gemini: 'Gemini', openrouter: 'OpenRouter', bedrock: 'AWS Bedrock', offline: 'Offline composer' }
+
+function LLMProviders() {
+  const p = useApi('/api/llm/providers', 10000)
+  const [tests, setTests] = useState({})
+  const run = (name) => {
+    setTests((t) => ({ ...t, [name]: { running: true } }))
+    api.post('/api/llm/test', { provider: name }).then((r) => setTests((t) => ({ ...t, [name]: r })))
+      .catch((e) => setTests((t) => ({ ...t, [name]: { ok: false, error: e.message } })))
+  }
+  const d = p.data
+  return (
+    <Card title="AI writing and research" right={d?.active?.text ? <Badge s="active" /> : <Badge s="planned" />}>
+      <p className="muted">
+        Tried in this order (CREATOR_OS_LLM_CHAIN). Claude Code and Codex run on this computer, signed in with your own Claude or
+        ChatGPT plan; the chat assistant is Claude Desktop, Claude Code or Codex connected through the MCP server.
+        See docs/SUBSCRIPTION_LLM.md.
+      </p>
+      <Err error={p.error} />
+      {d && (
+        <table><tbody>{d.providers.map((r) => (
+          <tr key={r.name}>
+            <td>{LABELS[r.name] || r.name}</td>
+            <td><Badge s={r.available || r.name === 'offline' ? 'active' : 'planned'} /></td>
+            <td className="muted">{r.billing}{r.web_search ? ' · web search' : ''}
+              {r.name === 'assistant' && r.presence && (r.presence.connected ? ` · ${r.presence.client} connected` : ' · no chat connected')}</td>
+            <td>{r.available && !['offline', 'assistant'].includes(r.name) && <button onClick={() => run(r.name)} disabled={tests[r.name]?.running}>Test</button>}
+              {tests[r.name] && !tests[r.name].running && (tests[r.name].ok
+                ? <span className="ok"> OK ({tests[r.name].model})</span>
+                : <span className="error"> {tests[r.name].error}</span>)}</td>
+          </tr>))}</tbody></table>)}
+      {d && <p className="muted">Next writing step uses: <b>{d.active.text || 'offline composer'}</b> · research and fact-checking use: <b>{d.active.web_search || 'curated seed packs only'}</b></p>}
+    </Card>
+  )
+}
+
+function VideoGen({ st, onSaved }) {
+  const v = useApi('/api/video-gen', 15000)
+  const [test, setTest] = useState(null)
+  const run = () => { setTest({ running: true }); api.post('/api/video-gen/test').then(setTest).catch((e) => setTest({ ok: false, detail: e.message })) }
+  const d = v.data
+  const vg = st.video_gen || {}
+  const has = (n) => st.secrets_configured.includes(n) || vg.env_secrets?.[n]
+  return (
+    <Card title="AI video (optional)" right={<Badge s={d?.configured ? 'active' : 'planned'} />}>
+      <p className="muted">
+        Off unless you pick "AI video clips" when you start a run. Clips are made by an open-source video model on a GPU you rent;
+        any clip that fails, times out or would pass a spending cap uses motion graphics. Provider, limits and prices are set in the
+        server's .env (CREATOR_OS_VIDEO_GEN_*). See docs/AI_VIDEO.md.
+      </p>
+      <Err error={v.error} />
+      {d && (
+        <table><tbody>
+          <tr><td>Provider</td><td>{d.provider || 'none'} {d.hourly && '(hourly machine, stopped when idle)'} {d.detail && <span className="muted">· {d.detail}</span>}</td></tr>
+          <tr><td>Quality profiles</td><td>{Object.entries(d.profiles).map(([k, p]) => <div key={k}><b>{k}</b> {p.model} <span className="muted">· {p.license} · about {p.est_gpu_s_per_clip} GPU s per clip (estimate)</span></div>)}</td></tr>
+          <tr><td>Defaults</td><td>profile {d.default_profile} · start from {d.start_from} · graphics overlay {d.overlay}</td></tr>
+          <tr><td>Limits</td><td>${d.limits.max_usd_per_video} per video · ${d.limits.monthly_budget_usd} per month (spent ${d.spent_this_month_usd}) · {d.limits.max_minutes_per_video} min per video · {d.limits.clip_timeout_s}s per clip · {d.limits.clip_retries} retries · {d.limits.max_parallel_jobs} jobs at once</td></tr>
+          <tr><td>Paid calls</td><td>{d.paid_calls_enabled ? 'allowed' : 'disabled (real GPU jobs are not sent)'}</td></tr>
+        </tbody></table>)}
+      {d?.provider && d.provider !== 'mock' && <>
+        <SecretField name="runpod_api_key" label="RunPod API key" configured={has('runpod_api_key')} onSaved={onSaved} />
+        <SecretField name="video_worker_token" label="GPU worker token" configured={has('video_worker_token')} onSaved={onSaved} />
+      </>}
+      {d?.provider && <button onClick={run} disabled={test?.running}>Check connection</button>}
+      {test && !test.running && <span className={test.ok ? 'ok' : 'error'}> {test.ok ? 'Reachable' : 'Not reachable'}: {test.detail}</span>}
+      <p className="muted small">The check only asks the provider whether it is up; it doesn't start a machine or run a job.</p>
+    </Card>
+  )
+}
+
 export default function Settings() {
   const [tok, setTok] = useState(getToken())
   const s = useApi('/api/settings')
@@ -84,6 +155,7 @@ export default function Settings() {
           </>
         )}
       </Card>
+      <LLMProviders />
       <GeminiSignIn flag={flag} />
       {st && (
         <Card title="AI provider keys">
@@ -92,6 +164,7 @@ export default function Settings() {
           <SecretField name="openrouter_api_key" label="OpenRouter API key" configured={st.secrets_configured.includes('openrouter_api_key') || st.env_secrets.openrouter_api_key} onSaved={s.reload} />
           {!st.encryption_ready && <p className="error">CREATOR_OS_ENCRYPTION_KEY is not set on the server, so keys can't be stored here.</p>}
         </Card>)}
+      {st && <VideoGen st={st} onSaved={s.reload} />}
       {st && (
         <Card title="Cost and publishing guards">
           <table><tbody>

@@ -5,14 +5,22 @@
                     research provider is configured.
 * gemini_grounded - Gemini with Google Search grounding. Returns facts with the
                     URLs Gemini actually grounded on.
+* live_research   - any provider in the LLM chain that can search the web: Claude Code
+                    or Codex signed in with your plan, the chat assistant over MCP, or
+                    Gemini. Sources it cites that don't come with grounding metadata are
+                    checked to exist (CREATOR_OS_VERIFY_SOURCE_URLS).
 """
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import httpx
+
+from ..config import get_settings
 from ..logging_setup import get_logger
-from .llm import GeminiProvider, ProviderUnavailable
+from .llm import GeminiProvider, LLMChain, ProviderUnavailable
 
 log = get_logger("research")
 
@@ -39,7 +47,7 @@ def seed_pack(slug: str) -> dict | None:
     return None
 
 
-RESEARCH_PROMPT = """Research this YouTube video topic using Google Search: "{title}".
+RESEARCH_PROMPT = """Research this YouTube video topic using web search: "{title}".
 Angle: {angle}
 
 Return ONLY JSON with this shape:
@@ -64,3 +72,59 @@ def gemini_grounded(title: str, angle: str) -> dict:
     for s in dossier.get("sources", []):
         s["grounded"] = s.get("url") in grounded_urls
     return dossier
+
+
+def live_research(title: str, angle: str) -> dict:
+    """Research with the first provider in the chain that can search the web."""
+    chain = LLMChain()
+    if not chain.available(grounded=True):
+        raise ProviderUnavailable("No LLM provider that can search the web is set up (Claude Code, Codex, a connected chat assistant or Gemini).")
+    res = chain.generate(RESEARCH_PROMPT.format(title=title, angle=angle or "(choose the clearest angle)"), complexity="smart",
+                         grounded=True, json_mode=True)
+    dossier = res.json()
+    if not isinstance(dossier, dict) or not dossier.get("facts"):
+        raise ValueError(f"{res.provider} returned research without facts")
+    dossier["_provider"] = f"{res.provider}_grounded"
+    dossier["_model"] = res.model
+    if res.grounding:  # Gemini: keep its grounding metadata
+        dossier["_grounding"] = res.grounding
+        grounded_urls = {g["url"] for g in res.grounding}
+        for s in dossier.get("sources", []):
+            s["grounded"] = s.get("url") in grounded_urls
+    elif get_settings().verify_source_urls:
+        check_sources(dossier.get("sources", []))
+    return dossier
+
+
+def _probe(url: str) -> bool | None:
+    """True: the page exists. False: it definitely doesn't (404/410, bad host). None: can't tell."""
+    if not str(url).startswith(("http://", "https://")):
+        return False
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; AI-Creator-OS source check)"}
+    try:
+        with httpx.Client(follow_redirects=True, timeout=10, headers=headers) as c:
+            r = c.head(url)
+            if r.status_code in (403, 405, 501) or r.status_code >= 500:
+                r = c.get(url)
+    except httpx.ConnectError:
+        return False  # host doesn't resolve or refuses connections
+    except httpx.HTTPError:
+        return None
+    if r.status_code < 400 or r.status_code in (401, 403, 429):  # exists, may block bots
+        return True
+    if r.status_code in (404, 410):
+        return False
+    return None
+
+
+def check_sources(sources: list[dict]) -> list[dict]:
+    """Mark each source `reachable` True/False/None. The fact-checker drops sources marked False."""
+    urls = [s.get("url", "") for s in sources]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        results = list(ex.map(_probe, urls))
+    for s, ok in zip(sources, results):
+        s["reachable"] = ok
+    dead = [s.get("url") for s in sources if s.get("reachable") is False]
+    if dead:
+        log.warning("cited sources not found", extra={"data": {"urls": dead[:10]}})
+    return sources

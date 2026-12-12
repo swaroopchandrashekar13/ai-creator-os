@@ -19,6 +19,16 @@ CLI equivalents: `python -m creator_os.cli run [--topic slug]`, `status [run_id]
 - A failed run can be resumed after fixing the cause; it restarts at the failed step.
 - If the server restarts mid-run, the run is re-queued and resumes from its checkpoint.
 
+## AI video runs (optional)
+
+- Pick **Visuals → AI video clips** when starting a run (off by default). Setup: [AI_VIDEO.md](AI_VIDEO.md).
+- While clips are on the GPU the run shows *awaiting GPU* and the worker moves on to other runs;
+  it checks back every `CREATOR_OS_VIDEO_GEN_POLL_SECONDS`.
+- Pause leaves clips already on the GPU to finish and collects them on resume. Cancel also cancels
+  clips still on the GPU. After a restart, jobs already sent are polled again, never resent.
+- Any clip that fails, times out or would pass a spending cap uses motion graphics; the approval card
+  lists how many clips fell back and why. Watch AI scenes closely before approving.
+
 ## Budget pauses
 
 A run paused with "Budget guard: …" needs either a cheaper provider chain or a

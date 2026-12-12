@@ -9,6 +9,7 @@
 | Google OAuth client JSON | `secrets/client_secret.json` (read-only mount in Docker) |
 | YouTube refresh token | database, Fernet-encrypted with the encryption key |
 | Gemini / OpenRouter keys | `.env`, or database encrypted (entered in Settings) |
+| RunPod API key, GPU worker token (optional AI video) | `.env`, or database encrypted (entered in Settings) |
 | AWS credentials | standard AWS environment / instance role; never stored by the app |
 
 - Secrets are never sent to the browser. The settings API reports only whether a key is configured.
@@ -27,6 +28,7 @@
 
 - No browser automation of YouTube or Google. Only the official Data and Analytics APIs.
 - No downloading or re-uploading of other creators' videos. Competitor work (planned) reads public statistics only.
+- No GPU rented or started, and no provider account created, by the app on its own: you set up the provider; the app only starts a RunPod Pod you named, for a run that asked for AI video, and stops it when idle.
 - No paid API call unless `ALLOW_PAID_CALLS=true` **and** daily and monthly budgets are set on the server.
 - No upload without the owner's explicit approval of that run (a LangGraph interrupt). The first three videos upload as unlisted regardless of the requested privacy, and public publishing stays off until `PUBLIC_PUBLISHING_ENABLED=true`.
 - No deleting published videos, purchases, sponsorships, licence purchases, channel-identity or ownership changes: these actions are not implemented at all, so they always need the owner to do them in YouTube Studio.

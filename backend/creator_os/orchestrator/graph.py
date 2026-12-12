@@ -42,6 +42,11 @@ class AwaitingScript(RuntimeError):
     (Claude Desktop via the MCP server) submits the script for this attempt."""
 
 
+class AwaitingGPU(RuntimeError):
+    """A run with params.visuals == "ai_video" waits here while its clip jobs run on the
+    GPU. The worker is freed for other runs; its poller queues this run again."""
+
+
 class State(TypedDict, total=False):
     run_id: str
     params: dict
@@ -55,6 +60,7 @@ class State(TypedDict, total=False):
     estimate: dict
     voice: dict
     keyframes: dict
+    ai_clips: dict
     clips: dict
     edit: dict
     shorts: dict
@@ -84,12 +90,25 @@ def _gate(state: State, step: str) -> None:
         raise Paused(step)
 
 
+def _stop_if_requested(state: State) -> None:
+    with session() as s:
+        control = s.get(Run, state["run_id"]).control
+    if control in ("pause", "cancel"):
+        _gate(state, "")
+
+
 def node(step: str):
     def deco(fn):
         def wrapped(state: State) -> dict:
             _gate(state, step)
             log.info("step started", extra={"data": {"step": step, "run_id": state["run_id"]}})
-            return fn(state)
+            try:
+                return fn(state)
+            except (Paused, Cancelled, AwaitingScript, AwaitingGPU):
+                raise
+            except Exception:
+                _stop_if_requested(state)  # a pause/cancel pressed during the step wins over the step's error
+                raise
 
         wrapped.__name__ = step
         return wrapped
@@ -103,7 +122,8 @@ R = lambda s: s["run_id"]  # noqa: E731
 @node("discover_topic")
 def n_discover(s: State):
     p = s.get("params", {})
-    out = content.TopicDiscoveryAgent().run({"niche": p.get("niche", ""), "preferred_slug": p.get("topic_slug")}, R(s))
+    out = content.TopicDiscoveryAgent().run({"niche": p.get("niche", ""), "preferred_slug": p.get("topic_slug"),
+                                             "custom_title": p.get("topic_title", ""), "custom_angle": p.get("topic_angle", "")}, R(s))
     return {"topic": out.model_dump()}
 
 
@@ -185,9 +205,42 @@ def n_keyframes(s: State):
     return {"keyframes": production.ImageGenerationAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"]}, R(s)).model_dump()}
 
 
+def _ai_fallback(s: State, reason: str) -> dict:
+    log.warning("AI video step fell back to motion graphics", extra={"data": {"run_id": R(s), "reason": reason[:500]}})
+    return {"enabled": True, "clips": {}, "used": 0, "total": 0, "fallbacks": [], "notes": [reason[:500]], "usd": 0.0}
+
+
+@node("ai_clips")
+def n_ai_clips(s: State):
+    """Opt-in only. Motion-graphics runs pass straight through and never load the GPU code."""
+    p = s.get("params", {})
+    if p.get("visuals") != "ai_video":
+        return {"ai_clips": {"enabled": False}}
+    try:
+        from ..agents import ai_video
+
+        out = ai_video.AIVideoAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
+                                           "script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
+                                           "keyframes": s["keyframes"]["keyframes"], "profile": p.get("video_profile"),
+                                           "start_from": p.get("video_start_from"), "shorts": p.get("shorts", 2)}, R(s))
+    except Exception as e:  # noqa: BLE001 - an AI-video problem must never break the run
+        return {"ai_clips": _ai_fallback(s, f"AI video step failed, used motion graphics: {type(e).__name__}: {e}")}
+    if not out.done:
+        raise AwaitingGPU("ai_clips")
+    return {"ai_clips": out.summary}
+
+
+def _ai(s: State) -> dict:
+    a = s.get("ai_clips") or {}
+    return a if a.get("enabled") else {}
+
+
 @node("render_scenes")
 def n_clips(s: State):
-    out = production.VideoGenerationAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"]}, R(s))
+    ai = _ai(s)
+    out = production.VideoGenerationAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
+                                                 "ai_clips": {k: v for k, v in ai.get("clips", {}).items() if not k.startswith("short")},
+                                                 "overlay": get_settings().video_gen_overlay}, R(s))
     return {"clips": out.model_dump()}
 
 
@@ -201,7 +254,9 @@ def n_edit(s: State):
 @node("shorts")
 def n_shorts(s: State):
     out = production.ShortsGenerationAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
-                                                  "count": s.get("params", {}).get("shorts", 2)}, R(s))
+                                                  "count": s.get("params", {}).get("shorts", 2),
+                                                  "ai_clips": {k: v for k, v in _ai(s).get("clips", {}).items() if k.startswith("short")},
+                                                  "overlay": get_settings().video_gen_overlay}, R(s))
     return {"shorts": out.model_dump()}
 
 
@@ -214,7 +269,7 @@ def n_thumbs(s: State):
 @node("seo")
 def n_seo(s: State):
     out = distribution.SEOAgent().run({"script_path": s["script"]["script_path"], "chapters": s["edit"]["chapters"], "duration_s": s["edit"]["duration_s"],
-                                       "shorts": s["shorts"]["shorts"]}, R(s))
+                                       "shorts": s["shorts"]["shorts"], "ai_visuals": bool(_ai(s).get("used"))}, R(s))
     return {"seo": out.model_dump()}
 
 
@@ -305,13 +360,13 @@ def build_graph(checkpointer=None):
     g = StateGraph(State)
     for name, fn in [("discover_topic", n_discover), ("research", n_research), ("fact_check", n_factcheck), ("write_script", n_script),
                      ("storyboard", n_storyboard), ("quality_gate", n_quality), ("quality_failed", n_quality_failed), ("voice", n_voice),
-                     ("keyframes", n_keyframes), ("render_scenes", n_clips), ("edit_video", n_edit), ("shorts", n_shorts),
+                     ("keyframes", n_keyframes), ("ai_clips", n_ai_clips), ("render_scenes", n_clips), ("edit_video", n_edit), ("shorts", n_shorts),
                      ("thumbnails", n_thumbs), ("seo", n_seo), ("register_videos", n_register), ("video_qa", n_qa),
                      ("compliance", n_compliance), ("await_approval", n_approval), ("publish", n_publish)]:
         g.add_node(name, fn)
     g.add_edge(START, "discover_topic")
     for a, b in [("discover_topic", "research"), ("research", "fact_check"), ("fact_check", "write_script"), ("write_script", "storyboard"),
-                 ("storyboard", "quality_gate"), ("voice", "keyframes"), ("keyframes", "render_scenes"), ("render_scenes", "edit_video"),
+                 ("storyboard", "quality_gate"), ("voice", "keyframes"), ("keyframes", "ai_clips"), ("ai_clips", "render_scenes"), ("render_scenes", "edit_video"),
                  ("edit_video", "shorts"), ("shorts", "thumbnails"), ("thumbnails", "seo"), ("seo", "register_videos"),
                  ("register_videos", "video_qa"), ("video_qa", "compliance"), ("compliance", "await_approval"), ("publish", END)]:
         g.add_edge(a, b)
@@ -383,7 +438,17 @@ def execute(run_id: str, resume: Any = None, fresh: bool = False) -> dict:
             r = s.get(Run, run_id)
             r.status, r.updated_at = "awaiting_script", utcnow()
         return {"run_id": run_id, "status": "awaiting_script"}
+    except AwaitingGPU:
+        with session() as s:
+            r = s.get(Run, run_id)
+            ctl, r.control = r.control, ""  # a pause/cancel pressed during this pass is kept, not lost on the next pass
+            r.status, r.updated_at = {"pause": "paused", "cancel": "cancelled"}.get(ctl, "awaiting_gpu"), utcnow()
+            status = r.status
+        if status == "cancelled":
+            cancel_gpu_jobs(run_id)
+        return {"run_id": run_id, "status": status}
     except Cancelled:
+        cancel_gpu_jobs(run_id)
         return {"run_id": run_id, "status": "cancelled"}
     except (costs.BudgetExceeded, costs.PaidCallsDisabled) as e:
         with session() as s:
@@ -396,6 +461,17 @@ def execute(run_id: str, resume: Any = None, fresh: bool = False) -> dict:
             r = s.get(Run, run_id)
             r.status, r.error, r.updated_at = "failed", f"{type(e).__name__}: {e}"[:4000], utcnow()
         return {"run_id": run_id, "status": "failed", "error": str(e)}
+
+
+def cancel_gpu_jobs(run_id: str) -> int:
+    """Best effort: stop paying for clip jobs of a cancelled run. Never raises."""
+    try:
+        from ..agents.ai_video import cancel_run, manifest_path
+
+        return cancel_run(run_id) if manifest_path(run_id).exists() else 0
+    except Exception as e:  # noqa: BLE001
+        log.warning("could not cancel GPU jobs", extra={"data": {"run_id": run_id, "error": str(e)}})
+        return 0
 
 
 def start_async(run_id: str, **kw) -> threading.Thread:
