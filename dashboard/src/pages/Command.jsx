@@ -19,8 +19,10 @@ export default function Command() {
   const { data, error, reload } = useApi('/api/overview', 4000)
   const topics = useApi('/api/topics')
   const [topic, setTopic] = useState('')
+  const [custom, setCustom] = useState('')
   const [estimate, setEstimate] = useState(null)
-  const start = () => api.post('/api/runs', topic ? { topic_slug: topic } : {}).then((r) => { setEstimate(r.estimate); reload() }).catch((e) => alert(e.message))
+  const body = custom.trim() ? { topic_title: custom.trim() } : topic ? { topic_slug: topic } : {}
+  const start = () => api.post('/api/runs', body).then((r) => { setEstimate(r.estimate); setCustom(''); reload() }).catch((e) => alert(e.message))
   if (!data) return <Err error={error} />
   const c = data.run_counts
   return (
@@ -35,12 +37,15 @@ export default function Command() {
       <Card title="Start a production run">
         <p className="muted">Runs topic → research → fact-check → script → voice → video → 2 Shorts → thumbnails → metadata → QA → compliance, then waits for your approval before any upload.</p>
         <div className="row">
-          <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+          <select value={topic} disabled={!!custom.trim()} onChange={(e) => setTopic(e.target.value)}>
             <option value="">Let Topic Discovery choose</option>
             {topics.data?.candidates.filter((t) => t.status !== 'produced').map((t) => <option key={t.slug} value={t.slug}>{t.title}</option>)}
           </select>
+          <input placeholder="…or type any topic (researched live)" value={custom} maxLength={150} onChange={(e) => setCustom(e.target.value)} />
           <button className="primary" onClick={start}>Start run</button>
         </div>
+        {custom.trim() && !data.llm_active?.web_search && <p className="error small">A new topic needs a provider with web search (Claude Code, Codex, a connected chat or Gemini). See Settings.</p>}
+        {data.assistant?.pending_tasks > 0 && <p className="muted">{data.assistant.pending_tasks} step(s) are waiting for your chat assistant to answer through the MCP tools.</p>}
         {estimate && <p className="muted">Estimated cost: {usd(estimate.total_usd)}. {estimate.assumptions.join(' ')}</p>}
       </Card>
       <Card title="Recent runs">

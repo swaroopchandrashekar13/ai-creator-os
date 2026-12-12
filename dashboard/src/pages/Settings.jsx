@@ -48,6 +48,43 @@ function GeminiSignIn({ flag }) {
   )
 }
 
+const LABELS = { claude_code: 'Claude Code (your Claude plan)', codex: 'Codex CLI (your ChatGPT plan)', assistant: 'Chat assistant over MCP',
+  gemini: 'Gemini', openrouter: 'OpenRouter', bedrock: 'AWS Bedrock', offline: 'Offline composer' }
+
+function LLMProviders() {
+  const p = useApi('/api/llm/providers', 10000)
+  const [tests, setTests] = useState({})
+  const run = (name) => {
+    setTests((t) => ({ ...t, [name]: { running: true } }))
+    api.post('/api/llm/test', { provider: name }).then((r) => setTests((t) => ({ ...t, [name]: r })))
+      .catch((e) => setTests((t) => ({ ...t, [name]: { ok: false, error: e.message } })))
+  }
+  const d = p.data
+  return (
+    <Card title="AI writing and research" right={d?.active?.text ? <Badge s="active" /> : <Badge s="planned" />}>
+      <p className="muted">
+        Tried in this order (CREATOR_OS_LLM_CHAIN). Claude Code and Codex run on this computer, signed in with your own Claude or
+        ChatGPT plan; the chat assistant is Claude Desktop, Claude Code or Codex connected through the MCP server.
+        See docs/SUBSCRIPTION_LLM.md.
+      </p>
+      <Err error={p.error} />
+      {d && (
+        <table><tbody>{d.providers.map((r) => (
+          <tr key={r.name}>
+            <td>{LABELS[r.name] || r.name}</td>
+            <td><Badge s={r.available || r.name === 'offline' ? 'active' : 'planned'} /></td>
+            <td className="muted">{r.billing}{r.web_search ? ' · web search' : ''}
+              {r.name === 'assistant' && r.presence && (r.presence.connected ? ` · ${r.presence.client} connected` : ' · no chat connected')}</td>
+            <td>{r.available && !['offline', 'assistant'].includes(r.name) && <button onClick={() => run(r.name)} disabled={tests[r.name]?.running}>Test</button>}
+              {tests[r.name] && !tests[r.name].running && (tests[r.name].ok
+                ? <span className="ok"> OK ({tests[r.name].model})</span>
+                : <span className="error"> {tests[r.name].error}</span>)}</td>
+          </tr>))}</tbody></table>)}
+      {d && <p className="muted">Next writing step uses: <b>{d.active.text || 'offline composer'}</b> · research and fact-checking use: <b>{d.active.web_search || 'curated seed packs only'}</b></p>}
+    </Card>
+  )
+}
+
 export default function Settings() {
   const [tok, setTok] = useState(getToken())
   const s = useApi('/api/settings')
@@ -84,6 +121,7 @@ export default function Settings() {
           </>
         )}
       </Card>
+      <LLMProviders />
       <GeminiSignIn flag={flag} />
       {st && (
         <Card title="AI provider keys">

@@ -12,6 +12,9 @@
   analytics                 collect analytics for uploaded videos
   upload-sample FOLDER [--privacy unlisted|private] [--yes]
                             upload a finished sample folder (long form + Shorts)
+  llm-check [--provider NAME] [--web]
+                            show the LLM chain and send one tiny test prompt through
+                            each provider that is set up (Claude Code, Codex, Gemini, ...)
 """
 from __future__ import annotations
 
@@ -43,6 +46,9 @@ def main(argv=None):
     us.add_argument("folder")
     us.add_argument("--privacy", default="unlisted", choices=["unlisted", "private"])
     us.add_argument("--yes", action="store_true", help="skip the confirmation question")
+    lc = sub.add_parser("llm-check")
+    lc.add_argument("--provider", default="", help="test only this provider (claude_code, codex, gemini, ...)")
+    lc.add_argument("--web", action="store_true", help="also test web search (research/fact-check mode)")
     args = ap.parse_args(argv)
     setup_logging("WARNING")
     init_db()
@@ -90,6 +96,42 @@ def main(argv=None):
             upload_sample(args.folder, args.privacy, confirm=(lambda q: "yes") if args.yes else input)
         except SampleError as e:
             raise SystemExit(f"Not uploaded: {e}")
+    elif args.cmd == "llm-check":
+        llm_check(args.provider, args.web)
+
+
+def llm_check(only: str = "", web: bool = False) -> None:
+    from .config import get_settings
+    from .providers.assistant import presence
+    from .providers.llm import LLMChain
+
+    st = get_settings()
+    chain = LLMChain()
+    print(f"LLM chain: {st.llm_chain}   (subscription only: {st.subscription_only})")
+    for p in chain.providers:
+        if only and p.name != only:
+            continue
+        where = f" -> {p.command()}" if hasattr(p, "command") else ""
+        if p.name == "offline":
+            print("  offline      always available (deterministic composer, no free text)")
+            continue
+        if p.name == "assistant":
+            pr = presence()
+            print(f"  assistant    {'connected' if pr['connected'] else 'not connected'} (a chat calls in through the MCP server)")
+            continue
+        if not p.available():
+            print(f"  {p.name:<12} not set up{where}")
+            continue
+        for grounded in ([False, True] if web and p.supports_grounding else [False]):
+            prompt = ("Use web search to find today's date and reply with it as YYYY-MM-DD only." if grounded
+                      else "Reply with the single word OK.")
+            try:
+                res = p.generate(prompt, grounded=grounded)
+                print(f"  {p.name:<12} OK{' (web search)' if grounded else ''}{where}  model={res.model}  reply={res.text.strip()[:60]!r}")
+            except Exception as e:  # noqa: BLE001
+                print(f"  {p.name:<12} FAILED{' (web search)' if grounded else ''}{where}: {str(e)[:300]}")
+    print(f"Next call would use: {chain.active() or 'offline composer'}; research/fact-check would use: "
+          f"{chain.active(grounded=True) or 'seed packs only (no web search provider)'}")
 
 
 if __name__ == "__main__":

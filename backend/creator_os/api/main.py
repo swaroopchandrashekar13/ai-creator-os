@@ -52,6 +52,11 @@ async def auth(request: Request, call_next):
                 return JSONResponse({"detail": "unauthorized"}, status_code=401)
         elif request.client and request.client.host not in ("127.0.0.1", "::1", "localhost", "testclient"):
             return JSONResponse({"detail": "Set CREATOR_OS_OWNER_TOKEN to allow remote access"}, status_code=401)
+        if client := request.headers.get("x-creator-os-client"):
+            # The MCP server sends this: a chat assistant is connected and can take LLM tasks.
+            from ..providers.assistant import touch_presence
+
+            touch_presence(client)
     return await call_next(request)
 
 
@@ -83,8 +88,12 @@ def overview():
         counts = {st: s.query(Run).filter_by(status=st).count() for st in ("queued", "running", "paused", "awaiting_approval", "completed", "failed")}
         videos = s.query(Video).count()
         uploaded = s.query(Publication).filter_by(status="uploaded").count()
+    from ..providers.assistant import list_tasks, presence
+
     llm = LLMChain()
     return {"runs": runs, "run_counts": counts, "videos": videos, "uploaded": uploaded, "costs": costs.summary(),
+            "llm_active": {"text": llm.active(), "web_search": llm.active(grounded=True)},
+            "assistant": {**presence(), "pending_tasks": len(list_tasks("pending"))},
             "providers": {"llm": [{"name": p.name, "available": p.available() or p.name == "offline"} for p in llm.providers],
                           "tts": [{"name": p.name, "available": p.available()} for p in TTSChain().providers],
                           "images": [{"name": "motion_graphics", "available": True}]},
@@ -100,9 +109,12 @@ def list_runs(limit: int = 50):
 
 @app.post("/api/runs")
 def start_run(body: dict = Body(default={})):
-    params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts", "script_source") if body.get(k)}
+    params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts", "script_source", "topic_title", "topic_angle") if body.get(k)}
     if params.get("script_source") not in (None, "chat"):
         raise HTTPException(400, "script_source must be 'chat' or omitted")
+    for k, n in (("topic_title", 150), ("topic_angle", 300)):
+        if k in params and (not isinstance(params[k], str) or len(params[k]) > n):
+            raise HTTPException(400, f"{k} must be text of at most {n} characters")
     est = costs.estimate_video_cost(900, n_shorts=params.get("shorts", 2))
     return {"run_id": worker.enqueue(params), "estimate": est}
 
@@ -164,6 +176,10 @@ def get_run(run_id: str):
     except Exception:
         out["next"] = []
     out["agents"] = agents
+    from ..providers.assistant import list_tasks
+
+    out["pending_llm_tasks"] = [{k: t[k] for k in ("task_id", "agent", "purpose", "needs_web_search", "reply_format")}
+                                for t in list_tasks("pending", run_id=run_id)]
     return out
 
 
@@ -475,6 +491,84 @@ def gemini_test():
     except Exception as e:
         return {"ok": False, "auth": mode, "error": str(e)[:500]}
     return {"ok": True, "auth": mode, "model": res.model, "reply": res.text.strip()[:80]}
+
+
+# ------------------------------------------------------------------ LLM providers and chat-assistant tasks
+@app.get("/api/llm/providers")
+def llm_providers():
+    """Each provider in CREATOR_OS_LLM_CHAIN, whether it's usable now and how it bills."""
+    from ..providers.assistant import presence
+    from ..providers.llm import SUBSCRIPTION_PROVIDERS
+
+    st = get_settings()
+    chain = LLMChain()
+    out = []
+    for p in chain.providers:
+        row = {"name": p.name, "available": p.available(), "web_search": p.supports_grounding,
+               "billing": "your plan" if p.name in SUBSCRIPTION_PROVIDERS and (st.subscription_only or p.name == "assistant") else
+                          "none (offline)" if p.name == "offline" else "API key / cloud account"}
+        if hasattr(p, "command"):
+            row["command"] = p.command()
+        if p.name == "assistant":
+            row["presence"] = presence()
+        out.append(row)
+    return {"chain": st.llm_chain, "providers": out, "active": {"text": chain.active(), "web_search": chain.active(grounded=True)},
+            "subscription_only": st.subscription_only}
+
+
+@app.post("/api/llm/test")
+def llm_test(body: dict = Body(default={})):
+    """One tiny call through a named provider (claude_code, codex, gemini, ...)."""
+    from ..providers.llm import PROVIDERS
+
+    name = body.get("provider", "")
+    if name not in PROVIDERS or name in ("offline", "assistant"):
+        raise HTTPException(400, f"provider must be one of {sorted(set(PROVIDERS) - {'offline', 'assistant'})}")
+    p = PROVIDERS[name]()
+    if not p.available():
+        return {"ok": False, "provider": name, "error": "not set up (CLI not installed, or no key/sign-in)"}
+    try:
+        res = p.generate("Reply with the single word OK.")
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "provider": name, "error": str(e)[:500]}
+    return {"ok": True, "provider": name, "model": res.model, "reply": res.text.strip()[:80]}
+
+
+@app.get("/api/llm-tasks")
+def llm_tasks(status: str = "pending", run_id: str | None = None, limit: int = 20):
+    from ..providers.assistant import list_tasks
+
+    return {"tasks": list_tasks(status or None, run_id, max(1, min(limit, 100)))}
+
+
+@app.post("/api/llm-tasks/{task_id}/answer")
+def llm_task_answer(task_id: str, request: Request, body: dict = Body(...)):
+    import json as _json
+
+    from ..providers import assistant
+
+    ans = body.get("answer")
+    text = ans if isinstance(ans, str) else _json.dumps(ans, ensure_ascii=False) if ans is not None else ""
+    try:
+        return assistant.answer_task(task_id, text, request.headers.get("x-creator-os-client", "api"))
+    except KeyError:
+        raise HTTPException(404, "No such task")
+    except assistant.TaskStateError as e:
+        raise HTTPException(409, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.post("/api/llm-tasks/{task_id}/decline")
+def llm_task_decline(task_id: str, request: Request, body: dict = Body(default={})):
+    from ..providers import assistant
+
+    try:
+        return assistant.decline_task(task_id, str(body.get("reason") or "declined"), request.headers.get("x-creator-os-client", "api"))
+    except KeyError:
+        raise HTTPException(404, "No such task")
+    except assistant.TaskStateError as e:
+        raise HTTPException(409, str(e))
 
 
 # ------------------------------------------------------------------ dashboard

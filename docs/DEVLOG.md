@@ -1,5 +1,38 @@
 # Development log
 
+## 2026-12-12: LLM steps on the owner's Claude or ChatGPT plan (branch feature/subscription-llm-mcp)
+
+### Built
+- **CLI providers** (`providers/cli_llm.py`): `claude_code` runs Claude Code headless (`claude -p --output-format json`)
+  and `codex` runs `codex exec --json`, each signed in with the owner's own plan. Every call runs in an empty temp
+  folder with no MCP servers and no file/shell tools; research and fact-checks get web search only. API-key variables
+  are stripped from the CLI's environment (`CREATOR_OS_SUBSCRIPTION_ONLY`), so the CLIs can't silently bill an API key.
+- **Chat-assistant provider** (`providers/assistant.py`, `llm_tasks` table, `/api/llm-tasks`): a pipeline step's LLM call
+  is handed to the chat connected over MCP, which answers it on its own plan; unanswered tasks expire and the chain
+  falls back. "Connected" comes from the MCP server's calls (`X-Creator-OS-Client` header, owner token still required).
+- **MCP server** grown from 7 script tools to 14 tools plus a `make_video` prompt: system status, any-topic runs, LLM
+  tasks (get/answer/decline), pause/resume, and a read-only video package. Still no approve or upload tool.
+- **Any topic**: `start_video(topic_title=...)` / `POST /api/runs {"topic_title"}` creates an owner-requested topic that
+  is researched live by the first web-search-capable provider. Sources without Gemini grounding metadata are probed;
+  dead links (404/410, unknown host) are dropped, and the fact-checker rejects claims left without a working source.
+- Grounded calls now skip providers that can't search (OpenRouter, Bedrock) instead of letting them "verify" from memory.
+- `creator-os llm-check [--web]`, `/api/llm/providers`, `/api/llm/test`, and a Settings card with per-provider tests;
+  the Command page takes a free-text topic.
+- Docs: SUBSCRIPTION_LLM.md (Claude Desktop, Claude Code, Codex config snippets), CLAUDE_CODE_SETUP_PROMPT.md.
+
+### Verified here
+- 81 tests pass (63 existing + 18 new). The CLIs are faked with small executables that record their arguments,
+  stdin and environment; one slow test renders a full video with (fake) Claude Code writing the script and SEO.
+- The real `claude` 2.1.346 and `codex` 0.177.3 CLIs accept every flag used; neither is signed in in this
+  environment, and `llm-check` reports that with the sign-in command.
+
+### Not yet verified
+- A real call through a signed-in Claude Code or Codex (needs the owner's own sign-in), and how the plan's usage
+  limits hold up over a full run (research + fact-check + script + SEO is about 4 to 8 calls per video).
+- Claude Desktop / Codex following the LLM-task loop in a live chat; the tool flow is tested with the MCP client
+  in-process.
+- Windows paths for the CLIs (`claude.exe`, npm `.cmd` shims): handled by `shutil.which` and stdin prompts, not run here.
+
 ## 2026-12-11: first milestone prototype
 
 ### Environment found

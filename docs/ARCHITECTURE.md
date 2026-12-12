@@ -30,8 +30,8 @@ permission errors stop immediately; everything else is retried.
 |---|---|---|
 | CEO Orchestrator | orchestrator/graph.py | active |
 | Topic Discovery | content.TopicDiscoveryAgent | active |
-| Research | content.ResearchAgent | active (seed packs offline; Gemini + Google Search grounding when a key is set) |
-| Fact Checking | content.FactCheckingAgent | active (citation audit offline; grounded re-check with Gemini) |
+| Research | content.ResearchAgent | active (seed packs; live web research for any topic with Claude Code, Codex, the chat assistant or Gemini) |
+| Fact Checking | content.FactCheckingAgent | active (citation audit offline; web-search re-check with any search-capable provider; dead source links dropped) |
 | Scriptwriting | content.ScriptwritingAgent | active (LLM, or composes from verified narration offline) |
 | Storyboard | content.StoryboardAgent | active |
 | Content Quality | content.ContentQualityAgent + distribution.VideoQAAgent | active |
@@ -53,7 +53,12 @@ permission errors stop immediately; everything else is retried.
 
 ## Providers (fallback chains, `providers/`)
 
-- **LLM**: Gemini (REST, JSON mode, Google Search grounding) → OpenRouter → Bedrock (Converse) → offline composer.
+- **LLM**: Claude Code CLI and Codex CLI signed in with the owner's own plan (`providers/cli_llm.py`) → the chat
+  assistant over MCP (`providers/assistant.py`, `llm_tasks` table) → Gemini (REST, JSON mode, Google Search grounding)
+  → OpenRouter → Bedrock (Converse) → offline composer. Calls that need web search (research, fact-checking) skip
+  providers that can't search. See SUBSCRIPTION_LLM.md.
+- **MCP server** (`mcp_server.py`): 14 tools and a `make_video` prompt for Claude Desktop, Claude Code and Codex.
+  It is a client of the HTTP API with the owner token; it has no approve or upload tool.
 - **Voice**: Kokoro-82M ONNX on CPU (Apache-2.0) → espeak-ng.
 - **Images/video**: original procedural motion graphics (PIL + ffmpeg): title, chapter, big stat, timeline, compare, flow, bars, quote, dot map, wave, orbit scenes. No stock or third-party footage.
 - **Music**: procedural score generated per video (original work).
@@ -74,7 +79,7 @@ loudness, peak, dead air and caption sync on the rendered files.
 SQLAlchemy models (`db.py`), SQLite by default, PostgreSQL by URL:
 channels, niches, competitors, runs, topics, research_sources, scripts, assets,
 videos, publications, agent_runs, cost_entries, compliance_reports,
-analytics_snapshots, secrets (encrypted), settings. Media goes to the local data
+analytics_snapshots, llm_tasks (requests waiting for the chat assistant), secrets (encrypted), settings. Media goes to the local data
 directory or S3 (`storage.py`).
 
 ## Reliability

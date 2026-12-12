@@ -84,12 +84,25 @@ def _gate(state: State, step: str) -> None:
         raise Paused(step)
 
 
+def _stop_if_requested(state: State) -> None:
+    with session() as s:
+        control = s.get(Run, state["run_id"]).control
+    if control in ("pause", "cancel"):
+        _gate(state, "")
+
+
 def node(step: str):
     def deco(fn):
         def wrapped(state: State) -> dict:
             _gate(state, step)
             log.info("step started", extra={"data": {"step": step, "run_id": state["run_id"]}})
-            return fn(state)
+            try:
+                return fn(state)
+            except (Paused, Cancelled, AwaitingScript):
+                raise
+            except Exception:
+                _stop_if_requested(state)  # a pause/cancel pressed during the step wins over the step's error
+                raise
 
         wrapped.__name__ = step
         return wrapped
@@ -103,7 +116,8 @@ R = lambda s: s["run_id"]  # noqa: E731
 @node("discover_topic")
 def n_discover(s: State):
     p = s.get("params", {})
-    out = content.TopicDiscoveryAgent().run({"niche": p.get("niche", ""), "preferred_slug": p.get("topic_slug")}, R(s))
+    out = content.TopicDiscoveryAgent().run({"niche": p.get("niche", ""), "preferred_slug": p.get("topic_slug"),
+                                             "custom_title": p.get("topic_title", ""), "custom_angle": p.get("topic_angle", "")}, R(s))
     return {"topic": out.model_dump()}
 
 

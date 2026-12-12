@@ -96,7 +96,8 @@ def estimate_video_cost(script_words: int, n_shorts: int = 2) -> dict:
     model = st.gemini_model_smart if first_llm == "gemini" else ""
     tokens_out = int(script_words * 1.4 * (1 + 0.3 * n_shorts)) + 4000  # script + shorts + metadata
     tokens_in = tokens_out * 3  # prompts carry research context
-    llm = 0.0 if (first_llm == "gemini" and st.gemini_free_tier) or first_llm == "offline" else token_cost(model, tokens_in, tokens_out)
+    subscription = first_llm in ("claude_code", "codex", "assistant") and st.subscription_only  # counts against your plan, not billed
+    llm = 0.0 if (first_llm == "gemini" and st.gemini_free_tier) or first_llm == "offline" or subscription else token_cost(model, tokens_in, tokens_out)
     return {
         "llm_usd": round(llm, 4),
         "tts_usd": 0.0,  # Kokoro / espeak run locally

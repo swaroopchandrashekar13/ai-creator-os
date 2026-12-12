@@ -25,7 +25,10 @@ class Settings(BaseSettings):
     encryption_key: SecretStr = SecretStr("")  # Fernet key for tokens/secrets at rest
 
     # --- LLM providers (ordered fallback chain) ----------------------------
-    llm_chain: str = "gemini,openrouter,bedrock,offline"
+    # claude_code / codex run the official CLIs signed in with YOUR Claude or ChatGPT plan;
+    # assistant hands the call to a chat (Claude Desktop, Claude Code, Codex) connected over MCP.
+    # Providers that aren't installed or connected are skipped, so the order is safe to keep.
+    llm_chain: str = "claude_code,codex,assistant,gemini,openrouter,bedrock,offline"
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model_fast: str = "gemini-2.5-flash"
     gemini_model_smart: str = "gemini-2.5-pro"
@@ -33,6 +36,27 @@ class Settings(BaseSettings):
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
     bedrock_region: str = ""
     bedrock_model: str = ""
+
+    # --- subscription LLMs: official CLIs signed in with your own account ------
+    claude_code_command: str = "claude"  # Claude Code CLI; sign in once with `claude` -> /login (Pro/Max plan)
+    claude_code_model_fast: str = ""  # e.g. "sonnet"; blank = your Claude Code default
+    claude_code_model_smart: str = ""  # e.g. "opus"; blank = your Claude Code default
+    claude_code_extra_args: str = ""  # extra CLI flags, space-separated
+    codex_command: str = "codex"  # OpenAI Codex CLI; sign in once with `codex login` -> Sign in with ChatGPT
+    codex_model_fast: str = ""
+    codex_model_smart: str = ""
+    codex_extra_args: str = ""
+    cli_timeout_s: int = 600  # per call; keep below the agents' 900 s timeout
+    # Remove ANTHROPIC_API_KEY / OPENAI_API_KEY / CODEX_API_KEY from the CLI's environment, so it uses
+    # your subscription sign-in instead of silently billing an API key.
+    subscription_only: bool = True
+
+    # --- chat assistant over MCP (Claude Desktop / Claude Code / Codex) ---------
+    assistant_timeout_s: int = 600  # how long a pipeline step waits for the chat to answer before falling back
+    assistant_presence_s: int = 300  # the assistant counts as connected if its MCP server called in this recently
+
+    # --- research ------------------------------------------------------------
+    verify_source_urls: bool = True  # check that sources cited by CLI/assistant research actually resolve
 
     # --- media providers ---------------------------------------------------
     tts_chain: str = "kokoro,espeak"
