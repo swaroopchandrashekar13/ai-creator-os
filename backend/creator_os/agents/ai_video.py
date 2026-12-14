@@ -38,6 +38,7 @@ class AIVideoIn(BaseModel):
     profile: str | None = None
     start_from: str | None = None  # auto | keyframe | text
     shorts: int = 2
+    max_clips: int | None = None  # how many clips get AI footage at most; None = the profile's or the setting's limit
 
 
 class AIVideoOut(BaseModel):
@@ -117,12 +118,23 @@ def _spread(n: int) -> list[int]:
     return order + [i for i in range(n) if i not in seen]
 
 
-def choose_within_budget(clips: dict[str, dict], est_clip: float, budget: float) -> list[str]:
+def clip_limit(prof: dict, override: int | None = None) -> int:
+    """How many clips of a run may get AI footage (0 = no limit): the run's own choice, else the
+    profile's `max_clips` (the budget profiles: the key scenes), else CREATOR_OS_VIDEO_GEN_MAX_AI_CLIPS."""
+    if override is not None and int(override) >= 0:
+        return int(override)
+    if prof.get("max_clips") is not None:
+        return max(0, int(prof["max_clips"]))
+    return max(0, get_settings().video_gen_max_ai_clips)
+
+
+def choose_within_budget(clips: dict[str, dict], est_clip: float, budget: float, limit: int = 0) -> list[str]:
     """The clips to make with AI, in the order to send them. Each scene and each Short gets all of
     its clips or none. First the scenes where the footage is the picture (not data scenes, which
     draw their chart over it), then whole Shorts, then data scenes. Within each group the picks
-    are spread through the video instead of taken from the start."""
-    if est_clip <= 0:
+    are spread through the video instead of taken from the start. `limit` (0 = none) caps the
+    number of clips as well as the budget does."""
+    if est_clip <= 0 and not limit:
         return list(clips)
     units: dict[str, list[str]] = {}
     tier: dict[str, int] = {}
@@ -130,7 +142,9 @@ def choose_within_budget(clips: dict[str, dict], est_clip: float, budget: float)
         unit = key.split(":")[0] if c["kind"] == "short" else c["scene_id"]
         units.setdefault(unit, []).append(key)
         tier[unit] = 1 if c["kind"] == "short" else 2 if c.get("vtype") in DATA_SCENES else 0
-    slots = int(budget / est_clip + 1e-9)  # whole clips the budget covers
+    slots = int(budget / est_clip + 1e-9) if est_clip > 0 else len(clips)  # whole clips the budget covers
+    if limit:
+        slots = min(slots, limit)
     chosen: list[str] = []
     for t in (0, 1, 2):
         group = [keys for u, keys in units.items() if tier[u] == t]  # timeline order (Shorts in their own order)
@@ -148,13 +162,17 @@ def _plan(m: dict) -> None:
     st = get_settings()
     _, prof = vg.get_profile(m["profile"])
     est_clip = _clip_usd(m, _billable_s(m, prof["est_gpu_s_per_clip"]))
+    limit = int(m.get("max_clips") or 0)
     try:
-        prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+        prov = _provider(m)
         set_up = prov.configured()[0]
     except vg.ComputeUnavailable:
         set_up = False
-    if est_clip <= 0 or not set_up:  # free, or no GPU to ask: the pass reports why and falls back
+    if not set_up:  # no GPU to ask: the pass reports why and falls back
         chosen, why = list(m["clips"]), ""
+    elif est_clip <= 0:  # free (the stand-in GPU): only the clip limit applies
+        chosen = choose_within_budget(m["clips"], 0.0, 0.0, limit)
+        why = _limit_note(limit, len(chosen), len(m["clips"]))
     else:
         try:
             costs.check_paid_call(est_clip)
@@ -165,10 +183,14 @@ def _plan(m: dict) -> None:
                       ("Monthly GPU budget", st.video_gen_monthly_budget_usd, costs.gpu_spent_this_month()),
                       ("Daily budget", st.daily_budget_usd, costs.spent_today()),
                       ("Monthly budget", st.monthly_budget_usd, costs.spent_this_month())]
-            label, limit, spent = min(limits, key=lambda x: x[1] - x[2])
-            chosen = choose_within_budget(m["clips"], est_clip, max(0.0, limit - spent))
-            why = (f"{label} ${limit:.2f} covers about {len(chosen)} of {len(m['clips'])} AI clips at about ${est_clip:.2f} each: "
-                   "AI footage went to picture scenes first, then whole Shorts, then data scenes, spread through the video.")
+            label, cap, spent = min(limits, key=lambda x: x[1] - x[2])
+            by_budget = choose_within_budget(m["clips"], est_clip, max(0.0, cap - spent))
+            chosen = choose_within_budget(m["clips"], est_clip, max(0.0, cap - spent), limit)
+            if limit and len(chosen) < len(by_budget):
+                why = _limit_note(limit, len(chosen), len(m["clips"]))
+            else:
+                why = (f"{label} ${cap:.2f} covers about {len(chosen)} of {len(m['clips'])} AI clips at about ${est_clip:.2f} each: "
+                       "AI footage went to picture scenes first, then whole Shorts, then data scenes, spread through the video.")
     order = {k: i for i, k in enumerate(chosen)}
     for key, c in m["clips"].items():
         if key in order:
@@ -180,14 +202,24 @@ def _plan(m: dict) -> None:
         _note(m, why)
 
 
-def rough_clip_count(script_words: int, shorts: int, profile: str | None = None) -> int:
+def _limit_note(limit: int, chosen: int, total: int) -> str:
+    if not limit or chosen >= total:
+        return ""
+    return (f"Key scenes only: {chosen} of {total} clips got AI footage (limit {limit} a video). Picture scenes came first, "
+            "then whole Shorts, then data scenes, spread through the video; the rest used motion graphics.")
+
+
+def rough_clip_count(script_words: int, shorts: int, profile: str | None = None, max_clips: int | None = None,
+                     limited: bool = True) -> int:
     """Pre-run planning figure (the real plan needs the storyboard): narration at about
     150 words a minute, one clip per 1.6x the model's native clip length, plus about five
-    lines per Short when AI Shorts are on."""
+    lines per Short when AI Shorts are on. With `limited`, capped at the run's clip limit."""
     _, prof = vg.get_profile(profile)
     native = prof["frames"] / prof["fps"]
     long_clips = math.ceil(script_words / 150 * 60 / (native * 1.6))
-    return long_clips + (5 * shorts if get_settings().video_gen_ai_shorts else 0)
+    n = long_clips + (5 * shorts if get_settings().video_gen_ai_shorts else 0)
+    lim = clip_limit(prof, max_clips) if limited else 0
+    return min(n, lim) if lim else n
 
 
 def _now() -> datetime:
@@ -236,8 +268,16 @@ def _stop_sending(m: dict, reason: str) -> None:
     _note(m, reason)
 
 
+def _provider(m: dict) -> vg.Provider:
+    """The run's provider, on the endpoint or machine its profile runs on (a profile may have its own)."""
+    return vg.get_provider(m["provider"] if m["provider"] != "none" else None, endpoint=m.get("endpoint_id") or None,
+                           profile=m["profile"])
+
+
 def _clip_usd(m: dict, gpu_s: float) -> float:
-    return 0.0 if m["provider"] == "mock" else gpu_s * get_settings().video_gen_usd_per_hour / 3600.0
+    if m["provider"] == "mock":
+        return 0.0
+    return gpu_s * float(m.get("usd_per_hour") or get_settings().video_gen_usd_per_hour) / 3600.0
 
 
 def _billable_s(m: dict, gpu_s: float, delay_s: float = 0.0) -> float:
@@ -295,10 +335,12 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
             m = load_json(path)
         else:
             pname, prof = vg.get_profile(p.profile)
-            m = {"profile": pname, "model": prof["model"], "provider": st.video_gen_provider or "none", "created_at": _iso(_now()),
+            m = {"profile": pname, "model": prof["model"], "provider": vg.provider_name(pname), "created_at": _iso(_now()),
+                 "endpoint_id": prof.get("endpoint_id", ""), "usd_per_hour": vg.profile_usd_per_hour(prof),
+                 "max_clips": clip_limit(prof, p.max_clips), "stop_when_done": prof.get("machine") == "pod",
                  "deadline": _iso(_now() + timedelta(minutes=st.video_gen_max_minutes_per_video)), "clips": plan_clips(p),
                  "spent_usd": 0.0, "gpu_seconds": 0.0, "notes": [], "final": False}
-            est = costs.estimate_ai_video_cost(len(m["clips"]), pname)
+            est = costs.estimate_ai_video_cost(min(len(m["clips"]), m["max_clips"] or len(m["clips"])), pname)
             m["estimate"] = est
             _plan(m)
             save_json(path, m)
@@ -313,6 +355,8 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
             return AIVideoOut(done=False, summary={"waiting": sum(c["state"] in ACTIVE for c in m["clips"].values()), "total": len(m["clips"])})
         m["final"] = True
         save_json(path, m)
+        if m.get("stop_when_done") and m.get("billing") == "uptime":
+            vg.request_stop_when_done()  # a rented machine is deleted once no run has clips on it, not after the idle wait
         if any(c["state"] == "done" for c in m["clips"].values()):
             _, prof = vg.get_profile(m["profile"])
             with session() as s:
@@ -325,7 +369,7 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
         st = get_settings()
         now = _now()
         try:
-            prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+            prov = _provider(m)
             ok, why = prov.configured()
             if not ok:
                 raise vg.ComputeUnavailable(why)
@@ -336,7 +380,9 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
             m.pop("gpu_unavailable_since", None)
         except vg.ComputeUnavailable as e:
             since = datetime.fromisoformat(m.setdefault("gpu_unavailable_since", _iso(now)))
-            if now - since >= timedelta(minutes=st.video_gen_wait_for_gpu_minutes) or m["provider"] == "none":
+            _, prof = vg.get_profile(m["profile"])
+            wait = max(st.video_gen_wait_for_gpu_minutes, int(prof.get("boot_minutes") or 0))  # a rented machine needs time to boot
+            if now - since >= timedelta(minutes=wait) or m["provider"] == "none":
                 _fallback_all(m, f"GPU unavailable, used motion graphics: {e}")
             else:
                 m["waiting_reason"] = f"Waiting for the GPU: {e}"
@@ -459,7 +505,7 @@ def cancel_run(run_id: str) -> int:
     m = load_json(path)
     n = 0
     try:
-        prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+        prov = _provider(m)
     except vg.ComputeUnavailable:
         prov = None
     now = _now()

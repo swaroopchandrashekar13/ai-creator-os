@@ -5,10 +5,11 @@ WORKDIR /worker
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY generate.py handler.py server.py ./
-# Model weights download to the Hugging Face cache on first use. Mount a volume at /root/.cache/huggingface
-# (RunPod network volume) so later starts skip the download.
+# Model weights come from RunPod's model cache when the endpoint has one (/runpod-volume/huggingface-cache);
+# otherwise they download here, on the container disk, when a worker starts (PRELOAD_MODELS) or on first use.
 ENV HF_HOME=/root/.cache/huggingface
-# MODE=serverless (RunPod Serverless) or MODE=http (an hourly machine; needs WORKER_TOKEN)
+# MODE=serverless (RunPod Serverless) or MODE=http (an hourly machine; needs WORKER_TOKEN).
+# PRELOAD_MODELS=<model id,...> loads models while a serverless worker starts (creator-os gpu-setup sets it).
 ENV MODE=serverless
 EXPOSE 8000
 CMD ["sh", "-c", "if [ \"$MODE\" = http ]; then uvicorn server:app --host 0.0.0.0 --port 8000; else python -u handler.py; fi"]

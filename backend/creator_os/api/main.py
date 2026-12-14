@@ -127,9 +127,13 @@ def start_run(body: dict = Body(default={})):
             params["llm_chain"] = chain_with_preference(body["llm_provider"])
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
-    visuals = body.get("visuals") or "motion_graphics"
+    from ..config import default_visuals
+
+    visuals = body.get("visuals") or default_visuals()  # CREATOR_OS_DEFAULT_VISUALS when the run doesn't choose
     if visuals not in ("motion_graphics", "ai_video"):
-        raise HTTPException(400, "visuals must be 'motion_graphics' (default) or 'ai_video'")
+        raise HTTPException(400, "visuals must be 'motion_graphics' or 'ai_video'")
+    if body.get("visuals") == "motion_graphics" and default_visuals() == "ai_video":
+        params["visuals"] = "motion_graphics"  # an explicit choice beats the default
     est = costs.estimate_video_cost(900, n_shorts=params.get("shorts", 2))
     if visuals == "ai_video":  # opt-in only; the default run never touches the GPU code
         from ..agents.ai_video import rough_clip_count
@@ -143,13 +147,23 @@ def start_run(body: dict = Body(default={})):
         start_from = body.get("video_start_from") or None
         if start_from not in (None, "auto", "keyframe", "text"):
             raise HTTPException(400, "video_start_from must be 'auto', 'keyframe' or 'text'")
+        max_clips = body.get("max_ai_clips")
+        if max_clips not in (None, ""):
+            try:
+                max_clips = int(max_clips)
+            except (TypeError, ValueError):
+                max_clips = -1
+            if not 0 <= max_clips <= 500:
+                raise HTTPException(400, "max_ai_clips must be a whole number from 0 (no limit) to 500")
+            params["max_ai_clips"] = max_clips
         params["visuals"] = "ai_video"
         if profile:
             params["video_profile"] = profile
         if start_from:
             params["video_start_from"] = start_from
-        est["ai_video"] = {**costs.estimate_ai_video_cost(rough_clip_count(900, params.get("shorts", 2), profile), profile),
-                           "provider": video_gen.describe()}
+        n = rough_clip_count(900, params.get("shorts", 2), profile, params.get("max_ai_clips"))
+        est["ai_video"] = {**costs.estimate_ai_video_cost(n, profile), "provider": video_gen.describe(),
+                           "clips_without_limit": rough_clip_count(900, params.get("shorts", 2), profile, limited=False)}
     return {"run_id": worker.enqueue(params), "estimate": est}
 
 
@@ -550,12 +564,21 @@ def video_gen_test():
     from ..providers import video_gen
 
     try:
-        p = video_gen.get_provider()
+        p = video_gen.get_provider(profile=get_settings().video_gen_default_profile)
         ok, why = p.configured()
         if not ok:
             return {"ok": False, "detail": why}
         h = p.health()
-        return {"ok": bool(h.get("ok")), "detail": h.get("detail", "")}
+        result = {"ok": bool(h.get("ok")), "detail": h.get("detail", "")}
+        # Profiles on their own endpoint (e.g. "high" on an 80 GB card) are checked too.
+        extra = sorted({pr["endpoint_id"] for pr in video_gen.profiles().values() if pr.get("endpoint_id")} - {getattr(p, "endpoint", "")})
+        for ep in extra:
+            try:
+                eh = video_gen.get_provider(endpoint=ep).health()
+                result["detail"] += f" · endpoint {ep}: {eh.get('detail', 'ok')}"
+            except video_gen.VideoGenError as e:
+                result.update(ok=False, detail=result["detail"] + f" · endpoint {ep}: {e}")
+        return result
     except video_gen.ComputeUnavailable as e:
         return {"ok": False, "detail": str(e)}
     except Exception as e:  # noqa: BLE001 - report, never 500

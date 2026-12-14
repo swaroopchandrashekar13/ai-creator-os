@@ -126,21 +126,28 @@ def estimate_ai_video_cost(n_clips: int, profile: str | None = None) -> dict:
     """Rough GPU estimate for an AI-video run: clips x the profile's GPU seconds per clip
     x CREATOR_OS_VIDEO_GEN_USD_PER_HOUR. Labelled as an estimate; the real figure comes
     from the provider's reported GPU time and is recorded per clip."""
-    from .providers.video_gen import get_profile
+    from .providers.video_gen import get_profile, profile_usd_per_hour, provider_name
 
     st = get_settings()
     name, prof = get_profile(profile)
+    rate = profile_usd_per_hour(prof)
     gpu_s = n_clips * float(prof["est_gpu_s_per_clip"])
-    free = st.video_gen_provider in ("", "mock")
-    usd = 0.0 if free else gpu_s * st.video_gen_usd_per_hour / 3600.0
-    workers = max(1, st.video_gen_max_parallel_jobs)
+    pname = provider_name(name)
+    free = pname == "mock" or (pname == "none" and st.video_gen_provider == "")
+    rented = prof.get("machine") == "pod"
+    boot_s = 0.0 if free or not rented else float(prof.get("boot_estimate_s") or 900)  # a rented machine bills while it boots
+    usd = 0.0 if free else (gpu_s + boot_s) * rate / 3600.0
+    workers = 1 if rented else max(1, st.video_gen_max_parallel_jobs)  # one rented machine makes one clip at a time
     return {
-        "profile": name, "clips": n_clips, "gpu_hours": round(gpu_s / 3600, 2), "gpu_usd": round(usd, 2),
-        "capped_at_usd": st.video_gen_max_usd_per_video, "wall_clock_minutes": round(gpu_s / workers / 60),
+        "profile": name, "clips": n_clips, "gpu_hours": round((gpu_s + boot_s) / 3600, 2), "gpu_usd": round(usd, 2),
+        "capped_at_usd": st.video_gen_max_usd_per_video, "wall_clock_minutes": round((gpu_s / workers + boot_s) / 60),
         "assumptions": [
-            f"{prof['est_gpu_s_per_clip']} GPU seconds per clip is a planning figure from model cards, not a measurement.",
-            f"GPU price ${st.video_gen_usd_per_hour}/hour (CREATOR_OS_VIDEO_GEN_USD_PER_HOUR); check your provider's current price.",
-            "Cold starts, model downloads and idle time aren't in this estimate; the spending caps count them as they happen.",
+            (f"{prof['est_gpu_s_per_clip']} GPU seconds per clip was measured by gpu-setup's test clip." if prof.get("measured")
+             else f"{prof['est_gpu_s_per_clip']} GPU seconds per clip is a planning figure from model cards, not a measurement."),
+            f"GPU price ${rate}/hour for this profile; check your provider's current price.",
+            (f"About {round(boot_s / 60)} minutes for the rented machine to start and download the model, billed; it is deleted "
+             "when the clips are done." if boot_s else
+             "Cold starts, model downloads and idle time aren't in this estimate; the spending caps count them as they happen."),
             f"Spending stops at ${st.video_gen_max_usd_per_video:.2f} per video; scenes after that use motion graphics.",
         ],
     }

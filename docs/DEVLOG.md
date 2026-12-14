@@ -1,5 +1,51 @@
 # Development log
 
+## 2026-12-14: budget AI video on an hourly 24 GB GPU (branch feature/gpu-setup)
+
+The serverless profiles cost about $5 to $9 a video; the owner expected ₹23 to ₹48 an hour.
+
+### Built
+- `budget` profile, now the default: LTX-Video 2B on an RTX 4090 from RunPod's Community Cloud ($0.34/h on
+  2026-12-14; RTX 3090, A5000 and L4 as fallbacks). `budget_wan` runs Wan 2.2 5B on the same card with CPU offload.
+- The app rents a fresh pod (no volume) when a run reaches its AI step and deletes it as soon as no run has clips
+  on it, then after the idle window as a backstop. Billed from creation at the price RunPod quotes.
+- The worker answers 503 on /health until its model is loaded, and deletes its own pod after an idle time or a
+  maximum uptime (best effort: whether a pod's own key may delete it isn't documented).
+- A clip limit per video: `max_clips` on a profile (15 for budget), `CREATOR_OS_VIDEO_GEN_MAX_AI_CLIPS`, and per run
+  in the dashboard, API (`max_ai_clips`), CLI (`--max-ai-clips`) and MCP. Key scenes are picked first, as with the budget.
+- `gpu-setup --profile budget`: rents one pod, makes the test clip, always deletes the pod, writes the measured time,
+  the real hourly price and a new worker token; costs shown in dollars and rupees. Sets budget as the default profile
+  when the old default has nothing to run on. `gpu-status` lists rented pods; `gpu-teardown --profile budget` deletes them.
+- Estimates include the machine's start time (~15 min, billed).
+
+### Estimates (not measured)
+- About $0.17 (₹16) and 30 minutes for a 6-minute video with 15 AI clips on `budget`; about $0.34 (₹32) on `budget_wan`.
+  LTX-Video 2B has no reliable published 4090 timing, so 60 s a clip is a planning figure.
+
+### Not verified
+- Nothing was rented or run on a real GPU; RunPod's REST API and the worker are faked in the tests.
+
+## 2026-12-14: one-command GPU setup for AI video (branch feature/gpu-setup)
+
+### Built
+- Model and GPU picked together from a fresh look at open video models: Wan 2.2 TI2V-5B (Apache-2.0) on a 48 GB card
+  for `fast` and `standard` (one shared endpoint), Wan 2.2 T2V-A14B on an 80 GB card for `high`. LTX-2.5 left the
+  defaults (licence conditions). Profiles now carry their GPU list, disk size and the tier's price.
+- `creator-os gpu-setup`: reads the RunPod key from backend/.env or Settings, checks the GHCR image can be pulled,
+  shows the plan and the 6-minute estimate, asks, creates or updates the RunPod template and scale-to-zero endpoint,
+  sends a test clip through the pipeline's own provider code, records its cost, and writes the endpoint, price and
+  measured time into backend/.env without touching other lines. `gpu-status` and `gpu-teardown` too.
+- A profile can have its own endpoint and price, so `high` runs on its own 80 GB endpoint.
+- `CREATOR_OS_DEFAULT_VISUALS` (motion_graphics | ai_video) for runs that don't choose, scheduled runs included; the
+  dashboard's Visuals select starts on it; `cli run --visuals`; the MCP tool passes an explicit choice through.
+- Worker: uses RunPod's model cache when present, preloads the model while a worker starts, shares weights between
+  the text and image pipelines, re-encodes clips too big to return, reports load and generation time separately.
+- `.github/workflows/gpu-worker.yml` builds gpu-worker/ into ghcr.io/<owner>/ai-creator-os-gpu-worker.
+- Tests no longer pick up gpu-setup's lines from backend/.env.
+
+### Not verified
+- Nothing was run on a real GPU or a real RunPod account; RunPod's REST API is faked in the tests.
+
 ## 2026-12-14: varied visuals without research specs; fair duplicate check
 
 ### Fixed
