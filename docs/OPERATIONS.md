@@ -78,3 +78,22 @@ Shorts and niche reassessment are listed but inactive until those agents exist.
 Without an LLM key, topics come from curated packs in `seed/knowledge/*.json`
 (sources with reliability ratings, claims, narration lines, visuals, Shorts plans).
 Add a pack to add a topic. With a Gemini key, Research builds the dossier live.
+
+## Choosing topics and packaging
+
+Before queueing ideas, check demand and competition on YouTube (100 quota units per topic, cached 14 days):
+
+```bash
+python -m creator_os.cli topic-check "Quebec Bridge collapse" "Millennium Bridge wobble"
+```
+
+Prefer "proven demand, room to stand out". About once a month, refresh what peer channels do; the SEO step
+uses their best titles as format examples:
+
+```bash
+python -m creator_os.cli peer-research
+```
+
+Titles, descriptions, hashtags, tags, thumbnail text and Shorts titles follow the rules in
+[GROWTH_STRATEGY.md](GROWTH_STRATEGY.md). A run made before a rule change can be re-packaged while it waits
+for approval with `POST /api/runs/<run id>/refresh-seo`.

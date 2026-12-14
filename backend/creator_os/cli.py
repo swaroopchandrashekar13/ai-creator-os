@@ -15,6 +15,12 @@
   llm-check [--provider NAME] [--web]
                             show the LLM chain and send one tiny test prompt through
                             each provider that is set up (Claude Code, Codex, Gemini, ...)
+  topic-check QUERY [QUERY ...] [--refresh]
+                            demand and competition on YouTube for candidate topics
+                            (100 quota units per topic, cached 14 days)
+  peer-research [--handle @NAME ...]
+                            how peer channels package their videos; the SEO step
+                            uses their best titles as format examples
 """
 from __future__ import annotations
 
@@ -49,6 +55,11 @@ def main(argv=None):
     lc = sub.add_parser("llm-check")
     lc.add_argument("--provider", default="", help="test only this provider (claude_code, codex, gemini, ...)")
     lc.add_argument("--web", action="store_true", help="also test web search (research/fact-check mode)")
+    tc = sub.add_parser("topic-check")
+    tc.add_argument("queries", nargs="+", help="topics as people would search for them, e.g. 'Quebec Bridge collapse'")
+    tc.add_argument("--refresh", action="store_true", help="search again even if a result from the last 14 days is cached")
+    pr = sub.add_parser("peer-research")
+    pr.add_argument("--handle", action="append", default=[], help="a peer channel's @handle (repeatable); default: the built-in list")
     args = ap.parse_args(argv)
     setup_logging("WARNING")
     init_db()
@@ -98,6 +109,37 @@ def main(argv=None):
             raise SystemExit(f"Not uploaded: {e}")
     elif args.cmd == "llm-check":
         llm_check(args.provider, args.web)
+    elif args.cmd == "topic-check":
+        topic_check(args.queries, args.refresh)
+    elif args.cmd == "peer-research":
+        peer_research(args.handle)
+
+
+def topic_check(queries: list[str], refresh: bool = False) -> None:
+    from . import competition
+
+    for q in queries:
+        d = competition.topic_competition(q, refresh=refresh)
+        if not d:
+            print(f"{q}: could not check (is YouTube connected?)")
+            continue
+        print(f"\n{q}\n  {d['verdict']}\n  top {d['top_views']:,} views | median {d['median_views']:,} | "
+              f"{d['videos_over_1m']} videos over 1M | {d['big_channels']} channels over 1M subscribers")
+        for r in d["rows"][:5]:
+            print(f"  {r['views']:>12,}  {r['channel'][:24]:24} {r['subs']:>11,} subs  {r['years']:>4}y  {r['title'][:70]}")
+
+
+def peer_research(handles: list[str]) -> None:
+    from . import competition
+
+    data = competition.scan_peers(handles or None)
+    for c in data["channels"].values():
+        print(f"\n{c['name']} ({c['subs']:,} subs): {c['long_per_month']} long videos/month, {c['long_minutes_median']} min, "
+              f"median {c['long_views_median']:,} views, Shorts {c['shorts_share_pct']}%, titles {c['title_chars_median']} chars, "
+              f"hook + name {c['titles_hook_then_name_pct']}%")
+        for b in c["best"][:3]:
+            print(f"  {b['views']:>12,} ({b['x_median']}x median)  {b['title'][:80]}")
+    print(f"\nSaved to {competition.research_dir() / 'peers.json'}; the SEO step uses the best titles as format examples.")
 
 
 def llm_check(only: str = "", web: bool = False) -> None:

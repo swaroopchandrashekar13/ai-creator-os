@@ -344,6 +344,37 @@ def edit_video_metadata(vid: str, body: dict = Body(...)):
     return {"video_id": vid, "metadata": meta, "thumbnail": Path(thumb).name if thumb else None, "compliance": report.model_dump()}
 
 
+@app.post("/api/runs/{run_id}/refresh-seo")
+def refresh_seo(run_id: str):
+    """Re-package a finished run with the current SEO rules (title, description, hashtags, tags, thumbnail text and
+    thumbnails, Shorts titles) while it waits for approval, then re-run Compliance on every video."""
+    from ..agents.distribution import ComplianceAgent, SEOAgent
+    from ..orchestrator.graph import run_state
+
+    with session() as s:
+        r = s.get(Run, run_id)
+        if not r:
+            raise HTTPException(404)
+        if r.status != "awaiting_approval" or any(v.approved for v in s.query(Video).filter_by(run_id=run_id)):
+            raise HTTPException(409, "Only a run waiting for approval, with no approved video, can be re-packaged.")
+    st = run_state(run_id)["values"]
+    ai = st.get("ai_clips") or {}
+    out = SEOAgent().run({"script_path": st["script"]["script_path"], "chapters": st["edit"]["chapters"], "duration_s": st["edit"]["duration_s"],
+                          "shorts": st["shorts"]["shorts"], "ai_visuals": bool(ai.get("enabled") and ai.get("used")),
+                          "storyboard_path": st["storyboard"]["storyboard_path"]}, run_id)
+    ids = st["videos"]
+    pairs = [(ids["long"], out.long), *zip(ids["shorts"], out.shorts)]
+    with session() as s:
+        for vid, meta in pairs:
+            s.get(Video, vid).metadata_ = meta
+    verified = st["fact_check"]["verified_path"]
+    results = {}
+    for vid, meta in pairs:
+        rep = ComplianceAgent().run({"video_id": vid, "verified_path": verified, "metadata": meta}, run_id)
+        results[vid] = {"title": meta["title"], "compliance_passed": rep.passed}
+    return {"run_id": run_id, "videos": results, "thumbnail_text": out.long.get("thumbnail_text"), "hashtags": out.long.get("hashtags")}
+
+
 @app.post("/api/runs/{run_id}/reject")
 def reject(run_id: str):
     from ..orchestrator.graph import execute

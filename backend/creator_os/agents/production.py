@@ -348,28 +348,35 @@ class ThumbnailGenerationAgent(Agent[ThumbIn, ThumbOut]):
 
     def execute(self, p: ThumbIn, run_id: str) -> ThumbOut:
         script = load_json(p.script_path)
-        sb = load_json(p.storyboard_path)
-        theme = graphics.Theme(**_theme_dict(_brand()))
         headline = script.get("thumbnail_text") or script.get("title") or "Untitled"
-        pref = ["dot_map", "orbit", "wave", "big_stat", "flow"]  # bold shapes that read at thumbnail size
-        by_type: dict[str, dict] = {}
-        for sc in sb["scenes"]:
-            by_type.setdefault(sc["visual"]["type"], sc["visual"])
-        visual_scenes = [by_type[t] for t in pref if t in by_type]
-        if not visual_scenes:
-            raise NonRetryable("No suitable hero visual for a thumbnail")
-        out = []
-        tdir = run_dir(run_id) / "thumbnails"
-        tdir.mkdir(parents=True, exist_ok=True)
-        picks = [visual_scenes[0], visual_scenes[min(len(visual_scenes) - 1, 1)]]
-        for i, spec in enumerate(picks):
-            path = tdir / f"thumb_{'ab'[i]}.jpg"
-            graphics.render_thumbnail(path, headline, spec, theme)
-            if path.stat().st_size > 2_000_000:
-                raise NonRetryable("Thumbnail exceeds YouTube's 2 MB limit")
-            out.append(str(path))
-            _asset(run_id, "thumbnail", path, "motion_graphics", graphics.LICENSE)
+        out = render_thumbnail_variants(run_id, headline, p.storyboard_path)  # the SEO step re-draws them with its short text
         return ThumbOut(long_variants=out, headline=headline)
+
+
+def render_thumbnail_variants(run_id: str, headline: str, storyboard_path: str, record_assets: bool = True) -> list[str]:
+    """Two 1280x720 variants (thumb_a, thumb_b) with the same headline and different hero visuals."""
+    sb = load_json(storyboard_path)
+    theme = graphics.Theme(**_theme_dict(_brand()))
+    pref = ["dot_map", "orbit", "wave", "big_stat", "flow"]  # bold shapes that read at thumbnail size
+    by_type: dict[str, dict] = {}
+    for sc in sb["scenes"]:
+        by_type.setdefault(sc["visual"]["type"], sc["visual"])
+    visual_scenes = [by_type[t] for t in pref if t in by_type]
+    if not visual_scenes:
+        raise NonRetryable("No suitable hero visual for a thumbnail")
+    out = []
+    tdir = run_dir(run_id) / "thumbnails"
+    tdir.mkdir(parents=True, exist_ok=True)
+    picks = [visual_scenes[0], visual_scenes[min(len(visual_scenes) - 1, 1)]]
+    for i, spec in enumerate(picks):
+        path = tdir / f"thumb_{'ab'[i]}.jpg"
+        graphics.render_thumbnail(path, headline, spec, theme)
+        if path.stat().st_size > 2_000_000:
+            raise NonRetryable("Thumbnail exceeds YouTube's 2 MB limit")
+        out.append(str(path))
+        if record_assets:
+            _asset(run_id, "thumbnail", path, "motion_graphics", graphics.LICENSE)
+    return out
 
 
 _ = probe_duration

@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     # --- research ------------------------------------------------------------
     verify_source_urls: bool = True  # check that sources cited by CLI/assistant research actually resolve
 
+    # --- packaging (SEO; see docs/GROWTH_STRATEGY.md) ---------------------------
+    seo_competitor_check: bool = True  # look up what already ranks for the topic (1 YouTube search, 100 quota units, cached 14 days)
+    seo_brand_suffix: bool = True  # end titles with " | <channel name>" when it fits in 80 characters, like the niche's series channels
+
     # --- media providers ---------------------------------------------------
     tts_chain: str = "kokoro,espeak"
     kokoro_model_path: Path = Path("./models/kokoro.onnx")

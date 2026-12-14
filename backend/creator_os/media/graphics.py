@@ -740,8 +740,9 @@ def render_thumbnail(path, headline: str, spec: dict, theme: Theme, size=(1280, 
         bw, bh = W - x0 - int(W * 0.02), int(H * 0.8)
         if bw > W * 0.25:
             sp = dict(spec)
-            if spec.get("type") != "big_stat":  # a bare number needs its label; other visuals read without one
-                for k in ("label", "sub", "pump_label"):
+            for k in ("label", "sub", "pump_label"):
+                # a bare number keeps a short label; long captions can't be read at thumbnail size
+                if spec.get("type") != "big_stat" or len(str(sp.get(k) or "")) > 24:
                     sp.pop(k, None)
             hero = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
             fn(hero, sp, 30.0, 60.0, Ctx(W=bw, H=bh, theme=theme, seed=5), 1.0)

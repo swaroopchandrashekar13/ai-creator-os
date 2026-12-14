@@ -28,6 +28,7 @@ class SEOIn(BaseModel):
     duration_s: float
     shorts: list[dict] = Field(default_factory=list)
     ai_visuals: bool = False  # the run used AI-generated footage
+    storyboard_path: str = ""  # when set, the thumbnails are re-drawn with the short thumbnail text
 
 
 class SEOOut(BaseModel):
@@ -42,39 +43,156 @@ DISCLOSURE_AI = ("Narrated with an AI voice (Kokoro, open-source). Visuals inclu
                  "Script researched and fact-checked against the sources listed above.")
 
 
+PACKAGING_RULES = """Rules (they follow docs/GROWTH_STRATEGY.md):
+- title: 45-68 characters, in the form "<specific hook>: The <name people search for>". The hook names the flaw or its
+  consequence in 3-8 plain words; the name is the event, place or thing. This is the format of the niche's best-performing
+  videos, e.g. "Joints Stuffed With Newspaper: The Ronan Point Disaster", "Ego in Engineering: The Quebec Bridge Collapse",
+  "One Rod Change Doubled the Load: The Hyatt Regency Collapse". Plain words, at most one acronym in capitals, no emoji,
+  no clickbait, nothing the video doesn't show, and clearly different from the competing titles listed.
+- summary: exactly 2 sentences. The first (under 150 characters, it shows in search results) says what happened and names
+  the flaw, using the words people search for. The second says what the viewer will understand by the end.
+- tags: 10-15 search phrases: the event's name and common variants, "<event> explained", the place and year, the field
+  (e.g. structural engineering), "engineering failure".
+- hashtags: exactly 2 specific hashtags, CamelCase, no spaces (e.g. "#HyattRegency", "#StructuralEngineering").
+- thumbnail_text: 2 to 4 words, at most 22 characters, naming the flaw or the stake (e.g. "DOUBLE THE LOAD"). It must be true.
+- shorts_titles: one per Short listed, each under 55 characters: a hook the Short pays off, in plain words."""
+
+
+def _channel_profile() -> tuple[str, str]:
+    """(channel brand name, niche) as set for the channel; empty when not set."""
+    from ..db import Channel
+
+    with session() as s:
+        ch = s.query(Channel).first()
+        if not ch:
+            return "", ""
+        return (ch.brand or {}).get("name") or ch.name or "", ch.niche or ""
+
+
+def _hashtag(text: str) -> str:
+    words = re.findall(r"[A-Za-z0-9]+", text)
+    tag = "".join(w if w[:1].isupper() or w.isdigit() else w.capitalize() for w in words)
+    return f"#{tag}" if 2 <= len(tag) <= 40 else ""
+
+
+def _trim(text: str, limit: int) -> str:
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0].rstrip(" :;,-")
+    return cut or text[:limit]
+
+
+def _thumbnail_text(raw: str, title: str, topic: str) -> str:
+    """2-4 words, at most 22 characters, upper case: the flaw or the stake, never the whole title."""
+    hook, _, name = title.partition(":")
+    for cand in (raw, hook if name else "", name, title, topic):
+        words = re.sub(r"[^\w\s'%$-]", "", str(cand or "")).split()
+        if 1 <= len(words) <= 4 and len(" ".join(words)) <= 22:
+            return " ".join(words).upper()
+    words = re.sub(r"[^\w\s'-]", "", topic or title).split()
+    out = []
+    for w in words:
+        if len(" ".join(out + [w])) > 22 or len(out) == 3:
+            break
+        out.append(w)
+    return " ".join(out).upper() or "WHAT WENT WRONG"
+
+
+def _clean_title(raw: str, fallback: str, topic: str) -> str:
+    """Hook first, then the searched name. Falls back to the script's title when the model's is clickbait, shouting
+    (more than one all-caps word; one acronym like NASA is fine) or too short."""
+    title = _trim(raw, 70)
+    if len(title) < 20 or SENSATIONAL.search(title) or len(re.findall(r"\b[A-Z]{4,}\b", title)) > 1:
+        title = _trim(fallback, 70)
+    key_words = [w.lower() for w in re.findall(r"[A-Za-z0-9']+", topic) if len(w) > 3 and w.lower() not in {"the", "that", "with", "from"}]
+    if topic and key_words and not any(w in title.lower() for w in key_words):  # people search for the name: keep it in the title
+        hook = title.split(":", 1)[0].strip()
+        title = _trim(f"{hook}: {topic}", 70)
+    return title
+
+
+def _with_brand(title: str, brand: str, limit: int = 80) -> str:
+    """'<title> | <channel>' like the niche's series channels, only when it fits."""
+    if not brand or brand.lower() in title.lower() or len(title) + len(brand) + 3 > limit:
+        return title
+    return f"{title} | {brand}"
+
+
 class SEOAgent(Agent[SEOIn, SEOOut]):
     name = "seo"
-    responsibility = "Write honest, search-friendly titles, descriptions, chapters and tags."
+    responsibility = ("Package each video for search and suggested views: a searchable, honest title; a keyword-first "
+                      "description with chapters, sources and 3 hashtags; tags; short thumbnail text; Shorts hook titles.")
     system_prompt = "Accurate titles that match the content. No clickbait claims the video doesn't support."
     input_model, output_model = SEOIn, SEOOut
-    permissions = frozenset({"llm"})
+    permissions = frozenset({"llm", "image_gen"})
 
     def execute(self, p: SEOIn, run_id: str) -> SEOOut:
         script = load_json(p.script_path)
         title = script.get("title", "")
-        working = script.get("working_title", "")
+        topic = script.get("topic_title") or script.get("working_title") or title.split(":")[0]
         summary = script.get("angle", "")
+        brand, niche = _channel_profile()
         llm = LLMChain()
         tags: list[str] = []
+        hashtags: list[str] = []
+        thumb_raw, short_titles = "", []
+        competitors: list[dict] = []
         if llm.available():
-            res = llm.generate(f"Video: {title}\nAngle: {summary}\nReturn ONLY JSON {{\"title\": \"<=70 chars\", \"summary\": \"2 sentences\", \"tags\": [\"...\"]}}. "
-                               "The title must not promise anything the video does not deliver.", json_mode=True)
+            from .. import competition
+
+            competitors = competition.competitor_titles(topic, check=get_settings().seo_competitor_check) if topic else []
+            examples = competition.peer_title_examples()
+            beats = [b["text"] for sec in script.get("sections", []) for b in sec.get("beats", [])][:6]
+            shorts_list = "\n".join(f"  {i + 1}. {sh.get('title', '')} - hook: {sh.get('hook', '')}" for i, sh in enumerate(p.shorts)) or "  (none)"
+            ranking = ("\nVideos already ranking for this topic on YouTube (ours must be clearly different; never reuse their wording):\n- "
+                       + "\n- ".join(f'"{c["title"]}" ({c["channel"]}, {c["views"]:,} views)' for c in competitors)) if competitors else ""
+            peers = ("\nBest-performing titles from peer channels, for the format only (not the wording):\n- " + "\n- ".join(examples)) if examples else ""
+            res = llm.generate(
+                f"You package a YouTube video{f' for the channel {brand}' if brand else ''}{f' (niche: {niche})' if niche else ''}. "
+                "Most viewers will find it through YouTube search and suggested videos.\n"
+                f"Event / topic: {topic}\nWorking title: {title}\nAngle: {summary}\nOpening lines:\n- " + "\n- ".join(beats) +
+                f"\nShorts made from it:\n{shorts_list}{ranking}{peers}\n\n{PACKAGING_RULES}\n\n"
+                'Return ONLY JSON: {"title": "", "summary": "", "tags": [], "hashtags": [], "thumbnail_text": "", "shorts_titles": []}',
+                json_mode=True)
             j = res.json()
-            title, summary, tags = j.get("title", title)[:100], j.get("summary", summary), j.get("tags", [])
+            title = _clean_title(j.get("title", ""), title, topic)
+            summary = " ".join(str(j.get("summary") or summary).split())
+            tags, hashtags = list(j.get("tags") or []), list(j.get("hashtags") or [])
+            thumb_raw, short_titles = str(j.get("thumbnail_text") or ""), list(j.get("shorts_titles") or [])
             self.note_call(provider=res.provider, model=res.model)
+        else:
+            title = _clean_title(title, title, topic)
         if not tags:
             tags = offline_tags(script)
-        tags = _fit_tags(tags)
+        base = [topic.lower(), f"{topic.lower()} explained", "engineering failure" if "engineer" in niche.lower() else "", brand.lower()]
+        tags = _fit_tags(list(dict.fromkeys([t.strip().lower() for t in tags + base if t and t.strip()])))
+        tagline = [h for h in dict.fromkeys(_hashtag(h) for h in hashtags) if h][:2] or [h for h in (_hashtag(topic),) if h]
+        brand_tag = _hashtag(brand)
+        tagline = [h for h in dict.fromkeys(tagline + ([brand_tag] if brand_tag else [])) if h][:3]
+        thumb_text = _thumbnail_text(thumb_raw, title, topic)
+        if get_settings().seo_brand_suffix:
+            title = _with_brand(title, brand)
         chapters = self._chapters(p.chapters, p.duration_s)
         sources = "\n".join(f"- {s['title']} ({s.get('publisher', '')}): {s['url']}" for s in script.get("sources", []))
         disclosure = DISCLOSURE_AI if p.ai_visuals else DISCLOSURE
-        desc = f"{summary}\n\nChapters\n" + "\n".join(f"{ts(c['start'])} {c['title']}" for c in chapters) + f"\n\nSources\n{sources}\n\n{disclosure}"
-        long = {"title": title, "description": desc, "tags": tags, "category_id": 27, "contains_synthetic_media": True, "chapters": chapters}
+        pitch = (f"{brand}: {niche}. Sources are linked above. Subscribe for the next one." if brand and niche
+                 else f"Subscribe to {brand} for the next one." if brand else "")
+        desc = (f"{summary}\n\nChapters\n" + "\n".join(f"{ts(c['start'])} {c['title']}" for c in chapters) + f"\n\nSources\n{sources}"
+                + (f"\n\n{pitch}" if pitch else "") + f"\n\n{disclosure}" + (f"\n\n{' '.join(tagline)}" if tagline else ""))
+        long = {"title": title, "description": desc, "tags": tags, "category_id": 27, "contains_synthetic_media": True, "chapters": chapters,
+                "hashtags": tagline, "thumbnail_text": thumb_text, "competing_titles": [c["title"] for c in competitors]}
         shorts = []
-        for sh in p.shorts:
-            st = f"{sh['title']} #Shorts"[:100]
-            sd = f"{sh['hook']}\n\nFrom our full video: {title}\n\nSources\n{sources}\n\n{disclosure}"
+        for i, sh in enumerate(p.shorts):
+            hook_title = _clean_title(short_titles[i] if i < len(short_titles) else sh["title"], sh["title"], "")
+            st = f"{_trim(hook_title, 55)} #Shorts"[:100]
+            short_tags = " ".join(["#Shorts", *tagline[:2]])
+            sd = f"{sh['hook']}\n\nFrom our full video: {title}\n\nSources\n{sources}\n\n{disclosure}\n\n{short_tags}"
             shorts.append({"title": st, "description": sd, "tags": tags[:10] + ["shorts"], "category_id": 27, "contains_synthetic_media": True})
+        if p.storyboard_path:
+            from .production import render_thumbnail_variants
+
+            render_thumbnail_variants(run_id, thumb_text, p.storyboard_path, record_assets=False)
         save_json(run_dir(run_id) / "metadata.json", {"long": long, "shorts": shorts})
         return SEOOut(long=long, shorts=shorts)
 

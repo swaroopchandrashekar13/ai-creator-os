@@ -20,6 +20,9 @@ os.environ.update({
     "CREATOR_OS_LONG_WIDTH": "480", "CREATOR_OS_LONG_HEIGHT": "270",
     "CREATOR_OS_SHORT_WIDTH": "270", "CREATOR_OS_SHORT_HEIGHT": "480",
     "CREATOR_OS_YOUTUBE_CLIENT_SECRETS_FILE": str(_tmp / "no_client_secret.json"),
+    # backend/.env is read too when tests run from backend/: blank the owner's CLI choices so tests see the defaults
+    "CREATOR_OS_CLAUDE_CODE_MODEL_FAST": "", "CREATOR_OS_CLAUDE_CODE_MODEL_SMART": "", "CREATOR_OS_CLAUDE_CODE_EXTRA_ARGS": "",
+    "CREATOR_OS_CODEX_MODEL_FAST": "", "CREATOR_OS_CODEX_MODEL_SMART": "", "CREATOR_OS_CODEX_EXTRA_ARGS": "",
 })
 sys.path.insert(0, str(ROOT / "backend"))
 

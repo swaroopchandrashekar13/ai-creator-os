@@ -257,8 +257,10 @@ Facts (id: claim):
 {feedback}
 Return ONLY JSON: {{"title": "...", "sections": [{{"id": "...", "title": "...", "beats": [{{"fact_ids": ["f1"], "text": "spoken narration"}}]}}],
 "shorts": [{{"title": "...", "hook": "...", "fact_ids": ["f1","f2"], "payoff": "..."}}]}}
-Rules: open with a hook in the first two sentences; plain spoken English; every beat must be supported by the cited fact ids;
-no claims beyond the facts; no padding: length follows the material; 3 shorts ideas that stand alone."""
+Rules: the first two sentences state the consequence and name the specific flaw the title promises (viewers decide in the
+first seconds whether the video delivers what the title and thumbnail promised); no greeting, channel intro or "in this video";
+plain spoken English; every beat must be supported by the cited fact ids; no claims beyond the facts; no padding: length follows
+the material; end with what changed afterwards because of this failure; 3 shorts ideas that stand alone."""
 
 
 class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
@@ -346,7 +348,9 @@ CHAT_SCRIPT_RULES = [
     "Use ONLY the facts listed here. Every beat cites the fact ids it narrates in fact_ids; never add other claims.",
     "At least 3 sections and at least 250 words of narration in total; length follows the material, no padding.",
     "Plain spoken English for a voice-over: average sentence length at most 28 words.",
-    "Open with a concrete hook in the first two sentences (a number, a question, or a short punchy line).",
+    "Open with a concrete hook in the first two sentences (a number, a question, or a short punchy line) that states the "
+    "consequence and names the flaw the title promises; no greeting, channel intro or 'in this video'.",
+    "End with what changed afterwards because of this failure (the lesson), in one or two sentences.",
     "No near-duplicate sentences, and do not reuse wording from earlier videos.",
     "At least 2 Shorts ideas (3 is better), each standalone with a hook, a payoff and 1-4 fact_ids.",
     "Vary the material: beats with numbers become charts, multi-sentence beats become text reveals, so mix them.",

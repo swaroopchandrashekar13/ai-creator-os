@@ -269,7 +269,8 @@ def n_thumbs(s: State):
 @node("seo")
 def n_seo(s: State):
     out = distribution.SEOAgent().run({"script_path": s["script"]["script_path"], "chapters": s["edit"]["chapters"], "duration_s": s["edit"]["duration_s"],
-                                       "shorts": s["shorts"]["shorts"], "ai_visuals": bool(_ai(s).get("used"))}, R(s))
+                                       "shorts": s["shorts"]["shorts"], "ai_visuals": bool(_ai(s).get("used")),
+                                       "storyboard_path": s["storyboard"]["storyboard_path"]}, R(s))
     return {"seo": out.model_dump()}
 
 

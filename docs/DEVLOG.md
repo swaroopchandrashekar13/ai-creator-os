@@ -1,5 +1,25 @@
 # Development log
 
+## 2026-12-14: packaging for views, from peer research (docs/GROWTH_STRATEGY.md)
+
+### Built
+- Research: 10 peer channels' public data (about 100 uploads each) and 11 topics' YouTube search results, pulled
+  through the Data API, plus published studies. Findings and tables are in GROWTH_STRATEGY.md.
+- SEO step: hook-first titles ("<specific hook>: The <event>", then " | <channel>" when it fits), a keyword-first
+  description with chapters, sources, a series line and 3 hashtags, 10-15 tags, 2-4 word thumbnail text with the
+  thumbnails re-drawn, Shorts hook titles. It looks up what already ranks for the topic (cached 14 days) and tells
+  the model to be clearly different, and shows the peers' best titles as format examples.
+- `creator_os/competition.py`, `creator-os topic-check` and `creator-os peer-research`; settings
+  `CREATOR_OS_SEO_COMPETITOR_CHECK` and `CREATOR_OS_SEO_BRAND_SUFFIX`.
+- `POST /api/runs/<id>/refresh-seo` re-packages a run waiting for approval.
+- Scripts open with the consequence and the flaw the title promises (no greeting) and end with what changed afterwards.
+- Thumbnails drop long captions from number visuals.
+- Tests no longer pick up the owner's Claude Code / Codex model choices from backend/.env.
+
+### Verified here
+- 131 fast tests pass on Windows, plus the slow end-to-end runs. `peer-research` and `topic-check` ran against the
+  real API. Hubble's metadata was re-packaged before upload.
+
 ## 2026-12-12: AI video spending fixes (branch feature/subscription-llm-mcp)
 
 ### Fixed
