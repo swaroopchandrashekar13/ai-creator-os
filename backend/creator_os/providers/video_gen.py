@@ -42,7 +42,7 @@ from urllib.parse import urlparse
 import httpx
 
 from .. import secrets_store
-from ..config import get_settings
+from ..config import default_visuals, get_settings
 from ..db import CostEntry, Setting, session, utcnow
 from ..logging_setup import get_logger
 
@@ -52,33 +52,52 @@ MAX_CLIP_BYTES = 200_000_000  # a 10 s clip is a few MB; anything this large is 
 
 # --------------------------------------------------------------------------- profiles
 # The licence records are what Compliance checks before upload. Check them against the
-# model's own licence page before you rely on them; they were read on 2026-12-12.
+# model's own licence page before you rely on them; they were read on 2026-12-14.
+#
+# Model and GPU are picked together (see docs/AI_VIDEO.md, "Picking the model and the GPU"):
+# `gpu_types` is the RunPod GPU priority list `creator-os gpu-setup` deploys the profile on,
+# `container_disk_gb` leaves room for the weights, and `gpu_usd_per_hour` is that GPU tier's
+# serverless price, read from runpod.io/pricing on 2026-12-14 (gpu-setup copies it into the
+# profile's `usd_per_hour` once it deploys the profile; until then the global price applies). "fast" and "standard" run the
+# same model, so they share one endpoint; "high" needs an 80 GB card and gets its own endpoint
+# (its `endpoint_id`, written by gpu-setup into CREATOR_OS_VIDEO_GEN_PROFILES).
+_WAN_5B_GPUS = ["NVIDIA L40S", "NVIDIA RTX 6000 Ada Generation", "NVIDIA L40", "NVIDIA RTX A6000", "NVIDIA A40"]
+_WAN_5B_LICENSE = {"license": "Apache-2.0", "commercial_use": True, "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B"}
 DEFAULT_PROFILES: dict[str, dict] = {
     "fast": {
-        "label": "Fast (LTX-2.5 distilled, 960x544)",
-        "model": "Lightricks/LTX-2.5",
-        "width": 960, "height": 544, "frames": 121, "fps": 24, "steps": 8, "guidance": 1.0,
-        "est_gpu_s_per_clip": 90,
-        "license": {"license": "LTX-2.x Community License", "commercial_use": True,
-                    "conditions": "Free for organisations under $10M annual revenue; a paid licence is needed above that.",
-                    "url": "https://huggingface.co/Lightricks/LTX-2.5"},
+        "label": "Fast (Wan 2.2 5B, 960x544, fewer steps)",
+        "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
+        "width": 960, "height": 544, "frames": 121, "fps": 24, "steps": 25, "guidance": 5.0,
+        "est_gpu_s_per_clip": 150,
+        "gpu_types": _WAN_5B_GPUS, "container_disk_gb": 60, "gpu_usd_per_hour": 1.89,
+        "license": _WAN_5B_LICENSE,
     },
     "standard": {
         "label": "Standard (Wan 2.2 5B, 1280x704)",
         "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
         "width": 1280, "height": 704, "frames": 121, "fps": 24, "steps": 40, "guidance": 5.0,
-        "est_gpu_s_per_clip": 420,
-        "license": {"license": "Apache-2.0", "commercial_use": True, "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B"},
+        "est_gpu_s_per_clip": 300,
+        "gpu_types": _WAN_5B_GPUS, "container_disk_gb": 60, "gpu_usd_per_hour": 1.89,
+        "license": _WAN_5B_LICENSE,
     },
     "high": {
         "label": "High (Wan 2.2 14B, 1280x720, needs an 80 GB GPU)",
         "model": "Wan-AI/Wan2.2-T2V-A14B-Diffusers",
-        "model_i2v": "Wan-AI/Wan2.2-I2V-A14B-Diffusers",
-        "width": 1280, "height": 720, "frames": 81, "fps": 16, "steps": 40, "guidance": 4.0,
-        "est_gpu_s_per_clip": 900,
+        "width": 1280, "height": 720, "frames": 81, "fps": 16, "steps": 40, "guidance": 4.0, "guidance_2": 3.0,
+        "image_input": False,  # text-to-video only; image-to-video A14B would need a second 80 GB endpoint
+        "est_gpu_s_per_clip": 1200,
+        "gpu_types": ["NVIDIA A100 80GB PCIe", "NVIDIA A100-SXM4-80GB", "NVIDIA H100 80GB HBM3", "NVIDIA H100 PCIe"],
+        "container_disk_gb": 140, "gpu_usd_per_hour": 2.99,
         "license": {"license": "Apache-2.0", "commercial_use": True, "url": "https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B"},
     },
 }
+
+
+def profile_usd_per_hour(profile: dict) -> float:
+    """The GPU price for a profile's estimates and ledger: its own `usd_per_hour` (gpu-setup
+    writes it for the profile it deploys) or else CREATOR_OS_VIDEO_GEN_USD_PER_HOUR."""
+    return float(profile.get("usd_per_hour") or get_settings().video_gen_usd_per_hour)
+
 
 # Scene types whose keyframe is a picture rather than a chart: good start images ("auto").
 PICTURE_SCENES = {"dot_map", "wave", "orbit"}
@@ -135,9 +154,13 @@ def clip_spec(profile: dict, prompt: str, negative: str, vertical: bool, image_p
     w, h = int(profile["width"]), int(profile["height"])
     if vertical:
         w, h = h, w
+    if profile.get("image_input") is False and not profile.get("model_i2v"):
+        image_path = None  # a text-only model: the clip starts from the prompt
     spec = {"model": profile.get("model_i2v") if image_path and profile.get("model_i2v") else profile["model"],
             "prompt": prompt, "negative_prompt": negative, "width": w, "height": h, "num_frames": int(profile["frames"]),
             "fps": int(profile["fps"]), "steps": int(profile.get("steps", 30)), "guidance": float(profile.get("guidance", 5.0)), "seed": seed}
+    if profile.get("guidance_2") is not None:
+        spec["guidance_2"] = float(profile["guidance_2"])
     if image_path:
         spec["image_b64"] = _image_b64(image_path, w, h)
     return spec
@@ -295,9 +318,9 @@ class RunPodServerless(Provider):
 
     name = "runpod_serverless"
 
-    def __init__(self, client: httpx.Client | None = None):
+    def __init__(self, client: httpx.Client | None = None, endpoint: str | None = None):
         st = get_settings()
-        self.endpoint = st.runpod_endpoint_id.strip()
+        self.endpoint = (endpoint or st.runpod_endpoint_id).strip()
         self.base = f"https://api.runpod.ai/v2/{self.endpoint}"
         self.client = client or httpx.Client(timeout=60)
 
@@ -514,12 +537,16 @@ class HTTPWorker(Provider):
 PROVIDERS = {"mock": MockProvider, "runpod_serverless": RunPodServerless, "http_worker": HTTPWorker}
 
 
-def get_provider(name: str | None = None) -> Provider:
+def get_provider(name: str | None = None, endpoint: str | None = None) -> Provider:
+    """`endpoint` picks a RunPod Serverless endpoint other than CREATOR_OS_RUNPOD_ENDPOINT_ID,
+    for a profile that runs on its own endpoint (its `endpoint_id`). Other providers ignore it."""
     name = (name or get_settings().video_gen_provider).strip()
     if not name:
         raise ComputeUnavailable("No GPU provider is set up (CREATOR_OS_VIDEO_GEN_PROVIDER is empty).")
     if name not in PROVIDERS:
         raise ComputeUnavailable(f"Unknown GPU provider '{name}'. Choose one of: {', '.join(PROVIDERS)}")
+    if name == "runpod_serverless" and endpoint:
+        return RunPodServerless(endpoint=endpoint)
     return PROVIDERS[name]()
 
 
@@ -528,7 +555,9 @@ def describe() -> dict:
     st = get_settings()
     info = {"provider": st.video_gen_provider or None, "configured": False, "detail": "", "hourly": False,
             "profiles": {k: {"label": v.get("label", k), "model": v.get("model"), "license": v.get("license", {}).get("license"),
-                             "est_gpu_s_per_clip": v.get("est_gpu_s_per_clip")} for k, v in profiles().items()},
+                             "est_gpu_s_per_clip": v.get("est_gpu_s_per_clip"), "usd_per_hour": profile_usd_per_hour(v),
+                             "own_endpoint": bool(v.get("endpoint_id"))} for k, v in profiles().items()},
+            "default_visuals": default_visuals(),
             "default_profile": st.video_gen_default_profile, "start_from": st.video_gen_start_from, "overlay": st.video_gen_overlay,
             "limits": {"usd_per_hour": st.video_gen_usd_per_hour, "max_usd_per_video": st.video_gen_max_usd_per_video,
                        "monthly_budget_usd": st.video_gen_monthly_budget_usd, "max_minutes_per_video": st.video_gen_max_minutes_per_video,

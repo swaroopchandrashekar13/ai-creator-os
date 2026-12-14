@@ -102,6 +102,9 @@ class Settings(BaseSettings):
     # --- AI video generation (optional, opt-in per run; see docs/AI_VIDEO.md) ----
     # Empty provider = the AI option falls back to motion graphics. mock | runpod_serverless | http_worker
     video_gen_provider: str = ""
+    # Visuals for a run that doesn't choose: motion_graphics (the built-in workflow) | ai_video.
+    # A run that picks either one in the dashboard, the API or the MCP tool keeps its own choice.
+    default_visuals: str = "motion_graphics"
     video_gen_default_profile: str = "standard"
     video_gen_profiles: dict[str, dict] = Field(default_factory=dict)  # overrides/additions to the built-in profiles
     video_gen_start_from: str = "auto"  # auto | keyframe | text
@@ -130,6 +133,7 @@ class Settings(BaseSettings):
     video_gen_mock_fail: str = ""  # tests only: prompt substrings that make the stand-in GPU fail
     runpod_api_key: SecretStr = SecretStr("")
     runpod_endpoint_id: str = ""
+    video_gen_worker_image: str = ""  # gpu-setup's worker image; empty = ghcr.io/<your GitHub user>/ai-creator-os-gpu-worker:latest
     runpod_pod_id: str = ""  # hourly machine the app may start/stop (http_worker)
     video_worker_url: str = ""
     video_worker_token: SecretStr = SecretStr("")
@@ -172,6 +176,23 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+VISUALS = ("motion_graphics", "ai_video")
+
+
+def default_visuals() -> str:
+    """CREATOR_OS_DEFAULT_VISUALS, or motion_graphics when it is unset or not a known mode."""
+    v = (get_settings().default_visuals or "").strip().lower()
+    return v if v in VISUALS else "motion_graphics"
+
+
+def apply_default_visuals(params: dict) -> dict:
+    """A run that didn't choose its visuals gets the default. Motion graphics leaves the params
+    as they were, so default runs look exactly as they did before this setting existed."""
+    if "visuals" not in params and default_visuals() == "ai_video":
+        params = {**params, "visuals": "ai_video"}
+    return params
 
 
 def reset_settings() -> None:

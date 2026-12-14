@@ -392,8 +392,10 @@ def graph():
 
 
 def create_run(params: dict | None = None) -> str:
+    from ..config import apply_default_visuals
+
     with session() as s:
-        r = Run(params=params or {}, status="queued")
+        r = Run(params=apply_default_visuals(params or {}), status="queued")
         s.add(r)
         s.flush()
         return r.id

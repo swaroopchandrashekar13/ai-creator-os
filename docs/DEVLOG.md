@@ -1,5 +1,26 @@
 # Development log
 
+## 2026-12-14: one-command GPU setup for AI video (branch feature/gpu-setup)
+
+### Built
+- Model and GPU picked together from a fresh look at open video models: Wan 2.2 TI2V-5B (Apache-2.0) on a 48 GB card
+  for `fast` and `standard` (one shared endpoint), Wan 2.2 T2V-A14B on an 80 GB card for `high`. LTX-2.5 left the
+  defaults (licence conditions). Profiles now carry their GPU list, disk size and the tier's price.
+- `creator-os gpu-setup`: reads the RunPod key from backend/.env or Settings, checks the GHCR image can be pulled,
+  shows the plan and the 6-minute estimate, asks, creates or updates the RunPod template and scale-to-zero endpoint,
+  sends a test clip through the pipeline's own provider code, records its cost, and writes the endpoint, price and
+  measured time into backend/.env without touching other lines. `gpu-status` and `gpu-teardown` too.
+- A profile can have its own endpoint and price, so `high` runs on its own 80 GB endpoint.
+- `CREATOR_OS_DEFAULT_VISUALS` (motion_graphics | ai_video) for runs that don't choose, scheduled runs included; the
+  dashboard's Visuals select starts on it; `cli run --visuals`; the MCP tool passes an explicit choice through.
+- Worker: uses RunPod's model cache when present, preloads the model while a worker starts, shares weights between
+  the text and image pipelines, re-encodes clips too big to return, reports load and generation time separately.
+- `.github/workflows/gpu-worker.yml` builds gpu-worker/ into ghcr.io/<owner>/ai-creator-os-gpu-worker.
+- Tests no longer pick up gpu-setup's lines from backend/.env.
+
+### Not verified
+- Nothing was run on a real GPU or a real RunPod account; RunPod's REST API is faked in the tests.
+
 ## 2026-12-14: varied visuals without research specs; fair duplicate check
 
 ### Fixed

@@ -244,6 +244,10 @@ def _latest_run(statuses: tuple[str, ...] = ()) -> str:
 
 
 # ----------------------------------------------------------------------------- tools: runs
+class _NotAI(Exception):
+    """The run will use motion graphics, so there is nothing about AI video to warn about."""
+
+
 @server.tool(annotations=WRITE)
 def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", niche: str = "", write_script_myself: bool = True,
                 llm_provider: str = "", shorts: int = 0, visuals: str = "", video_profile: str = "", video_start_from: str = "",
@@ -254,8 +258,9 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
     LLM chain writes it.
     llm_provider (optional): the provider to try first for this run's language steps, e.g. claude_code, codex, assistant
     (this chat), gemini. The rest of the configured chain stays as fallback. shorts: how many Shorts (1-5, default 2).
-    visuals (optional): "motion_graphics" (default) or "ai_video" (opt-in clips from an open-source video model on rented
-    GPU; only when the user asks for it, since it can cost money). video_profile: fast, standard or high (or a custom
+    visuals (optional): "motion_graphics" or "ai_video" (clips from an open-source video model on rented GPU; it can cost
+    money). Leave it empty to use the server's default (CREATOR_OS_DEFAULT_VISUALS, motion_graphics unless the owner
+    changed it); pass ai_video only when the user asks for it. video_profile: fast, standard or high (or a custom
     profile from the server's settings). video_start_from: auto, keyframe or text. Any clip that fails uses motion graphics.
     wait_seconds (0-45): how long to wait for the first thing that needs you. Returns the brief, pending LLM tasks for you,
     or the run status to follow with get_run_status, plus any warnings about what is set up."""
@@ -264,18 +269,20 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
     if shorts and not 1 <= shorts <= 5:
         raise ToolError("shorts must be from 1 to 5 (or leave it out for 2).")
     warnings = []
-    vis = {"": "", "default": "", "motion_graphics": "", "motion graphics": "", "graphics": "",
+    vis = {"": "", "default": "", "motion_graphics": "motion_graphics", "motion graphics": "motion_graphics", "graphics": "motion_graphics",
            "ai": "ai_video", "ai_video": "ai_video", "ai video": "ai_video", "video_model": "ai_video"}.get(visuals.strip().lower())
     if vis is None:
-        raise ToolError("visuals must be motion_graphics (default) or ai_video.")
+        raise ToolError("visuals must be motion_graphics or ai_video (or empty for the server's default).")
     start = video_start_from.strip().lower() or ""
     if start in ("image", "picture"):
         start = "keyframe"
     if start not in ("", "auto", "keyframe", "text"):
         raise ToolError("video_start_from must be auto, keyframe or text.")
-    if vis:
+    if vis != "motion_graphics":
         try:
             vg = _call("GET", "/api/video-gen")
+            if not vis and vg.get("default_visuals") != "ai_video":
+                raise _NotAI
             if not vg.get("configured"):
                 warnings.append(f"AI video is not set up ({vg.get('detail') or 'no GPU provider'}), so this run will wait up to "
                                 "the configured time for a GPU and then use motion graphics.")
@@ -284,8 +291,8 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
                                 "the video will use motion graphics.")
             if video_profile and video_profile not in (vg.get("profiles") or {}):
                 raise ToolError(f"Unknown video_profile {video_profile!r}; choose from {', '.join(vg.get('profiles') or {})}.")
-        except ServerUnreachable:
-            pass  # the start below gives the real error
+        except (ServerUnreachable, _NotAI):
+            pass  # unreachable: the start below gives the real error
     try:
         prov = _call("GET", "/api/llm/providers")
     except ToolError:
@@ -305,7 +312,8 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
             **({"topic_title": topic_title} if topic_title else {}), **({"topic_angle": angle} if angle else {}),
             **({"niche": niche} if niche else {}), **({"llm_provider": llm_provider} if llm_provider else {}),
             **({"shorts": shorts} if shorts else {}), **({"visuals": vis} if vis else {}),
-            **({"video_profile": video_profile} if vis and video_profile else {}), **({"video_start_from": start} if vis and start else {})}
+            **({"video_profile": video_profile} if vis != "motion_graphics" and video_profile else {}),
+            **({"video_start_from": start} if vis != "motion_graphics" and start else {})}
     run_id = _call("POST", "/api/runs", json=body)["run_id"]
     run = _wait(run_id, wait_seconds)
     if run["status"] == "awaiting_script":

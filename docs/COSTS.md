@@ -17,8 +17,9 @@ video plus about the same in intermediates) and electricity or VM time. Measured
 ## Optional AI video clips
 
 Off by default. When you pick AI video for a run, clips are made on a GPU you rent and cost
-roughly $0.03 (`fast`), $0.16 (`standard`) or $0.75 (`high`) each at list prices, so about $2 to $9
-for a 6-minute video before the cap. Each video is capped at `CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO`
+roughly $0.09 (`fast`), $0.17 (`standard`) or $1.00 (`high`) each at RunPod's December 2026 prices,
+so about $5 (`fast`) or $9 (`standard`) for a 6-minute video before the cap. `gpu-setup` measures the real
+figure with a test clip. Each video is capped at `CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO`
 ($5) and GPU spending at `CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD` ($40) a month. When those don't
 cover every clip, the app picks which scenes get AI footage before sending anything (picture
 scenes first, spread through the video) and the rest use motion graphics. GPU spend is recorded as `gpu:<provider>` and also counts

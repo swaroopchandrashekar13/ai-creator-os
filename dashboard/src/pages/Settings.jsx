@@ -95,23 +95,22 @@ function VideoGen({ st, onSaved }) {
   return (
     <Card title="AI video (optional)" right={<Badge s={d?.configured ? 'active' : 'planned'} />}>
       <p className="muted">
-        Off unless you pick "AI video clips" when you start a run. Clips are made by an open-source video model on a GPU you rent;
-        any clip that fails, times out or would pass a spending cap uses motion graphics. Provider, limits and prices are set in the
-        server's .env (CREATOR_OS_VIDEO_GEN_*). See docs/AI_VIDEO.md.
+        Used when you pick "AI video clips" for a run, or for every run when CREATOR_OS_DEFAULT_VISUALS=ai_video. Clips are made by an
+        open-source video model on a GPU you rent; any clip that fails, times out or would pass a spending cap uses motion graphics.
+        To set it up, save your RunPod key here (or in .env) and run <code>python -m creator_os.cli gpu-setup</code> in the backend
+        folder: it creates the endpoint, makes a test clip and writes the settings. See docs/AI_VIDEO.md.
       </p>
       <Err error={v.error} />
       {d && (
         <table><tbody>
           <tr><td>Provider</td><td>{d.provider || 'none'} {d.hourly && '(hourly machine, stopped when idle)'} {d.detail && <span className="muted">· {d.detail}</span>}</td></tr>
-          <tr><td>Quality profiles</td><td>{Object.entries(d.profiles).map(([k, p]) => <div key={k}><b>{k}</b> {p.model} <span className="muted">· {p.license} · about {p.est_gpu_s_per_clip} GPU s per clip (estimate)</span></div>)}</td></tr>
-          <tr><td>Defaults</td><td>profile {d.default_profile} · start from {d.start_from} · graphics overlay {d.overlay}</td></tr>
+          <tr><td>Quality profiles</td><td>{Object.entries(d.profiles).map(([k, p]) => <div key={k}><b>{k}</b> {p.model} <span className="muted">· {p.license} · about {p.est_gpu_s_per_clip} GPU s per clip at ${p.usd_per_hour}/h{p.own_endpoint ? ' · own endpoint' : ''}</span></div>)}</td></tr>
+          <tr><td>Defaults</td><td>visuals {d.default_visuals === 'ai_video' ? 'AI video clips' : 'motion graphics'} · profile {d.default_profile} · start from {d.start_from} · graphics overlay {d.overlay}</td></tr>
           <tr><td>Limits</td><td>${d.limits.max_usd_per_video} per video · ${d.limits.monthly_budget_usd} per month (spent ${d.spent_this_month_usd}) · {d.limits.max_minutes_per_video} min per video · {d.limits.clip_timeout_s}s per clip · {d.limits.clip_retries} retries · {d.limits.max_parallel_jobs} jobs at once</td></tr>
           <tr><td>Paid calls</td><td>{d.paid_calls_enabled ? 'allowed' : 'disabled (real GPU jobs are not sent)'}</td></tr>
         </tbody></table>)}
-      {d?.provider && d.provider !== 'mock' && <>
-        <SecretField name="runpod_api_key" label="RunPod API key" configured={has('runpod_api_key')} onSaved={onSaved} />
-        <SecretField name="video_worker_token" label="GPU worker token" configured={has('video_worker_token')} onSaved={onSaved} />
-      </>}
+      {d && d.provider !== 'mock' && <SecretField name="runpod_api_key" label="RunPod API key" configured={has('runpod_api_key')} onSaved={onSaved} />}
+      {d?.provider === 'http_worker' && <SecretField name="video_worker_token" label="GPU worker token" configured={has('video_worker_token')} onSaved={onSaved} />}
       {d?.provider && <button onClick={run} disabled={test?.running}>Check connection</button>}
       {test && !test.running && <span className={test.ok ? 'ok' : 'error'}> {test.ok ? 'Reachable' : 'Not reachable'}: {test.detail}</span>}
       <p className="muted small">The check only asks the provider whether it is up; it doesn't start a machine or run a job.</p>

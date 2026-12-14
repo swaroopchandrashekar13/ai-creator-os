@@ -127,9 +127,13 @@ def start_run(body: dict = Body(default={})):
             params["llm_chain"] = chain_with_preference(body["llm_provider"])
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
-    visuals = body.get("visuals") or "motion_graphics"
+    from ..config import default_visuals
+
+    visuals = body.get("visuals") or default_visuals()  # CREATOR_OS_DEFAULT_VISUALS when the run doesn't choose
     if visuals not in ("motion_graphics", "ai_video"):
-        raise HTTPException(400, "visuals must be 'motion_graphics' (default) or 'ai_video'")
+        raise HTTPException(400, "visuals must be 'motion_graphics' or 'ai_video'")
+    if body.get("visuals") == "motion_graphics" and default_visuals() == "ai_video":
+        params["visuals"] = "motion_graphics"  # an explicit choice beats the default
     est = costs.estimate_video_cost(900, n_shorts=params.get("shorts", 2))
     if visuals == "ai_video":  # opt-in only; the default run never touches the GPU code
         from ..agents.ai_video import rough_clip_count
@@ -555,7 +559,16 @@ def video_gen_test():
         if not ok:
             return {"ok": False, "detail": why}
         h = p.health()
-        return {"ok": bool(h.get("ok")), "detail": h.get("detail", "")}
+        result = {"ok": bool(h.get("ok")), "detail": h.get("detail", "")}
+        # Profiles on their own endpoint (e.g. "high" on an 80 GB card) are checked too.
+        extra = sorted({pr["endpoint_id"] for pr in video_gen.profiles().values() if pr.get("endpoint_id")} - {getattr(p, "endpoint", "")})
+        for ep in extra:
+            try:
+                eh = video_gen.get_provider(endpoint=ep).health()
+                result["detail"] += f" · endpoint {ep}: {eh.get('detail', 'ok')}"
+            except video_gen.VideoGenError as e:
+                result.update(ok=False, detail=result["detail"] + f" · endpoint {ep}: {e}")
+        return result
     except video_gen.ComputeUnavailable as e:
         return {"ok": False, "detail": str(e)}
     except Exception as e:  # noqa: BLE001 - report, never 500

@@ -91,11 +91,15 @@ def test_profiles_override_and_spec(monkeypatch, tmp_path):
 
     img = tmp_path / "k.png"
     Image.new("RGB", (100, 50)).save(img)
-    _, prof = vg.get_profile("high")
+    _, prof = vg.get_profile("standard")  # Wan 2.2 TI2V-5B: one checkpoint for text and image starts
     spec = vg.clip_spec(prof, "a harbour", "text", True, str(img), 7)
     assert (spec["width"], spec["height"]) == (prof["height"], prof["width"])  # vertical Shorts swap the frame
-    assert spec["model"] == prof["model_i2v"] and spec["image_b64"]
-    assert vg.clip_spec(prof, "a harbour", "", False, None, 7)["model"] == prof["model"]
+    assert spec["model"] == prof["model"] and spec["image_b64"]
+    _, high = vg.get_profile("high")  # text-to-video only: the start image is dropped, the second guidance scale sent
+    spec = vg.clip_spec(high, "a harbour", "", False, str(img), 7)
+    assert spec["model"] == high["model"] and "image_b64" not in spec and spec["guidance_2"] == high["guidance_2"]
+    prof_i2v = {**high, "model_i2v": "Wan-AI/Wan2.2-I2V-A14B-Diffusers"}  # a custom profile with its own image model
+    assert vg.clip_spec(prof_i2v, "a harbour", "", False, str(img), 7)["model"] == prof_i2v["model_i2v"]
 
 
 def test_plan_clips_start_image_and_shorts(monkeypatch, tmp_path):

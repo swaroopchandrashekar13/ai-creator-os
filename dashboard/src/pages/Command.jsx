@@ -21,14 +21,17 @@ export default function Command() {
   const [topic, setTopic] = useState('')
   const [custom, setCustom] = useState('')
   const [estimate, setEstimate] = useState(null)
-  const [visuals, setVisuals] = useState('motion_graphics')
+  const [visualsChoice, setVisuals] = useState(null)
   const [profile, setProfile] = useState('')
   const [startFrom, setStartFrom] = useState('')
   const vg = useApi('/api/video-gen')
+  const defaultVisuals = vg.data?.default_visuals || 'motion_graphics'  // CREATOR_OS_DEFAULT_VISUALS on the server
+  const visuals = visualsChoice || defaultVisuals
   const ai = visuals === 'ai_video'
   const body = {
     ...(custom.trim() ? { topic_title: custom.trim() } : topic ? { topic_slug: topic } : {}),
-    ...(ai ? { visuals, ...(profile ? { video_profile: profile } : {}), ...(startFrom ? { video_start_from: startFrom } : {}) } : {}),
+    visuals,
+    ...(ai ? { ...(profile ? { video_profile: profile } : {}), ...(startFrom ? { video_start_from: startFrom } : {}) } : {}),
   }
   const start = () => api.post('/api/runs', body).then((r) => { setEstimate(r.estimate); setCustom(''); reload() }).catch((e) => alert(e.message))
   if (!data) return <Err error={error} />
@@ -55,8 +58,8 @@ export default function Command() {
         <div className="row">
           <label className="small">Visuals{' '}
             <select value={visuals} onChange={(e) => setVisuals(e.target.value)}>
-              <option value="motion_graphics">Motion graphics (default, free)</option>
-              <option value="ai_video">AI video clips on a rented GPU (opt-in)</option>
+              <option value="motion_graphics">Motion graphics (free){defaultVisuals === 'motion_graphics' ? ', default' : ''}</option>
+              <option value="ai_video">AI video clips on a rented GPU (paid){defaultVisuals === 'ai_video' ? ', default' : ''}</option>
             </select>
           </label>
           {ai && (
@@ -64,7 +67,7 @@ export default function Command() {
               <label className="small">Quality{' '}
                 <select value={profile} onChange={(e) => setProfile(e.target.value)}>
                   <option value="">Default ({vg.data?.default_profile || 'standard'})</option>
-                  {Object.entries(vg.data?.profiles || {}).map(([k, p]) => <option key={k} value={k}>{p.label || k} · {p.model}</option>)}
+                  {Object.entries(vg.data?.profiles || {}).map(([k, p]) => <option key={k} value={k}>{p.label || k} · about {usd(p.est_gpu_s_per_clip * p.usd_per_hour / 3600)} a clip</option>)}
                 </select>
               </label>
               <label className="small">Start each clip from{' '}

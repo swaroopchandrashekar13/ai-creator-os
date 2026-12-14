@@ -12,6 +12,7 @@ from __future__ import annotations
 import threading
 import time
 
+from .config import apply_default_visuals
 from .db import Run, Setting, session, utcnow
 from .logging_setup import get_logger
 
@@ -127,6 +128,7 @@ class Worker:
             self._stop.wait(max(5, get_settings().video_gen_poll_seconds))
 
     def enqueue(self, params: dict) -> str:
+        params = apply_default_visuals(params)
         with session() as s:
             r = Run(params=params, status="queued")
             s.add(r)

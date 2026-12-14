@@ -25,7 +25,9 @@ The app sends `{"input": spec}`:
  "seed": 1001, "image_b64": "<optional JPEG start image>"}
 ```
 
-and expects `{"video_b64": "<mp4>"}` (or `{"video_url": "https://..."}`). A request that can never
+`guidance_2` is added for Wan 2.2 A14B. The worker returns `{"video_b64": "<mp4>", "seconds": <generation
+time>, "load_seconds": <model load time in this job>}` (or `{"video_url": "https://..."}`); clips over
+`MAX_OUTPUT_BYTES` are re-encoded smaller first. A request that can never
 work comes back as `{"error": "bad input: ..."}`, which the app does not retry.
 
 ## Settings (environment variables)
@@ -39,7 +41,11 @@ work comes back as `{"error": "bad input: ..."}`, which the app does not retry.
 | `MAX_PIXELS` | `921600` | Largest width × height accepted (1280×720) |
 | `CPU_OFFLOAD` | off | `1` fits larger models on smaller cards, more slowly |
 | `JOB_TTL_S` | `1800` | `http` mode: how long finished clips are kept in memory |
-| `HF_HOME` | `/root/.cache/huggingface` | Model cache; mount a persistent volume here |
+| `PRELOAD_MODELS` | none | Comma-separated model ids loaded while a serverless worker starts, so jobs only generate (`gpu-setup` sets it) |
+| `MAX_OUTPUT_BYTES` | `7000000` | Clips larger than this are re-encoded before they are returned |
+| `HF_HOME` | `/root/.cache/huggingface` | Model cache on the container disk; RunPod's model cache (`/runpod-volume/huggingface-cache`) is used instead when the endpoint has one |
+
+The image is built by `.github/workflows/gpu-worker.yml` and deployed by `python -m creator_os.cli gpu-setup`.
 
 Some models (for example LTX-2.x) need you to accept their licence on Hugging Face and set
 `HF_TOKEN` in the worker's environment. Keep that token in your provider's secret settings,

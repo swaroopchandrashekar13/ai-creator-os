@@ -149,7 +149,7 @@ def _plan(m: dict) -> None:
     _, prof = vg.get_profile(m["profile"])
     est_clip = _clip_usd(m, _billable_s(m, prof["est_gpu_s_per_clip"]))
     try:
-        prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+        prov = _provider(m)
         set_up = prov.configured()[0]
     except vg.ComputeUnavailable:
         set_up = False
@@ -236,8 +236,15 @@ def _stop_sending(m: dict, reason: str) -> None:
     _note(m, reason)
 
 
+def _provider(m: dict) -> vg.Provider:
+    """The run's provider, on the endpoint its profile runs on (a profile may have its own)."""
+    return vg.get_provider(m["provider"] if m["provider"] != "none" else None, endpoint=m.get("endpoint_id") or None)
+
+
 def _clip_usd(m: dict, gpu_s: float) -> float:
-    return 0.0 if m["provider"] == "mock" else gpu_s * get_settings().video_gen_usd_per_hour / 3600.0
+    if m["provider"] == "mock":
+        return 0.0
+    return gpu_s * float(m.get("usd_per_hour") or get_settings().video_gen_usd_per_hour) / 3600.0
 
 
 def _billable_s(m: dict, gpu_s: float, delay_s: float = 0.0) -> float:
@@ -296,6 +303,7 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
         else:
             pname, prof = vg.get_profile(p.profile)
             m = {"profile": pname, "model": prof["model"], "provider": st.video_gen_provider or "none", "created_at": _iso(_now()),
+                 "endpoint_id": prof.get("endpoint_id", ""), "usd_per_hour": vg.profile_usd_per_hour(prof),
                  "deadline": _iso(_now() + timedelta(minutes=st.video_gen_max_minutes_per_video)), "clips": plan_clips(p),
                  "spent_usd": 0.0, "gpu_seconds": 0.0, "notes": [], "final": False}
             est = costs.estimate_ai_video_cost(len(m["clips"]), pname)
@@ -325,7 +333,7 @@ class AIVideoAgent(Agent[AIVideoIn, AIVideoOut]):
         st = get_settings()
         now = _now()
         try:
-            prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+            prov = _provider(m)
             ok, why = prov.configured()
             if not ok:
                 raise vg.ComputeUnavailable(why)
@@ -459,7 +467,7 @@ def cancel_run(run_id: str) -> int:
     m = load_json(path)
     n = 0
     try:
-        prov = vg.get_provider(m["provider"] if m["provider"] != "none" else None)
+        prov = _provider(m)
     except vg.ComputeUnavailable:
         prov = None
     now = _now()

@@ -23,6 +23,13 @@ os.environ.update({
     # backend/.env is read too when tests run from backend/: blank the owner's CLI choices so tests see the defaults
     "CREATOR_OS_CLAUDE_CODE_MODEL_FAST": "", "CREATOR_OS_CLAUDE_CODE_MODEL_SMART": "", "CREATOR_OS_CLAUDE_CODE_EXTRA_ARGS": "",
     "CREATOR_OS_CODEX_MODEL_FAST": "", "CREATOR_OS_CODEX_MODEL_SMART": "", "CREATOR_OS_CODEX_EXTRA_ARGS": "",
+    # ... and what `creator-os gpu-setup` writes there, so no test reaches a real GPU endpoint
+    "CREATOR_OS_DEFAULT_VISUALS": "", "CREATOR_OS_VIDEO_GEN_PROVIDER": "", "CREATOR_OS_VIDEO_GEN_PROFILES": "{}",
+    "CREATOR_OS_RUNPOD_ENDPOINT_ID": "", "CREATOR_OS_RUNPOD_API_KEY": "", "CREATOR_OS_ALLOW_PAID_CALLS": "false",
+    "CREATOR_OS_VIDEO_GEN_DEFAULT_PROFILE": "standard", "CREATOR_OS_VIDEO_GEN_USD_PER_HOUR": "1.34",
+    "CREATOR_OS_VIDEO_GEN_SERVERLESS_IDLE_S": "5", "CREATOR_OS_VIDEO_GEN_CLIP_TIMEOUT_S": "1200",
+    "CREATOR_OS_DAILY_BUDGET_USD": "0", "CREATOR_OS_MONTHLY_BUDGET_USD": "0", "CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO": "5",
+    "CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD": "40",
 })
 sys.path.insert(0, str(ROOT / "backend"))
 

@@ -5,14 +5,16 @@ This option, which is **off unless you pick it for a run**, replaces scene backg
 from an open-source video model running on a GPU that you rent. Charts, titles, numbers and
 captions are still drawn by the motion-graphics renderer on top, so data scenes stay exact.
 
-Nothing about the normal workflow changes: a run without `visuals: "ai_video"` never calls
+Nothing about the normal workflow changes unless you make AI clips the default
+(`CREATOR_OS_DEFAULT_VISUALS=ai_video`): a run without `visuals: "ai_video"` never calls
 the GPU provider, never waits for a GPU and costs the same as before. Approval and upload work
 exactly as before: nothing is uploaded until you approve it on the Publishing page.
 
-> Status: the app side (job handling, fallbacks, budgets, rendering, dashboard, MCP option) is
-> tested end to end with a stand-in GPU that makes test clips with ffmpeg. The GPU worker in
-> `gpu-worker/` has **not been run on a real GPU**. Expect to adjust it (diffusers version, model
-> ids) the first time you try it on your own provider account.
+> Status: the app side (job handling, fallbacks, budgets, rendering, dashboard, MCP option, and
+> the `gpu-setup` command against a fake RunPod API) is tested end to end with a stand-in GPU that
+> makes test clips with ffmpeg. The GPU worker in `gpu-worker/` has **not been run on a real GPU**.
+> `gpu-setup`'s test clip is the first real check; if it fails, the endpoint's logs in the RunPod
+> console say why (often a diffusers version to pin).
 
 ## How it works
 
@@ -62,37 +64,43 @@ clips and the rest of the run carries on:
 The Publishing page shows how many clips came from the model, what they cost and why any fell
 back. `get_run_status` in the MCP tools shows the same summary.
 
-## Choosing a provider
+## Picking the model and the GPU
 
-Two kinds of rented compute are supported. Prices are list prices checked in December 2026 and
-change often: check the provider's page before you set `USD_PER_HOUR`.
+The model decides how much GPU memory a clip needs, and the memory decides which GPU you rent, so
+they are picked together. Open video models checked in December 2026:
 
-| | Pay-per-second serverless | Hourly GPU machine |
-|---|---|---|
-| Supported provider | RunPod Serverless (`runpod_serverless`) | Any machine running `gpu-worker/server.py` (`http_worker`); RunPod Pods can also be started and stopped by the app |
-| You pay for | Each worker from its cold start, through the clip, to the end of its idle window | Every hour the machine is on, busy or idle |
-| Example price | RTX 4090 about $1.34/h, A100 80 GB about $2.99/h, H100 about $5.89/h (RunPod serverless flex) | RunPod Pods: RTX 4090 about $0.34/h community or $0.89/h secure; A100 80 GB about $1.19 to $2.09/h |
-| Parallel clips | Up to `MAX_PARALLEL_JOBS` workers at once | One clip at a time per machine |
-| Good for | Occasional videos, no idle cost | Many videos in a batch; cheaper per GPU hour but slower |
-
-Modal (L40S about $1.99/h, A100 about $2.69/h) and other serverless GPU services can run the
-same worker code, but the app has no adapter for them yet; the `http_worker` mode works with any
-host that exposes the worker over HTTPS.
-
-The app does not create accounts, sign in to providers or rent anything for you. You create the
-account, the endpoint or pod, and paste the key.
-
-## Quality profiles
-
-| Profile | Model | Clip | Licence | Planning figure per clip |
+| Model | Size | Licence | Fits on | Notes |
 |---|---|---|---|---|
-| `fast` | Lightricks LTX-2.5 (distilled, 8 steps) | 960×544, ~5 s at 24 fps | LTX-2 Community License: free commercial use under $10M yearly revenue | ~90 GPU s |
-| `standard` (default) | Wan 2.2 TI2V-5B | 1280×704, ~5 s at 24 fps | Apache-2.0 | ~420 GPU s on a 24 GB card |
-| `high` | Wan 2.2 A14B (T2V / I2V) | 1280×720, ~5 s at 16 fps | Apache-2.0 | ~900 GPU s; needs an 80 GB card |
+| **Wan 2.2 TI2V-5B** | 5B | Apache-2.0 | 48 GB comfortably (24 GB only with offloading) | One checkpoint for text and image starts, 1280×704 at 24 fps, 5 s. **The pick for `fast` and `standard`.** |
+| **Wan 2.2 T2V-A14B** | 14B active (MoE) | Apache-2.0 | 80 GB | Sharper motion and detail; about 4x the GPU time. **The pick for `high`.** |
+| LTX-2.5 | 22B | LTX Community License (paid above $10M revenue) | 32 GB+ | Fast, but the licence has conditions; not a default any more. |
+| HunyuanVideo 1.5 | 8.3B | Tencent licence: not for the EU, UK or South Korea | 24 GB+ | Left out for its territory limits. |
+| MiniMax H3 | 33B | Excludes the US, EU, UK and South Korea | 80 GB | Left out for its territory limits. |
+| Kandinsky 6.0, LongCat-Video | 3B to 29B | MIT | 24 to 80 GB | Possible later; less tested with diffusers. |
+| Wan 2.5 and later | | Not open-weight | | Hosted only. |
 
-The GPU-seconds figures come from model cards and public benchmarks, not from measurements
-here; they are what the cost estimate uses. Tencent's HunyuanVideo 1.5 is not a default because
-its licence excludes the EU, UK and South Korea.
+Profiles and the GPUs that `gpu-setup` rents for them (RunPod Serverless prices, read from
+runpod.io/pricing on 2026-12-14; check before you rely on them):
+
+| Profile | Model | Clip | GPU (in priority order) | Price | Planning figure per clip |
+|---|---|---|---|---|---|
+| `fast` | Wan 2.2 TI2V-5B, 25 steps | 960×544, 5 s at 24 fps | L40S, RTX 6000 Ada, L40 (48 GB PRO), then A6000, A40 | $1.89/h | ~150 GPU s |
+| `standard` (default) | Wan 2.2 TI2V-5B, 40 steps | 1280×704, 5 s at 24 fps | same endpoint as `fast` | $1.89/h | ~300 GPU s |
+| `high` | Wan 2.2 T2V-A14B | 1280×720, 5 s at 16 fps | A100 80 GB, then H100 | $2.99/h | ~1200 GPU s |
+
+`fast` and `standard` run the same model, so they share one endpoint; `high` gets its own,
+because it needs a bigger card. `high` is text-to-video only: an image-to-video A14B would need a
+second 80 GB endpoint, so its clips start from the scene's text prompt. A 48 GB card is chosen for
+the 5B model because the model, its text encoder and decoding 121 frames at 720p don't fit on a
+24 GB card without moving parts to the CPU, which makes every clip much slower.
+
+The planning figures are estimates from model cards and public benchmarks. `gpu-setup` replaces
+the figure for the profile it deploys with the time its test clip actually took, and the cost
+estimates use that from then on.
+
+Wan 2.2's 4-step "Lightning" LoRAs would cut the time per clip by about 10x, but loading them in
+diffusers is unreliable at the moment (black or NaN frames reported on recent versions), so the
+profiles don't use them yet.
 
 No model is guaranteed to look right. AI clips can show wrong details, warped hands, garbled text
 or faces that look like real people, and they don't know what a real event looked like. Watch
@@ -100,25 +108,46 @@ every AI scene before you approve, and keep the motion-graphics overlay for anyt
 be accurate. Nothing here predicts views or channel growth.
 
 You can change or add profiles with `CREATOR_OS_VIDEO_GEN_PROFILES` (JSON, merged over the
-defaults), for example:
+defaults; `gpu-setup` writes its endpoint ids and measured times there), for example:
 
 ```
-CREATOR_OS_VIDEO_GEN_PROFILES={"standard": {"steps": 30}, "cheap": {"model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "width": 832, "height": 480, "frames": 121, "fps": 24, "steps": 25, "guidance": 5.0, "est_gpu_s_per_clip": 200, "license": {"license": "Apache-2.0", "commercial_use": true}}}
+CREATOR_OS_VIDEO_GEN_PROFILES='{"standard": {"steps": 30}, "cheap": {"model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "width": 832, "height": 480, "frames": 121, "fps": 24, "steps": 25, "guidance": 5.0, "est_gpu_s_per_clip": 120, "license": {"license": "Apache-2.0", "commercial_use": true}}}'
 ```
+
+A profile can carry its own `endpoint_id` and `usd_per_hour`, for a model on its own endpoint.
+
+### Serverless or an hourly machine
+
+| | Pay-per-second serverless | Hourly GPU machine |
+|---|---|---|
+| Supported provider | RunPod Serverless (`runpod_serverless`), set up by `gpu-setup` | Any machine running `gpu-worker/server.py` (`http_worker`); RunPod Pods can also be started and stopped by the app |
+| You pay for | Each worker from its start, through the clip, to the end of its idle window | Every hour the machine is on, busy or idle |
+| Example price | 48 GB (L40S) $1.89/h, A100 80 GB $2.99/h, H100 $5.89/h | RunPod Pods: L40S about $1.09/h, A100 80 GB about $2.09/h, H100 about $2.89/h |
+| Parallel clips | Up to `MAX_PARALLEL_JOBS` workers at once | One clip at a time per machine |
+| Good for | A few videos a week, nothing to pay while idle | Many videos in one batch; cheaper per GPU hour, but you pay for idle time |
+
+Serverless is the default because a channel making a few videos a week would pay for many idle
+hours on a machine. Modal and other serverless GPU services can run the same worker code, but the
+app has no adapter for them yet; `http_worker` works with any host that exposes the worker over HTTPS.
+
+The app never creates provider accounts, signs in or adds payment details. You create the RunPod
+account, add credit and make the API key; `gpu-setup` then uses that key to create the endpoint.
 
 ## Expected cost
 
-A 6-minute video is roughly 45 long-form clips plus about 10 for two Shorts. At the default
-prices (serverless RTX 4090 at $1.34/h; A100 at $2.99/h for `high`):
+A 6-minute video is roughly 45 long-form clips plus about 10 for two Shorts:
 
 | Profile | Per clip | About 55 clips | With the default $5 per-video cap |
 |---|---|---|---|
-| `fast` | ~$0.03 | ~$1.80 | all clips AI |
-| `standard` | ~$0.16 | ~$8.60 | about 30 clips AI, picked as described below; the rest motion graphics |
-| `high` | ~$0.75 | ~$41 | about 6 clips AI, for picture scenes |
+| `fast` | ~$0.09 | ~$5 | nearly all clips AI |
+| `standard` | ~$0.17 | ~$9 | about 30 clips AI, picked as described below; the rest motion graphics |
+| `high` | ~$1.00 | ~$55 | about 5 clips AI, for picture scenes |
 
-Cold starts, model downloads and idle time are not in these figures, but the spending caps count
-them as they happen. When you start an AI run, the dashboard and the API show the estimate.
+These are estimates until `gpu-setup`'s test clip measures the real time on your endpoint. The
+first clip after an idle spell also pays for the worker's start (loading the model, and on a brand
+new endpoint downloading it, about 10 to 20 GB for the 5B model). To let `standard` make every
+clip of a 6-minute video, raise the per-video cap, for example `gpu-setup --max-usd-per-video 12`.
+When you start an AI run, the dashboard and the API show the estimate.
 
 ### When the budget doesn't cover every clip
 
@@ -174,13 +203,13 @@ first few videos.
 | `VIDEO_GEN_MAX_USD_PER_VIDEO` | `5.00` | Small faceless channels typically earn little or nothing per video for months; keeping each video under a few dollars lets you try AI visuals on 6 to 8 videos a month without much risk |
 | `VIDEO_GEN_MONTHLY_BUDGET_USD` | `40.00` | About two videos a week at the cap |
 | `VIDEO_GEN_MAX_MINUTES_PER_VIDEO` | `180` | The rest of the pipeline takes minutes; three hours keeps a run finishing the same day |
-| `VIDEO_GEN_CLIP_TIMEOUT_S` | `1200` | Twice the slowest planning figure for `standard`, to allow for queues and cold starts |
+| `VIDEO_GEN_CLIP_TIMEOUT_S` | `1200` | Four times the planning figure for `standard`, to allow for queues and cold starts; `gpu-setup --profile high` raises it to 3000 |
 | `VIDEO_GEN_CLIP_RETRIES` | `2` | Most failures are transient; more retries mostly pay for the same failure |
 | `VIDEO_GEN_MAX_PARALLEL_JOBS` | `3` | Finishes a typical video in about 2 hours on `standard` without many workers at once |
 | `VIDEO_GEN_WAIT_FOR_GPU_MINUTES` | `15` | Long enough for a cold start, short enough not to hold the run |
 | `VIDEO_GEN_IDLE_STOP_MINUTES` | `10` | Stops an hourly machine soon after the last clip |
 | `VIDEO_GEN_POD_LEASE_MINUTES` | `30` | RunPod's own stop time for a pod the app manages, moved forward while it's used; longer than a typical wait in the queue, short enough to limit the cost if the app goes away |
-| `VIDEO_GEN_SERVERLESS_IDLE_S` | `5` | RunPod Serverless's default idle timeout; billed after each clip |
+| `VIDEO_GEN_SERVERLESS_IDLE_S` | `5` | RunPod Serverless's default idle timeout; `gpu-setup` sets its endpoints to 60 s (and this to match) so a worker stays loaded between a run's clips instead of loading the model again for each one |
 
 Raise them in `backend/.env` once you've seen what a few videos cost. The GPU spend also counts
 toward the global daily and monthly budgets, and nothing is sent at all unless
@@ -188,30 +217,68 @@ toward the global daily and monthly budgets, and nothing is sent at all unless
 
 ## Setup
 
-### 1. Build the worker image
+### The short way: one command
 
-```
-cd gpu-worker
-docker build -t <your-registry>/creator-os-video-worker:latest .
-docker push <your-registry>/creator-os-video-worker:latest
-```
+You need a RunPod account with credit, and the worker image on GitHub's container registry.
 
-See `gpu-worker/README.md` for the worker's settings (`ALLOWED_MODELS`, `CPU_OFFLOAD`, …).
+1. **Create the RunPod account and add credit.** Sign up at runpod.io, open **Billing** and add
+   credit (RunPod is prepaid; $10 to $25 is enough to start). RunPod's own default spend limit is
+   $80 an hour across your account; you can lower it under Billing.
+2. **Make an API key.** In RunPod, **Settings → API Keys → Create API Key**, with read/write
+   access. Put it in `backend/.env` as `CREATOR_OS_RUNPOD_API_KEY=...`, or paste it in the
+   dashboard under **Settings → AI video** (stored encrypted). Never commit it or share it.
+3. **Build the worker image.** On GitHub, open the repository's **Actions** tab, pick
+   **GPU worker image** and press **Run workflow** (it also runs when `gpu-worker/` changes on
+   `main`). It pushes `ghcr.io/<your user>/ai-creator-os-gpu-worker:latest`. RunPod pulls it
+   without a login, so open the package (your GitHub profile → **Packages** →
+   `ai-creator-os-gpu-worker` → **Package settings**) and, if it shows Private, change it to Public.
+   The image holds code only, no keys or model weights.
+4. **Run the setup** from the `backend` folder:
+   ```
+   python -m creator_os.cli gpu-setup --profile standard --allow-paid-calls --daily-budget 15 --monthly-budget 60 --max-usd-per-video 12
+   ```
+   It shows the model, GPU, price and the estimate for a 6-minute video, and asks before it does
+   anything. Then it creates a template and a Serverless endpoint on your RunPod account (0
+   workers while idle, so it costs nothing until a clip is sent), makes one test clip through the
+   pipeline's own code (about $0.20, plus the first start's model download; the first clip on a
+   new endpoint can take 10 to 30 minutes), checks the clip plays, records its cost and writes the
+   endpoint, the price and the measured time into `backend/.env`. Every other line in `.env`
+   stays as it was.
+5. **Restart the app.** In the dashboard, Command → Visuals → "AI video clips". To make AI clips
+   the default for every new run, add `--make-default` (or set `CREATOR_OS_DEFAULT_VISUALS=ai_video`);
+   a run can still pick motion graphics.
 
-### 2a. Pay-per-second: RunPod Serverless
+Options: `--profile high` deploys Wan 2.2 A14B on an 80 GB card as a second endpoint (about $1 a
+clip); `--skip-test` creates the endpoint without a test clip; `--image` uses another image;
+`--yes` skips the question; the budget flags are optional and only write what you pass.
+`--allow-paid-calls` turns on `CREATOR_OS_ALLOW_PAID_CALLS`, which every paid provider in the app
+needs, so leave it off if you want to switch that on yourself. Run it again any time: it updates
+the same endpoint.
 
-1. In RunPod, create a Serverless endpoint from your image, with a GPU that fits the profile
-   (24 GB for `fast`/`standard`, 80 GB for `high`), `MODE=serverless`, and a network volume
-   mounted at `/root/.cache/huggingface` so the model downloads once.
-2. In `backend/.env`:
+`python -m creator_os.cli gpu-status` lists the endpoints and how many workers are running.
+`python -m creator_os.cli gpu-teardown --profile standard` deletes an endpoint; AI runs then use
+motion graphics until you set one up again.
+
+Optional: in the RunPod console, open the endpoint and put the model id
+(`Wan-AI/Wan2.2-TI2V-5B-Diffusers`) in its **Model** field. RunPod then keeps the weights cached
+near the workers, so a cold start skips the download. The worker uses that cache when it's there.
+
+### By hand: RunPod Serverless
+
+1. Build `gpu-worker/` and push it to a registry RunPod can pull from.
+2. Create a Serverless endpoint from the image with a GPU that fits the profile (48 GB for
+   `fast`/`standard`, 80 GB for `high`), container disk of 60 GB (140 GB for `high`),
+   `MODE=serverless`, `PRELOAD_MODELS=<model id>` and an idle timeout of 60 s.
+3. In `backend/.env`:
    ```
    CREATOR_OS_VIDEO_GEN_PROVIDER=runpod_serverless
    CREATOR_OS_RUNPOD_ENDPOINT_ID=<endpoint id>
    CREATOR_OS_VIDEO_GEN_USD_PER_HOUR=<the endpoint's price per GPU hour>
+   CREATOR_OS_VIDEO_GEN_SERVERLESS_IDLE_S=60
    ```
-3. Add the RunPod API key in Settings (stored encrypted) or as `CREATOR_OS_RUNPOD_API_KEY` in `.env`.
+4. Add the RunPod API key in Settings or as `CREATOR_OS_RUNPOD_API_KEY` in `.env`.
 
-### 2b. Hourly machine (`http_worker`)
+### By hand: hourly machine (`http_worker`)
 
 1. Start a GPU machine from the image with `MODE=http`, port 8000 exposed over HTTPS, and
    `WORKER_TOKEN` set to a long random string.
@@ -242,7 +309,7 @@ With a pod id, the caps count the pod's running time (see "How spending is count
 one, start and stop the machine yourself: an idle machine keeps costing money, and the caps can
 only count clip time, so the real bill is higher.
 
-### 3. Allow paid calls and check
+### Allow paid calls and check (by-hand setups)
 
 ```
 CREATOR_OS_ALLOW_PAID_CALLS=true
@@ -262,18 +329,24 @@ locally at $0, so you can see the whole flow, the fallbacks and the approval scr
 ## Using it
 
 - **Dashboard:** Command → Visuals → "AI video clips on a rented GPU", then pick a quality
-  profile and what each clip starts from. The estimate shows after you start.
+  profile and what each clip starts from. The estimate shows after you start. The selection
+  starts on the server's default (`CREATOR_OS_DEFAULT_VISUALS`).
+- **Default for every run:** `CREATOR_OS_DEFAULT_VISUALS=ai_video` makes runs that don't choose,
+  scheduled runs included, use AI clips. A run that picks `motion_graphics` keeps it.
+- **Command line:** `python -m creator_os.cli run --visuals ai_video --video-profile standard`.
 - **API:** `POST /api/runs` with `{"visuals": "ai_video", "video_profile": "fast", "video_start_from": "auto"}`.
   `GET /api/video-gen` shows the provider, profiles, limits and this month's GPU spend;
   `POST /api/video-gen/test` checks the connection.
-- **MCP:** `start_video(topic_title=..., visuals="ai_video", video_profile="standard")`.
+- **MCP:** `start_video(topic_title=..., visuals="ai_video", video_profile="standard")`; leave
+  `visuals` empty for the server's default.
 
 While clips are being made the run shows **awaiting GPU**. Other runs keep going in the meantime.
 Pause and cancel work as usual.
 
 ## Limitations
 
-- Not run on a real GPU yet (see the status note at the top).
+- Not run on a real GPU yet (see the status note at the top); `gpu-setup`'s test clip is the first real run.
+- `high` is text-to-video only, so its clips don't start from the scene's keyframe.
 - Clips are about 5 seconds; longer scenes use up to three clips, then slow-motion or a loop.
 - Models know nothing about the specific event in your script; footage is illustrative, not archival.
 - Only RunPod (serverless, and pod start/stop) has a built-in adapter. Other hosts work through `http_worker`.
