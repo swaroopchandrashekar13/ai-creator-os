@@ -1,6 +1,6 @@
-"""One-command GPU setup for the optional AI video clips (RunPod Serverless).
+"""One-command GPU setup for the optional AI video clips on RunPod.
 
-    python -m creator_os.cli gpu-setup [--profile standard] [--yes] ...
+    python -m creator_os.cli gpu-setup [--profile budget] [--yes] ...
     python -m creator_os.cli gpu-status
     python -m creator_os.cli gpu-teardown [--profile standard] [--yes]
 
@@ -19,12 +19,18 @@ Settings, then:
 
 Nothing here prints the key. Spending happens only in step 4 and in the runs that use AI video;
 the endpoint itself costs nothing while it is idle (workersMin is 0).
+
+The budget profiles (`"machine": "pod"`, the recommended start) work differently: there is no
+endpoint. A run rents an hourly 24 GB pod on RunPod's Community Cloud, makes its clips on it and
+deletes it when they are done. For those, gpu-setup checks the image, makes a worker token, rents one
+pod for a test clip, measures it, deletes the pod and writes the profile into backend/.env.
 """
 from __future__ import annotations
 
 import json
 import math
 import re
+import secrets
 import subprocess
 import time
 from dataclasses import dataclass
@@ -43,6 +49,7 @@ NAME_PREFIX = "creator-os-"
 IMAGE_NAME = "ai-creator-os-gpu-worker"  # the package .github/workflows/gpu-worker.yml pushes to GHCR
 IDLE_TIMEOUT_S = 60  # longer than the app's poll interval, so a worker stays warm between a run's clips
 SIX_MIN_WORDS = 900  # narration at about 150 words a minute
+INR_PER_USD = 93.0  # for the rupee figures only; Bank of England rate on 2026-12-10 was 92.76
 TEST_PROMPT = ("Slow aerial shot over a misty harbour at dawn, old fishing boats at anchor, soft golden light, "
                "cinematic documentary footage")
 
@@ -103,6 +110,13 @@ class RunPodAPI:
     def delete_endpoint(self, eid: str) -> None:
         self._req("DELETE", f"/endpoints/{eid}")
 
+    def pods(self) -> list[dict]:
+        out = self._req("GET", "/pods")
+        return out if isinstance(out, list) else out.get("pods", [])
+
+    def delete_pod(self, pid: str) -> None:
+        self._req("DELETE", f"/pods/{pid}")
+
 
 # --------------------------------------------------------------------------- worker image
 def default_image() -> str:
@@ -158,8 +172,27 @@ class Plan:
     clips_6min: int
     usd_per_clip: float
     usd_6min: float
+    boot_s: float = 0.0  # a rented pod: time to start and download the model, billed
+
+    @property
+    def rented(self) -> bool:
+        return self.prof.get("machine") == "pod"
 
     def lines(self) -> list[str]:
+        if self.rented:
+            lim = self.prof.get("max_clips")
+            return [
+                f"Profile:   {self.profile} ({self.prof.get('label', '')})",
+                f"Model:     {self.model} ({self.prof['license']['license']})",
+                f"GPU:       {self.gpu_types[0]} (then {', '.join(self.gpu_types[1:]) or 'none'}) on RunPod "
+                f"{str(self.prof.get('cloud_type', 'COMMUNITY')).title()} Cloud, about ${self.usd_per_hour:.2f}/hour "
+                f"({inr(self.usd_per_hour)}). Rented when a run needs it and deleted when its clips are done.",
+                (f"Clips:     up to {lim} clips a video get AI footage (key scenes first); the rest use motion graphics."
+                 if lim else "Clips:     every scene gets AI footage, within the spending caps."),
+                f"Estimate:  about ${self.usd_6min:.2f} ({inr(self.usd_6min)}) for a 6-minute video: {self.clips_6min} clips at about "
+                f"{self.prof['est_gpu_s_per_clip']} s each plus about {round(self.boot_s / 60)} minutes to start. A planning figure; "
+                "the test clip measures it.",
+            ]
         return [
             f"Profile:   {self.profile} ({self.prof.get('label', '')})",
             f"Model:     {self.model} ({self.prof['license']['license']})",
@@ -169,6 +202,10 @@ class Plan:
             f"Estimate:  about ${self.usd_per_clip:.2f} a clip, about ${self.usd_6min:.2f} for a 6-minute video "
             f"({self.clips_6min} clips with Shorts). A planning figure; the test clip measures the real one.",
         ]
+
+
+def inr(usd: float) -> str:
+    return f"about Rs {usd * INR_PER_USD:,.0f}" if usd * INR_PER_USD >= 10 else f"about Rs {usd * INR_PER_USD:.1f}"
 
 
 def endpoint_name(model: str) -> str:
@@ -185,11 +222,16 @@ def make_plan(profile: str | None) -> Plan:
     if not gpus:
         raise SetupError(f"Profile '{name}' has no gpu_types, so the setup doesn't know which GPU to rent. "
                          "Add them to the profile in CREATOR_OS_VIDEO_GEN_PROFILES.")
-    rate = float(prof.get("gpu_usd_per_hour") or prof.get("usd_per_hour") or get_settings().video_gen_usd_per_hour)
+    rate = float(prof.get("usd_per_hour") or prof.get("gpu_usd_per_hour") or get_settings().video_gen_usd_per_hour)
     est = float(prof["est_gpu_s_per_clip"])
-    per_clip = (est + IDLE_TIMEOUT_S / 3) * rate / 3600  # a little idle time between clips, shared by the clips
     clips = rough_clip_count(SIX_MIN_WORDS, 2, name)
     timeout = max(get_settings().video_gen_clip_timeout_s, int(math.ceil(est * 2.5 / 60) * 60))
+    if prof.get("machine") == "pod":
+        boot = float(prof.get("boot_estimate_s") or 900)
+        per_clip = est * rate / 3600
+        return Plan(name, prof, prof["model"], f"{NAME_PREFIX}{name}"[:60], gpus, int(prof.get("container_disk_gb") or 80), rate,
+                    timeout, clips, per_clip, per_clip * clips + boot * rate / 3600, boot)
+    per_clip = (est + IDLE_TIMEOUT_S / 3) * rate / 3600  # a little idle time between clips, shared by the clips
     return Plan(name, prof, prof["model"], endpoint_name(prof["model"]), gpus, int(prof.get("container_disk_gb") or 60), rate,
                 timeout, clips, per_clip, per_clip * clips)
 
@@ -267,6 +309,71 @@ def test_clip(plan: Plan, endpoint_id: str, out_dir: Path, say: Callable[[str], 
     gen_s = float(s.output.get("seconds") or s.gpu_seconds)
     return {"path": str(out), "gen_seconds": round(gen_s, 1), "job_seconds": round(s.gpu_seconds, 1),
             "start_seconds": round(s.delay_seconds, 1), "usd": round(usd, 3), "wall_seconds": round(time.time() - t0)}
+
+
+# --------------------------------------------------------------------------- test clip on a rented pod
+def test_pod_clip(plan: Plan, image: str, token: str, out_dir: Path, say: Callable[[str], None] = print,
+                  provider=None, poll_s: float = 15.0, boot_timeout_s: float | None = None) -> dict:
+    """Rent one pod the way a run does, make one clip on it and delete the pod, whatever happens
+    (Ctrl+C included). Its running time is recorded in the ledger as machine time."""
+    from .providers import video_gen as vg
+
+    st = get_settings()
+    prov = provider or vg.HTTPWorker(profile={**plan.prof, "image": image}, profile_name=plan.profile, token=token)
+    spec = vg.clip_spec(plan.prof, TEST_PROMPT, st.video_gen_negative, False, None, 7)
+    t0 = time.time()
+    boot_deadline = t0 + (boot_timeout_s or float(plan.prof.get("boot_minutes") or 30) * 60 + 600)
+    last, rate, boot_s = "", plan.usd_per_hour, 0.0
+    try:
+        say("Renting a GPU machine for the test clip. It pulls the worker image and downloads the model first, "
+            "which usually takes 10-20 minutes. Ctrl+C stops and deletes it.")
+        while True:
+            try:
+                prov.ensure_started()
+                break
+            except vg.ComputeUnavailable as e:
+                if str(e) != last:
+                    say(f"  {time.strftime('%H:%M:%S')}  {e}")
+                    last = str(e)
+                if time.time() > boot_deadline:
+                    raise SetupError("The GPU machine didn't become ready in time. Its logs are in the RunPod console "
+                                     "(Pods > the creator-os pod > Logs) until it is deleted; run gpu-setup again to retry.") from None
+                time.sleep(poll_s)
+        boot_s = time.time() - t0
+        rate = float(vg.machine_session().get("usd_per_hour") or rate)
+        say(f"  Machine ready after {boot_s / 60:.1f} minutes ({getattr(prov, 'pod_id', '')}, ${rate:.2f}/hour).")
+        jid = prov.submit(spec)
+        deadline = time.time() + plan.clip_timeout_s + 600
+        while True:
+            js = prov.status(jid)
+            if js.state != last:
+                say(f"  {time.strftime('%H:%M:%S')}  clip {js.state}")
+                last = js.state
+            if js.state in vg.TERMINAL:
+                break
+            if time.time() > deadline:
+                prov.cancel(jid)
+                raise SetupError("The test clip took too long. Check the pod's logs in the RunPod console, then run gpu-setup again.")
+            time.sleep(min(poll_s, 10))
+        if js.state != "completed":
+            raise SetupError(f"The test clip {js.state}: {js.error or 'no detail'}. Check the pod's logs in the RunPod console.")
+        out = prov.fetch(jid, js, out_dir / "gpu_setup_test_clip.mp4")  # checks it plays
+        gen_s = float(js.output.get("seconds") or js.gpu_seconds)
+    except KeyboardInterrupt:
+        raise SetupError("Cancelled. The GPU machine is being deleted.") from None
+    finally:
+        pod = getattr(prov, "pod_id", "")
+        try:
+            prov.stop()
+        except Exception as e:  # noqa: BLE001
+            say(f"  Could not delete the GPU machine ({type(e).__name__}). Delete pod {pod} in the RunPod console "
+                "(Pods) so it stops billing.")
+        v = vg.machine_session()
+        vg.close_machine_session()  # records the machine time in Costs
+    secs = max(0.0, time.time() - t0)
+    usd = secs * float(v.get("usd_per_hour") or rate) / 3600
+    return {"path": str(out), "gen_seconds": round(gen_s, 1), "boot_seconds": round(boot_s), "usd": round(usd, 3),
+            "usd_per_hour": rate, "wall_seconds": round(secs)}
 
 
 # --------------------------------------------------------------------------- .env
@@ -348,6 +455,44 @@ def env_updates(plan: Plan, endpoint_id: str, measured_s: float | None, *, make_
     return upd
 
 
+def pod_env_updates(plan: Plan, image: str, usd_per_hour: float, measured_s: float | None, token: str | None, *,
+                    make_default: bool = False, max_clips: int | None = None, allow_paid_calls: bool = False,
+                    daily_budget: float | None = None, monthly_budget: float | None = None,
+                    max_usd_per_video: float | None = None, gpu_monthly_budget: float | None = None) -> dict[str, str]:
+    """The backend/.env lines for a rented-pod profile: its provider, image, price and measured time.
+    `token` is written only when it is new (gpu-setup made it)."""
+    st = get_settings()
+    over = {k: dict(v) for k, v in (st.video_gen_profiles or {}).items()}
+    o = over.setdefault(plan.profile, {})
+    o.update(provider="http_worker", image=image, usd_per_hour=round(usd_per_hour, 4))
+    if measured_s:
+        o.update(est_gpu_s_per_clip=int(round(measured_s)), measured=True)
+    if max_clips is not None:
+        o["max_clips"] = max(0, int(max_clips))
+    upd = {"CREATOR_OS_VIDEO_GEN_PROFILES": _env_json(over)}
+    if token:
+        upd["CREATOR_OS_VIDEO_WORKER_TOKEN"] = token
+    if plan.clip_timeout_s > st.video_gen_clip_timeout_s:
+        upd["CREATOR_OS_VIDEO_GEN_CLIP_TIMEOUT_S"] = str(plan.clip_timeout_s)
+    if make_default:
+        upd["CREATOR_OS_DEFAULT_VISUALS"] = "ai_video"
+        upd["CREATOR_OS_VIDEO_GEN_DEFAULT_PROFILE"] = plan.profile
+    else:
+        cur = st.video_gen_default_profile
+        cur_o = over.get(cur, {})
+        cur_set_up = bool(cur_o.get("provider") or cur_o.get("endpoint_id") or st.runpod_endpoint_id or st.video_gen_provider)
+        if cur != plan.profile and not cur_set_up:
+            upd["CREATOR_OS_VIDEO_GEN_DEFAULT_PROFILE"] = plan.profile  # the old default has nothing to run on
+    if allow_paid_calls:
+        upd["CREATOR_OS_ALLOW_PAID_CALLS"] = "true"
+    for key, val in (("CREATOR_OS_DAILY_BUDGET_USD", daily_budget), ("CREATOR_OS_MONTHLY_BUDGET_USD", monthly_budget),
+                     ("CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO", max_usd_per_video),
+                     ("CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD", gpu_monthly_budget)):
+        if val is not None:
+            upd[key] = f"{val:g}"
+    return upd
+
+
 def budget_warnings(plan: Plan, updates: dict[str, str]) -> list[str]:
     """What would stop an AI-video run from sending clips once the setup is done."""
     st = get_settings()
@@ -376,28 +521,30 @@ def _ask(confirm: Callable[[str], str], q: str) -> bool:
 def run_setup(profile: str | None = None, image: str | None = None, *, yes: bool = False, skip_test: bool = False,
               env_file: str = ".env", make_default: bool = False, allow_paid_calls: bool = False,
               daily_budget: float | None = None, monthly_budget: float | None = None, max_usd_per_video: float | None = None,
-              gpu_monthly_budget: float | None = None, api: RunPodAPI | None = None, confirm: Callable[[str], str] = input,
-              say: Callable[[str], None] = print, http: httpx.Client | None = None, provider=None, poll_s: float = 10.0) -> dict:
+              gpu_monthly_budget: float | None = None, max_clips: int | None = None, api: RunPodAPI | None = None,
+              confirm: Callable[[str], str] = input, say: Callable[[str], None] = print, http: httpx.Client | None = None,
+              provider=None, poll_s: float = 10.0) -> dict:
     from .providers.video_gen import _runpod_key
 
     env_path = Path(env_file)
     if not env_path.exists() and Path("backend/.env").exists():
         raise SetupError("Run this from the backend folder (cd backend), where your .env file is.")
     plan = make_plan(profile)
+    if plan.rented:
+        return _run_pod_setup(plan, image, yes=yes, skip_test=skip_test, env_path=env_path, make_default=make_default,
+                              max_clips=max_clips, allow_paid_calls=allow_paid_calls, daily_budget=daily_budget,
+                              monthly_budget=monthly_budget, max_usd_per_video=max_usd_per_video,
+                              gpu_monthly_budget=gpu_monthly_budget, confirm=confirm, say=say, http=http, provider=provider,
+                              poll_s=poll_s)
+    if max_clips is not None:
+        raise SetupError("--max-ai-clips is for the budget profiles; for this one set CREATOR_OS_VIDEO_GEN_MAX_AI_CLIPS.")
     api = api or RunPodAPI(_runpod_key())
     image = image or default_image()
     say("AI video GPU setup (RunPod Serverless)\n")
     for line in plan.lines():
         say("  " + line)
     say(f"  Image:     {image}\n")
-    ok = image_pullable(image, http)
-    if ok is False:
-        raise SetupError(f"RunPod can't pull {image}: it doesn't exist yet or it's private. Build it with the "
-                         "'GPU worker image' GitHub Action (Actions tab > Run workflow), then on GitHub open the package "
-                         "(your profile > Packages > ai-creator-os-gpu-worker > Package settings) and set it to Public. "
-                         "Then run this again.")
-    if ok is None:
-        say("  (Couldn't check the image from here; RunPod will report it if it can't pull it.)\n")
+    _check_image(image, http, say)
     cost_line = "" if skip_test else f" and make one test clip (about ${plan.usd_per_clip:.2f}, plus the first start's model download)"
     if not yes and not _ask(confirm, f"Create the endpoint on your RunPod account{cost_line}? [y/N] "):
         raise SetupError("Stopped. Nothing was created on RunPod and nothing was spent.")
@@ -428,6 +575,70 @@ def run_setup(profile: str | None = None, image: str | None = None, *, yes: bool
     return result
 
 
+def _check_image(image: str, http: httpx.Client | None, say: Callable[[str], None]) -> None:
+    ok = image_pullable(image, http)
+    if ok is False:
+        raise SetupError(f"RunPod can't pull {image}: it doesn't exist yet or it's private. Build it with the "
+                         "'GPU worker image' GitHub Action (Actions tab > Run workflow), then on GitHub open the package "
+                         "(your profile > Packages > ai-creator-os-gpu-worker > Package settings) and set it to Public. "
+                         "Then run this again.")
+    if ok is None:
+        say("  (Couldn't check the image from here; RunPod will report it if it can't pull it.)\n")
+
+
+def _run_pod_setup(plan: Plan, image: str | None, *, yes: bool, skip_test: bool, env_path: Path, make_default: bool,
+                   max_clips: int | None, allow_paid_calls: bool, daily_budget: float | None, monthly_budget: float | None,
+                   max_usd_per_video: float | None, gpu_monthly_budget: float | None, confirm: Callable[[str], str],
+                   say: Callable[[str], None], http: httpx.Client | None, provider, poll_s: float) -> dict:
+    """Budget profiles: no endpoint to create. Check the image, make a worker token, rent one pod for
+    a test clip (then delete it) and write the profile into .env."""
+    from .providers.video_gen import _runpod_key, _worker_token
+
+    if not _runpod_key():
+        RunPodAPI("")  # raises the "No RunPod API key" message
+    if max_clips is not None:
+        plan.prof = {**plan.prof, "max_clips": max(0, int(max_clips))}
+    image = image or plan.prof.get("image") or default_image()
+    say("AI video GPU setup (budget: an hourly GPU rented per run)\n")
+    for line in plan.lines():
+        say("  " + line)
+    say(f"  Image:     {image}\n")
+    _check_image(image, http, say)
+    token = _worker_token()
+    new_token = None
+    if not token:
+        token = new_token = secrets.token_urlsafe(32)
+    test_usd = (plan.boot_s + float(plan.prof["est_gpu_s_per_clip"]) + 120) * plan.usd_per_hour / 3600
+    if not skip_test:
+        q = (f"Rent one GPU machine now for a test clip (about ${test_usd:.2f}, {inr(test_usd)}: starting it, downloading the "
+             "model and one clip), then delete it? [y/N] ")
+        if not yes and not _ask(confirm, q):
+            raise SetupError("Stopped. Nothing was rented and nothing was spent.")
+    measured, rate, result = None, plan.usd_per_hour, {"profile": plan.profile, "estimate_6min_usd": round(plan.usd_6min, 2)}
+    if not skip_test:
+        t = test_pod_clip(plan, image, token, get_settings().data_dir, say=say, provider=provider, poll_s=poll_s)
+        measured, rate = t["gen_seconds"], t["usd_per_hour"]
+        plan.usd_per_hour, plan.boot_s = rate, max(300.0, float(t["boot_seconds"]))
+        plan.usd_per_clip = measured * rate / 3600
+        plan.usd_6min = plan.usd_per_clip * plan.clips_6min + plan.boot_s * rate / 3600
+        say(f"Test clip OK: {t['path']}\n  {t['gen_seconds']} s to make after {t['boot_seconds'] / 60:.0f} minutes to start; the "
+            f"machine was deleted. It cost about ${t['usd']:.2f} ({inr(t['usd'])}), recorded in Costs.")
+        say(f"  Measured: about ${plan.usd_6min:.2f} ({inr(plan.usd_6min)}) for a 6-minute video with {plan.clips_6min} AI clips.")
+        result.update(test=t, estimate_6min_usd=round(plan.usd_6min, 2))
+    upd = pod_env_updates(plan, image, rate, measured, new_token, make_default=make_default, max_clips=max_clips,
+                          allow_paid_calls=allow_paid_calls, daily_budget=daily_budget, monthly_budget=monthly_budget,
+                          max_usd_per_video=max_usd_per_video, gpu_monthly_budget=gpu_monthly_budget)
+    changed = update_env(env_path, upd)
+    reset_settings()
+    say(f"\nWired into the pipeline ({env_path}): {', '.join(changed) or 'no changes'}.")
+    for w in budget_warnings(plan, upd):
+        say("  Note: " + w)
+    say("\nRestart the app to pick up the changes. Then choose Visuals: AI video clips in the dashboard's Command page"
+        + (" (it is now the default for new runs)." if make_default else ", or run gpu-setup with --make-default."))
+    result["env_changed"] = changed
+    return result
+
+
 def status(api: RunPodAPI | None = None, say: Callable[[str], None] = print) -> list[dict]:
     from .providers import video_gen as vg
     from .providers.video_gen import _runpod_key
@@ -435,8 +646,16 @@ def status(api: RunPodAPI | None = None, say: Callable[[str], None] = print) -> 
     api = api or RunPodAPI(_runpod_key())
     mine = [e for e in api.endpoints() if str(e.get("name", "")).startswith(NAME_PREFIX)]
     used = {p.get("endpoint_id") or get_settings().runpod_endpoint_id: n for n, p in vg.profiles().items()}
+    pods = [p for p in api.pods() if str(p.get("name", "")).startswith(NAME_PREFIX)]
+    for p in pods:
+        say(f"GPU machine {p.get('name')}  {p.get('id')}  {p.get('desiredStatus')}  ${float(p.get('costPerHr') or 0):.2f}/hour"
+            "  (a run rented it; the app deletes it when the run's clips are done)")
+    rented = [n for n, p in vg.profiles().items() if p.get("machine") == "pod" and p.get("provider")]
+    if rented:
+        say(f"Budget profiles set up (rent a machine per run, nothing kept between runs): {', '.join(rented)}")
     if not mine:
-        say("No AI Creator OS endpoints on this RunPod account. Run gpu-setup to make one.")
+        say("No AI Creator OS endpoints on this RunPod account" + (" (the budget profiles don't need one)." if rented else
+                                                                     ". Run gpu-setup to set up AI video."))
     for e in mine:
         d = api.endpoint(e["id"])
         workers = d.get("workers") or []
@@ -453,6 +672,8 @@ def teardown(profile: str | None = None, *, yes: bool = False, env_file: str = "
 
     plan = make_plan(profile)
     api = api or RunPodAPI(_runpod_key())
+    if plan.rented:
+        return _teardown_pods(plan, api, yes=yes, env_file=env_file, confirm=confirm, say=say)
     eps = [e for e in api.endpoints() if str(e.get("name", "")).startswith(plan.name)]
     tpls = [t for t in api.templates() if t.get("name") == plan.name]
     if not eps and not tpls:
@@ -478,3 +699,28 @@ def teardown(profile: str | None = None, *, yes: bool = False, env_file: str = "
     reset_settings()
     say(f"Deleted {plan.name}. AI-video runs on this model use motion graphics until you run gpu-setup again.")
     return gone
+
+
+def _teardown_pods(plan: Plan, api: RunPodAPI, *, yes: bool, env_file: str, confirm: Callable[[str], str],
+                   say: Callable[[str], None]) -> list[str]:
+    """A budget profile: delete any machine it still has (normally none) and unwire it from .env."""
+    pods = [p for p in api.pods() if p.get("name") == plan.name]
+    st = get_settings()
+    over = {k: dict(v) for k, v in (st.video_gen_profiles or {}).items()}
+    wired = bool(over.get(plan.profile, {}).get("provider"))
+    if not pods and not wired:
+        say(f"Nothing to remove: profile {plan.profile} isn't set up and has no GPU machine.")
+        return []
+    what = f"{len(pods)} GPU machine(s) and the profile's setup" if pods else "the profile's setup"
+    if not yes and not _ask(confirm, f"Delete {what} for {plan.profile}? [y/N] "):
+        raise SetupError("Stopped. Nothing was deleted.")
+    for p in pods:
+        api.delete_pod(p["id"])
+    o = over.get(plan.profile, {})
+    for k in ("provider", "image", "usd_per_hour", "measured"):
+        o.pop(k, None)
+    update_env(Path(env_file), {"CREATOR_OS_VIDEO_GEN_PROFILES": _env_json(over)})
+    reset_settings()
+    say(f"Removed {plan.profile}{' and deleted ' + ', '.join(p['id'] for p in pods) if pods else ''}. Runs on it use motion "
+        "graphics until you run gpu-setup again.")
+    return [p["id"] for p in pods]

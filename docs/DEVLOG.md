@@ -1,5 +1,30 @@
 # Development log
 
+## 2026-12-14: budget AI video on an hourly 24 GB GPU (branch feature/gpu-setup)
+
+The serverless profiles cost about $5 to $9 a video; the owner expected ₹23 to ₹48 an hour.
+
+### Built
+- `budget` profile, now the default: LTX-Video 2B on an RTX 4090 from RunPod's Community Cloud ($0.34/h on
+  2026-12-14; RTX 3090, A5000 and L4 as fallbacks). `budget_wan` runs Wan 2.2 5B on the same card with CPU offload.
+- The app rents a fresh pod (no volume) when a run reaches its AI step and deletes it as soon as no run has clips
+  on it, then after the idle window as a backstop. Billed from creation at the price RunPod quotes.
+- The worker answers 503 on /health until its model is loaded, and deletes its own pod after an idle time or a
+  maximum uptime (best effort: whether a pod's own key may delete it isn't documented).
+- A clip limit per video: `max_clips` on a profile (15 for budget), `CREATOR_OS_VIDEO_GEN_MAX_AI_CLIPS`, and per run
+  in the dashboard, API (`max_ai_clips`), CLI (`--max-ai-clips`) and MCP. Key scenes are picked first, as with the budget.
+- `gpu-setup --profile budget`: rents one pod, makes the test clip, always deletes the pod, writes the measured time,
+  the real hourly price and a new worker token; costs shown in dollars and rupees. Sets budget as the default profile
+  when the old default has nothing to run on. `gpu-status` lists rented pods; `gpu-teardown --profile budget` deletes them.
+- Estimates include the machine's start time (~15 min, billed).
+
+### Estimates (not measured)
+- About $0.17 (₹16) and 30 minutes for a 6-minute video with 15 AI clips on `budget`; about $0.34 (₹32) on `budget_wan`.
+  LTX-Video 2B has no reliable published 4090 timing, so 60 s a clip is a planning figure.
+
+### Not verified
+- Nothing was rented or run on a real GPU; RunPod's REST API and the worker are faked in the tests.
+
 ## 2026-12-14: one-command GPU setup for AI video (branch feature/gpu-setup)
 
 ### Built

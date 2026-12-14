@@ -23,7 +23,12 @@ CLI equivalents: `python -m creator_os.cli run [--topic slug]`, `status [run_id]
 
 - Pick **Visuals → AI video clips** when starting a run (off by default, or the default when
   `CREATOR_OS_DEFAULT_VISUALS=ai_video`). Setup: `python -m creator_os.cli gpu-setup`, see [AI_VIDEO.md](AI_VIDEO.md).
-- `gpu-status` shows the RunPod endpoints and their running workers; `gpu-teardown` deletes one.
+- `gpu-status` shows the RunPod endpoints and their running workers, and any machine the `budget`
+  profiles have rented; `gpu-teardown` deletes one.
+- The `budget` profiles rent a machine when a run reaches its AI step and delete it when no run has
+  clips on it. After the first few runs, check RunPod's **Pods** page that nothing is left running.
+- Each run can limit how many clips get AI footage ("AI clips at most", `--max-ai-clips`,
+  `max_ai_clips`); `budget` uses 15 unless the run says otherwise.
 - While clips are on the GPU the run shows *awaiting GPU* and the worker moves on to other runs;
   it checks back every `CREATOR_OS_VIDEO_GEN_POLL_SECONDS`.
 - Pause leaves clips already on the GPU to finish and collects them on resume. Cancel also cancels

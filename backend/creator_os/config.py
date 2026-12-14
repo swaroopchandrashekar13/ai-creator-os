@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     # Visuals for a run that doesn't choose: motion_graphics (the built-in workflow) | ai_video.
     # A run that picks either one in the dashboard, the API or the MCP tool keeps its own choice.
     default_visuals: str = "motion_graphics"
-    video_gen_default_profile: str = "standard"
+    video_gen_default_profile: str = "budget"  # budget | fast | standard | high | budget_wan, or one of your own
     video_gen_profiles: dict[str, dict] = Field(default_factory=dict)  # overrides/additions to the built-in profiles
     video_gen_start_from: str = "auto"  # auto | keyframe | text
     video_gen_overlay: str = "auto"  # auto (graphics over footage for data scenes) | always | never
@@ -121,6 +121,9 @@ class Settings(BaseSettings):
     video_gen_clip_timeout_s: int = 1200  # per clip, from submission (includes queueing and cold start)
     video_gen_clip_retries: int = 2
     video_gen_max_parallel_jobs: int = 3
+    # How many clips of a run get AI footage at most (0 = no limit). The budget profiles set their own
+    # (`max_clips`, 15: the key scenes), a run can set its own, and the rest use motion graphics.
+    video_gen_max_ai_clips: int = 0
     video_gen_wait_for_gpu_minutes: int = 15  # how long to wait for an unreachable GPU before using motion graphics
     video_gen_poll_seconds: int = 30
     video_gen_idle_stop_minutes: int = 10  # hourly machines are stopped after this long without work

@@ -222,7 +222,8 @@ def n_ai_clips(s: State):
         out = ai_video.AIVideoAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
                                            "script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
                                            "keyframes": s["keyframes"]["keyframes"], "profile": p.get("video_profile"),
-                                           "start_from": p.get("video_start_from"), "shorts": p.get("shorts", 2)}, R(s))
+                                           "start_from": p.get("video_start_from"), "shorts": p.get("shorts", 2),
+                                           "max_clips": p.get("max_ai_clips")}, R(s))
     except Exception as e:  # noqa: BLE001 - an AI-video problem must never break the run
         return {"ai_clips": _ai_fallback(s, f"AI video step failed, used motion graphics: {type(e).__name__}: {e}")}
     if not out.done:

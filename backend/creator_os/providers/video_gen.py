@@ -20,7 +20,9 @@ Providers (CREATOR_OS_VIDEO_GEN_PROVIDER):
   scales to zero). Uses https://api.runpod.ai/v2/<endpoint>/{run,status,cancel,health}.
 * ``http_worker``: any machine running gpu-worker/ in server mode (an hourly GPU
   machine, your own box). Optional RunPod pod id lets the app start the machine
-  when a run needs it and stop it when idle.
+  when a run needs it and stop it when idle. A profile with ``"machine": "pod"``
+  (the budget profiles) instead has the app rent a fresh RunPod pod when a run needs
+  one and delete it as soon as the run's clips are done, so nothing is left billing.
 * ``mock``: a stand-in that makes short synthetic clips with ffmpeg, for tests and
   for trying the workflow without renting anything. Costs nothing.
 
@@ -61,9 +63,34 @@ MAX_CLIP_BYTES = 200_000_000  # a 10 s clip is a few MB; anything this large is 
 # profile's `usd_per_hour` once it deploys the profile; until then the global price applies). "fast" and "standard" run the
 # same model, so they share one endpoint; "high" needs an 80 GB card and gets its own endpoint
 # (its `endpoint_id`, written by gpu-setup into CREATOR_OS_VIDEO_GEN_PROFILES).
+# The budget profiles rent an hourly 24 GB card on RunPod's Community Cloud (RTX 4090 at $0.34/hour on
+# runpod.io/gpu-models/rtx-4090, read 2026-12-14; the pod's own price is read back when it is created) and
+# only for the key scenes (`max_clips`), with the rest in motion graphics.
+_BUDGET_GPUS = ["NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 3090", "NVIDIA RTX A5000", "NVIDIA L4"]
+_BUDGET_POD = {"machine": "pod", "cloud_type": "COMMUNITY", "gpu_types": _BUDGET_GPUS, "container_disk_gb": 80,
+               "gpu_usd_per_hour": 0.34, "max_clips": 15, "boot_minutes": 30}
 _WAN_5B_GPUS = ["NVIDIA L40S", "NVIDIA RTX 6000 Ada Generation", "NVIDIA L40", "NVIDIA RTX A6000", "NVIDIA A40"]
 _WAN_5B_LICENSE = {"license": "Apache-2.0", "commercial_use": True, "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B"}
 DEFAULT_PROFILES: dict[str, dict] = {
+    "budget": {
+        "label": "Budget (LTX-Video 2B on an hourly 24 GB GPU, key scenes only)",
+        "model": "Lightricks/LTX-Video",
+        "width": 768, "height": 512, "frames": 121, "fps": 24, "steps": 30, "guidance": 3.0,
+        "est_gpu_s_per_clip": 60,  # planning figure for an RTX 4090, not measured; gpu-setup's test clip measures it
+        **_BUDGET_POD,
+        "license": {"license": "LTX-Video Open Weights License", "commercial_use": True,
+                    "conditions": "free below $10M yearly revenue; outputs must be disclosed as AI-generated",
+                    "url": "https://huggingface.co/Lightricks/LTX-Video"},
+    },
+    "budget_wan": {
+        "label": "Budget, Wan (Wan 2.2 5B on an hourly 24 GB GPU, slower, key scenes only)",
+        "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
+        "width": 960, "height": 544, "frames": 121, "fps": 24, "steps": 20, "guidance": 5.0,
+        "est_gpu_s_per_clip": 180,  # planning figure: 5.6 min measured on a 3090 at 1280x704, 20 steps (insiderllm.com), scaled
+        **_BUDGET_POD,
+        "pod_env": {"CPU_OFFLOAD": "1"},  # 5B with its text encoder needs offloading to fit in 24 GB
+        "license": _WAN_5B_LICENSE,
+    },
     "fast": {
         "label": "Fast (Wan 2.2 5B, 960x544, fewer steps)",
         "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
@@ -95,8 +122,10 @@ DEFAULT_PROFILES: dict[str, dict] = {
 
 def profile_usd_per_hour(profile: dict) -> float:
     """The GPU price for a profile's estimates and ledger: its own `usd_per_hour` (gpu-setup
-    writes it for the profile it deploys) or else CREATOR_OS_VIDEO_GEN_USD_PER_HOUR."""
-    return float(profile.get("usd_per_hour") or get_settings().video_gen_usd_per_hour)
+    writes it for the profile it deploys), then a rented-machine profile's listed GPU price, or else
+    CREATOR_OS_VIDEO_GEN_USD_PER_HOUR."""
+    listed = profile.get("gpu_usd_per_hour") if profile.get("machine") == "pod" else None
+    return float(profile.get("usd_per_hour") or listed or get_settings().video_gen_usd_per_hour)
 
 
 # Scene types whose keyframe is a picture rather than a chart: good start images ("auto").
@@ -313,6 +342,18 @@ def _runpod_key() -> str:
     return secrets_store.resolve("runpod_api_key", get_settings().runpod_api_key.get_secret_value())
 
 
+def _worker_token() -> str:
+    return secrets_store.resolve("video_worker_token", get_settings().video_worker_token.get_secret_value())
+
+
+RUNPOD_REST = "https://rest.runpod.io/v1"
+
+
+def _pod_url(pod_id: str) -> str:
+    """RunPod's HTTPS proxy address for port 8000 of a pod."""
+    return f"https://{pod_id}-8000.proxy.runpod.net"
+
+
 class RunPodServerless(Provider):
     """RunPod Serverless queue endpoint (pay per second while a worker runs)."""
 
@@ -384,21 +425,48 @@ class RunPodServerless(Provider):
 
 
 class HTTPWorker(Provider):
-    """gpu-worker/ in server mode on any machine. With CREATOR_OS_RUNPOD_POD_ID set,
-    the app starts that RunPod pod when a run needs it (with a hard stop time as a
-    safety net) and stops it after CREATOR_OS_VIDEO_GEN_IDLE_STOP_MINUTES idle."""
+    """gpu-worker/ in server mode on any machine.
+
+    * With CREATOR_OS_RUNPOD_POD_ID set (or a profile's `pod_id`), the app starts that RunPod pod
+      when a run needs it (with a hard stop time as a safety net) and stops it after
+      CREATOR_OS_VIDEO_GEN_IDLE_STOP_MINUTES idle.
+    * With a profile's `"machine": "pod"` (the budget profiles), the app rents a fresh pod for the
+      run (RunPod REST `POST /pods`, Community Cloud by default) and deletes it as soon as no run has
+      clips on it. Nothing stays on the account, so nothing bills between runs, and a stopped
+      Community pod can't get stuck on a host whose GPU someone else took."""
 
     name = "http_worker"
 
-    def __init__(self, client: httpx.Client | None = None):
+    def __init__(self, client: httpx.Client | None = None, profile: dict | None = None, profile_name: str = "",
+                 token: str | None = None):
         st = get_settings()
-        self.url = st.video_worker_url.rstrip("/")
-        self.pod_id = st.runpod_pod_id.strip()
+        prof = profile or {}
+        self.profile_name = profile_name
+        self._token = token  # gpu-setup passes the token it just made; otherwise Settings or the environment
+        self.client = client or httpx.Client(timeout=60)
+        self.on_demand = prof.get("machine") == "pod"
+        self.prof = prof
+        if self.on_demand:
+            v = machine_session()
+            live = bool(v.get("charged_until")) and v.get("on_demand")
+            self.pod_id = v.get("pod", "") if live else ""
+            self.url = _pod_url(self.pod_id) if self.pod_id else ""
+            self.hourly, self.billing = True, "uptime"
+            return
+        self.url = (prof.get("worker_url") or st.video_worker_url).rstrip("/")
+        self.pod_id = (prof.get("pod_id") or st.runpod_pod_id).strip()
         self.hourly = bool(self.pod_id) or st.video_gen_hourly
         self.billing = "uptime" if self.pod_id else "per_job"  # without a pod id the app can't see when the machine is on
-        self.client = client or httpx.Client(timeout=60)
 
     def configured(self) -> tuple[bool, str]:
+        if self.on_demand:
+            if not _runpod_key():
+                return False, "Renting the GPU machine needs a RunPod API key (Settings, or CREATOR_OS_RUNPOD_API_KEY)."
+            if not (self.prof.get("image") or get_settings().video_gen_worker_image):
+                return False, "Run `creator-os gpu-setup --profile budget` first: it sets the worker image this profile rents."
+            if not self.token():
+                return False, "The GPU machine needs a worker token; `creator-os gpu-setup --profile budget` makes one."
+            return True, ""
         if not self.url:
             return False, "Set CREATOR_OS_VIDEO_WORKER_URL to the GPU worker's https address."
         if urlparse(self.url).scheme != "https" and urlparse(self.url).hostname not in ("127.0.0.1", "localhost"):
@@ -407,8 +475,11 @@ class HTTPWorker(Provider):
             return False, "Starting and stopping the pod needs a RunPod API key."
         return True, ""
 
+    def token(self) -> str:
+        return self._token if self._token is not None else _worker_token()
+
     def _h(self) -> dict:
-        tok = secrets_store.resolve("video_worker_token", get_settings().video_worker_token.get_secret_value())
+        tok = self.token()
         return {"authorization": f"Bearer {tok}"} if tok else {}
 
     def _pod_headers(self) -> dict:
@@ -426,8 +497,10 @@ class HTTPWorker(Provider):
     def keep_alive(self) -> None:
         """Keep RunPod's own stop time at least half a lease ahead while the app uses the pod, so a
         run that starts on a pod that is already on isn't stopped partway through, while the pod
-        still stops by itself within one lease if the app goes away. Never raises."""
-        if not self.pod_id:
+        still stops by itself within one lease if the app goes away. Never raises. A rented pod
+        (`machine: pod`) has no RunPod stop time: its worker deletes the pod itself after
+        IDLE_SHUTDOWN_MINUTES without a job, which is its safety net instead."""
+        if not self.pod_id or self.on_demand:
             return
         lease = timedelta(minutes=max(1, get_settings().video_gen_pod_lease_minutes))
         now = utcnow()
@@ -446,10 +519,82 @@ class HTTPWorker(Provider):
         set_machine_stop_at(new)
         log.info("gpu machine stop time moved", extra={"data": {"pod": self.pod_id, "stop_at": _rfc3339(new)}})
 
+    # ---------------------------------------------------------------- a rented pod (machine: pod)
+    def _rest(self, method: str, path: str, body: dict | None = None) -> httpx.Response:
+        return self.client.request(method, f"{RUNPOD_REST}{path}", json=body, headers=self._pod_headers())
+
+    def pod_body(self) -> dict:
+        """The RunPod `POST /pods` request for this profile (no secrets but the worker token)."""
+        st = get_settings()
+        p = self.prof
+        models = ",".join(m for m in (p.get("model"), p.get("model_i2v")) if m)
+        env = {"MODE": "http", "WORKER_TOKEN": self.token(), "ALLOWED_MODELS": models, "PRELOAD_MODELS": p.get("model", ""),
+               "IDLE_SHUTDOWN_MINUTES": str(max(5, st.video_gen_idle_stop_minutes * 2)),
+               "MAX_UPTIME_MINUTES": str(max(60, st.video_gen_max_minutes_per_video + int(p.get("boot_minutes") or 30))),
+               **{k: str(v) for k, v in (p.get("pod_env") or {}).items()}}
+        return {"name": f"creator-os-{self.profile_name or 'budget'}"[:60], "imageName": p.get("image") or st.video_gen_worker_image,
+                "cloudType": p.get("cloud_type", "COMMUNITY"), "gpuTypeIds": list(p.get("gpu_types") or _BUDGET_GPUS),
+                "gpuTypePriority": "custom", "gpuCount": 1, "containerDiskInGb": int(p.get("container_disk_gb") or 80),
+                "volumeInGb": 0, "ports": ["8000/http"], "env": env}
+
+    def _create_pod(self) -> None:
+        try:
+            r = self._rest("POST", "/pods", self.pod_body())
+            r.raise_for_status()
+        except Exception as e:  # noqa: BLE001
+            err = _http_error(e, "rent a GPU machine")
+            if isinstance(e, httpx.HTTPStatusError) and e.response.status_code in (400, 404, 409, 500, 503):
+                raise ComputeUnavailable(f"RunPod couldn't rent a {self.prof.get('cloud_type', 'COMMUNITY').title()} Cloud GPU of the "
+                                         f"profile's types right now ({e.response.status_code}: {e.response.text[:200]}); "
+                                         "will try again.") from e
+            raise ComputeUnavailable(f"Could not rent the GPU machine: {err}") from e
+        j = r.json()
+        self.pod_id = str(j.get("id") or "")
+        if not self.pod_id:
+            raise ComputeUnavailable("RunPod did not return a pod id")
+        self.url = _pod_url(self.pod_id)
+        rate = float(j.get("adjustedCostPerHr") or j.get("costPerHr") or 0) or profile_usd_per_hour(self.prof)
+        # Billed from this moment (image pull and model download included), not from the first clip.
+        open_machine_session(None, restart=True, pod=self.pod_id, usd_per_hour=rate, on_demand=True, profile=self.profile_name)
+        log.info("gpu machine rented", extra={"data": {"pod": self.pod_id, "usd_per_hour": rate, "gpu": (j.get("machine") or {}).get("gpuTypeId")}})
+
+    def _pod_state(self) -> str:
+        """RUNNING | EXITED | TERMINATED | GONE | UNKNOWN (when RunPod can't be asked)."""
+        try:
+            r = self._rest("GET", f"/pods/{self.pod_id}")
+        except httpx.HTTPError:
+            return "UNKNOWN"
+        if r.status_code == 404:
+            return "GONE"
+        if r.status_code >= 400:
+            return "UNKNOWN"
+        return str((r.json() or {}).get("desiredStatus") or "UNKNOWN")
+
+    def _ensure_rented(self) -> None:
+        v = machine_session()
+        if self.pod_id and v.get("profile") not in ("", None, self.profile_name):
+            raise ComputeUnavailable(f"The rented GPU machine is busy with the '{v['profile']}' profile; waiting for it to finish.")
+        if self.pod_id:
+            try:
+                self.client.get(f"{self.url}/health", headers=self._h(), timeout=10).raise_for_status()
+                return  # up and serving
+            except Exception:  # noqa: BLE001 - still booting, or gone
+                pass
+            state = self._pod_state()
+            if state in ("RUNNING", "UNKNOWN"):
+                raise ComputeUnavailable("The rented GPU machine is starting (pulling the worker image and the model).")
+            close_machine_session()  # it stopped or was deleted (its own idle timer, or by hand): rent a new one
+            self.pod_id, self.url = "", ""
+        self._create_pod()
+        raise ComputeUnavailable("Rented a GPU machine; waiting for it to start.")
+
     def ensure_started(self) -> None:
         ok, why = self.configured()
         if not ok:
             raise ComputeUnavailable(why)
+        if self.on_demand:
+            self._ensure_rented()
+            return
         if not self.pod_id:
             return
         try:
@@ -458,7 +603,7 @@ class HTTPWorker(Provider):
         except Exception:  # noqa: BLE001 - not up yet: start it
             up = False
         if up:
-            open_machine_session(None, restart=False, pod=self.pod_id)  # up already (maybe started by hand): count from now
+            open_machine_session(None, restart=False, pod=self.pod_id, usd_per_hour=self.prof.get("usd_per_hour"))
             self.keep_alive()  # a run starting on a pod that is already on moves its stop time forward
             return
         stop_dt = utcnow() + timedelta(minutes=max(1, get_settings().video_gen_pod_lease_minutes))
@@ -468,20 +613,33 @@ class HTTPWorker(Provider):
         except Exception as e:  # noqa: BLE001
             raise ComputeUnavailable(f"Could not start the GPU machine: {_http_error(e, 'start')}") from e
         # The machine bills from this moment (booting and the model download included), not from its first clip.
-        open_machine_session(stop_dt if started else None, restart=started, pod=self.pod_id)
+        open_machine_session(stop_dt if started else None, restart=started, pod=self.pod_id, usd_per_hour=self.prof.get("usd_per_hour"))
         if not started:
             self.keep_alive()  # it was already starting: make sure its stop time is ahead too
         log.info("gpu machine starting", extra={"data": {"pod": self.pod_id, "stop_at": stop_at, "already_starting": not started}})
 
     def stop(self) -> None:
-        if self.pod_id:
-            self._pod_action("stop")
-            log.info("gpu machine stopped", extra={"data": {"pod": self.pod_id}})
+        if not self.pod_id:
+            return
+        if self.on_demand:
+            r = self._rest("DELETE", f"/pods/{self.pod_id}")
+            if r.status_code not in (200, 204, 404):
+                r.raise_for_status()
+            log.info("gpu machine deleted", extra={"data": {"pod": self.pod_id}})
+            return
+        self._pod_action("stop")
+        log.info("gpu machine stopped", extra={"data": {"pod": self.pod_id}})
 
     def health(self) -> dict:
         ok, why = self.configured()
         if not ok:
             raise ComputeUnavailable(why)
+        if self.on_demand and not self.pod_id:  # nothing rented: check the key without renting anything (free)
+            try:
+                self._rest("GET", "/pods").raise_for_status()
+            except Exception as e:  # noqa: BLE001
+                raise ComputeUnavailable(f"RunPod not reachable: {_http_error(e, 'check the key')}") from e
+            return {"ok": True, "detail": "RunPod key works. No GPU machine is rented now; a run rents one when it needs it."}
         try:
             r = self.client.get(f"{self.url}/health", headers=self._h(), timeout=15)
             r.raise_for_status()
@@ -537,17 +695,54 @@ class HTTPWorker(Provider):
 PROVIDERS = {"mock": MockProvider, "runpod_serverless": RunPodServerless, "http_worker": HTTPWorker}
 
 
-def get_provider(name: str | None = None, endpoint: str | None = None) -> Provider:
+def get_provider(name: str | None = None, endpoint: str | None = None, profile: str | None = None) -> Provider:
     """`endpoint` picks a RunPod Serverless endpoint other than CREATOR_OS_RUNPOD_ENDPOINT_ID,
-    for a profile that runs on its own endpoint (its `endpoint_id`). Other providers ignore it."""
-    name = (name or get_settings().video_gen_provider).strip()
+    for a profile that runs on its own endpoint (its `endpoint_id`). `profile` names the run's
+    profile, whose own `provider`, `endpoint_id`, `worker_url`, `pod_id` or `machine` win over the
+    global settings (so a budget profile can rent an hourly pod while "standard" stays on
+    Serverless). CREATOR_OS_VIDEO_GEN_PROVIDER=mock always wins: it's the free trial mode."""
+    glob = get_settings().video_gen_provider.strip()
+    pname, prof = "", {}
+    if profile:
+        try:
+            pname, prof = get_profile(profile)
+        except ValueError:
+            pname, prof = "", {}
+    if glob == "mock":
+        name = "mock"
+    else:
+        name = (name or prof.get("provider") or glob).strip()
+        if not name and prof.get("machine") == "pod":
+            name = "http_worker"
     if not name:
         raise ComputeUnavailable("No GPU provider is set up (CREATOR_OS_VIDEO_GEN_PROVIDER is empty).")
     if name not in PROVIDERS:
         raise ComputeUnavailable(f"Unknown GPU provider '{name}'. Choose one of: {', '.join(PROVIDERS)}")
-    if name == "runpod_serverless" and endpoint:
-        return RunPodServerless(endpoint=endpoint)
+    if name == "runpod_serverless" and (endpoint or prof.get("endpoint_id")):
+        return RunPodServerless(endpoint=endpoint or prof.get("endpoint_id"))
+    if name == "http_worker" and prof:
+        return HTTPWorker(profile=prof, profile_name=pname)
     return PROVIDERS[name]()
+
+
+def provider_name(profile: str | None) -> str:
+    """The provider a run on this profile uses ("none" when no GPU is set up). Never raises."""
+    try:
+        return get_provider(profile=profile).name
+    except ComputeUnavailable:
+        return "none"
+
+
+def machine_provider() -> Provider | None:
+    """The provider of the hourly machine the app is counting (a rented pod's profile, or the
+    global one). None when there's no such machine."""
+    v = machine_session()
+    try:
+        if v.get("profile"):
+            return get_provider(profile=v["profile"])
+        return get_provider()
+    except ComputeUnavailable:
+        return None
 
 
 def describe() -> dict:
@@ -556,18 +751,21 @@ def describe() -> dict:
     info = {"provider": st.video_gen_provider or None, "configured": False, "detail": "", "hourly": False,
             "profiles": {k: {"label": v.get("label", k), "model": v.get("model"), "license": v.get("license", {}).get("license"),
                              "est_gpu_s_per_clip": v.get("est_gpu_s_per_clip"), "usd_per_hour": profile_usd_per_hour(v),
-                             "own_endpoint": bool(v.get("endpoint_id"))} for k, v in profiles().items()},
+                             "own_endpoint": bool(v.get("endpoint_id")), "max_clips": int(v.get("max_clips") or 0),
+                             "machine": v.get("machine") or ("serverless" if v.get("endpoint_id") else ""),
+                             "measured": bool(v.get("measured"))} for k, v in profiles().items()},
             "default_visuals": default_visuals(),
             "default_profile": st.video_gen_default_profile, "start_from": st.video_gen_start_from, "overlay": st.video_gen_overlay,
             "limits": {"usd_per_hour": st.video_gen_usd_per_hour, "max_usd_per_video": st.video_gen_max_usd_per_video,
                        "monthly_budget_usd": st.video_gen_monthly_budget_usd, "max_minutes_per_video": st.video_gen_max_minutes_per_video,
                        "clip_timeout_s": st.video_gen_clip_timeout_s, "clip_retries": st.video_gen_clip_retries,
-                       "max_parallel_jobs": st.video_gen_max_parallel_jobs, "idle_stop_minutes": st.video_gen_idle_stop_minutes},
+                       "max_parallel_jobs": st.video_gen_max_parallel_jobs, "idle_stop_minutes": st.video_gen_idle_stop_minutes,
+                       "max_ai_clips": st.video_gen_max_ai_clips},
             "paid_calls_enabled": st.allow_paid_calls}
     try:
-        p = get_provider()
+        p = get_provider(profile=st.video_gen_default_profile)
         ok, why = p.configured()
-        info.update(configured=ok, detail=why, hourly=p.hourly)
+        info.update(configured=ok, detail=why, hourly=p.hourly, provider=p.name)
     except ComputeUnavailable as e:
         info["detail"] = str(e)
     return info
@@ -587,11 +785,24 @@ def touch_active() -> None:
             s.add(Setting(key=_ACTIVE_KEY, value=val))
 
 
-def stop_if_idle(busy: bool) -> bool:
-    """Called by the worker's poller. Stops an hourly machine after the idle window.
-    Returns True when it sent a stop."""
+def request_stop_when_done() -> None:
+    """A run's clips are all back and its profile stops the machine when done (the budget profiles):
+    ask the poller to stop the machine at its next pass, as soon as no run has clips on it, instead
+    of waiting out the idle window. Another run that starts using it clears the request."""
+    with session() as s:
+        rec = s.get(Setting, _ACTIVE_KEY)
+        if rec and not rec.value.get("stopped"):
+            rec.value = {**rec.value, "stop_now": True}
+
+
+def stop_if_idle(busy: bool, clips_busy: bool | None = None) -> bool:
+    """Called by the worker's poller. Stops an hourly machine after the idle window, or straight
+    away when a run asked for it (request_stop_when_done) and no run has clips on the GPU
+    (`clips_busy`; other steps of a run, like rendering, don't need the GPU). Returns True when it
+    sent a stop."""
     st = get_settings()
-    if busy or not st.video_gen_provider:
+    v = machine_session()
+    if not st.video_gen_provider and not v.get("charged_until"):
         return False
     accrue_machine_time(min_seconds=300)  # idle time between runs is billed too; runs charge their own passes
     with session() as s:
@@ -599,11 +810,13 @@ def stop_if_idle(busy: bool) -> bool:
         val = dict(rec.value) if rec else None
     if not val or val.get("stopped"):
         return False
-    if datetime.fromisoformat(val["at"]) > utcnow() - timedelta(minutes=st.video_gen_idle_stop_minutes):
-        return False
+    now_ok = val.get("stop_now") and not (busy if clips_busy is None else clips_busy)
+    if not now_ok:
+        if busy or datetime.fromisoformat(val["at"]) > utcnow() - timedelta(minutes=st.video_gen_idle_stop_minutes):
+            return False
     try:
-        p = get_provider()
-        if not p.hourly:
+        p = machine_provider() if v.get("charged_until") else get_provider()
+        if p is None or not p.hourly:
             return False
         p.stop()
     except Exception as e:  # noqa: BLE001
@@ -611,7 +824,7 @@ def stop_if_idle(busy: bool) -> bool:
         return False  # still running, so its time keeps being counted
     close_machine_session()
     with session() as s:
-        s.get(Setting, _ACTIVE_KEY).value = {**val, "stopped": True}
+        s.get(Setting, _ACTIVE_KEY).value = {**val, "stopped": True, "stop_now": False}
     return True
 
 
@@ -648,7 +861,7 @@ def keep_pod_alive() -> None:
     """Called by the poller while a run has clips on the GPU (it may be queued behind other runs, so
     its own passes can't renew the pod's stop time). Never raises."""
     try:
-        p = get_provider()
+        p = machine_provider()
         if isinstance(p, HTTPWorker) and p.pod_id and p.configured()[0]:
             p.keep_alive()
     except Exception as e:  # noqa: BLE001
@@ -672,10 +885,12 @@ def _charge_machine(s, v: dict, now: datetime, run_id: str | None) -> tuple[floa
     return secs, usd, {**v, "charged_until": end.isoformat()}
 
 
-def open_machine_session(stop_at: datetime | None, restart: bool, pod: str = "") -> None:
+def open_machine_session(stop_at: datetime | None, restart: bool, pod: str = "", usd_per_hour: float | None = None,
+                         on_demand: bool = False, profile: str = "") -> None:
     """Start counting the machine's running time. restart=True: the app has just started it
     (count from now; any earlier count is settled first). restart=False: it is already up; keep
-    the count going, or start one now if there is none (for example a pod you started by hand)."""
+    the count going, or start one now if there is none (for example a pod you started by hand).
+    `on_demand`: a pod the app rented for `profile` and deletes when done."""
     now = utcnow()
     with _machine_lock, session() as s:
         rec = s.get(Setting, _MACHINE_KEY)
@@ -686,7 +901,8 @@ def open_machine_session(stop_at: datetime | None, restart: bool, pod: str = "")
         if v.get("charged_until"):
             _charge_machine(s, v, now, None)
         val = {"pod": pod, "started_at": now.isoformat(), "charged_until": now.isoformat(),
-               "stop_at": stop_at.isoformat() if stop_at else None, "usd_per_hour": get_settings().video_gen_usd_per_hour}
+               "stop_at": stop_at.isoformat() if stop_at else None,
+               "usd_per_hour": float(usd_per_hour or get_settings().video_gen_usd_per_hour), "on_demand": on_demand, "profile": profile}
         if rec:
             rec.value = val
         else:

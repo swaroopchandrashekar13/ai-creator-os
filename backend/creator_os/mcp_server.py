@@ -251,7 +251,7 @@ class _NotAI(Exception):
 @server.tool(annotations=WRITE)
 def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", niche: str = "", write_script_myself: bool = True,
                 llm_provider: str = "", shorts: int = 0, visuals: str = "", video_profile: str = "", video_start_from: str = "",
-                wait_seconds: int = MAX_WAIT_S) -> dict:
+                max_ai_clips: int = -1, wait_seconds: int = MAX_WAIT_S) -> dict:
     """Start producing a video. Pick ONE of: topic_slug from list_topics; topic_title (+ optional angle) for any new topic,
     which is researched live with web search; niche keyword; or nothing for the best unproduced curated topic.
     write_script_myself=true (default): you write the script (returns the brief when ready). false: the pipeline's own
@@ -260,8 +260,11 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
     (this chat), gemini. The rest of the configured chain stays as fallback. shorts: how many Shorts (1-5, default 2).
     visuals (optional): "motion_graphics" or "ai_video" (clips from an open-source video model on rented GPU; it can cost
     money). Leave it empty to use the server's default (CREATOR_OS_DEFAULT_VISUALS, motion_graphics unless the owner
-    changed it); pass ai_video only when the user asks for it. video_profile: fast, standard or high (or a custom
-    profile from the server's settings). video_start_from: auto, keyframe or text. Any clip that fails uses motion graphics.
+    changed it); pass ai_video only when the user asks for it. video_profile: budget (cheapest: an hourly 24 GB GPU rented for
+    the run and deleted when its clips are done, key scenes only), budget_wan, fast, standard or high (or a custom profile from
+    the server's settings); empty = the server's default. video_start_from: auto, keyframe or text. max_ai_clips: how many
+    clips get AI footage at most (0 = no limit; leave it out for the profile's own limit, 15 for budget); the rest use motion
+    graphics. Any clip that fails uses motion graphics.
     wait_seconds (0-45): how long to wait for the first thing that needs you. Returns the brief, pending LLM tasks for you,
     or the run status to follow with get_run_status, plus any warnings about what is set up."""
     if topic_slug and topic_title:
@@ -278,6 +281,8 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
         start = "keyframe"
     if start not in ("", "auto", "keyframe", "text"):
         raise ToolError("video_start_from must be auto, keyframe or text.")
+    if max_ai_clips is not None and max_ai_clips > 500:
+        raise ToolError("max_ai_clips must be from 0 (no limit) to 500, or left out for the profile's own limit.")
     if vis != "motion_graphics":
         try:
             vg = _call("GET", "/api/video-gen")
@@ -291,6 +296,10 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
                                 "the video will use motion graphics.")
             if video_profile and video_profile not in (vg.get("profiles") or {}):
                 raise ToolError(f"Unknown video_profile {video_profile!r}; choose from {', '.join(vg.get('profiles') or {})}.")
+            prof = (vg.get("profiles") or {}).get(video_profile or vg.get("default_profile") or "", {})
+            lim = max_ai_clips if max_ai_clips is not None and max_ai_clips >= 0 else prof.get("max_clips") or 0
+            if lim:
+                warnings.append(f"Up to {lim} clips get AI footage (key scenes first); the rest of the video uses motion graphics.")
         except (ServerUnreachable, _NotAI):
             pass  # unreachable: the start below gives the real error
     try:
@@ -313,7 +322,8 @@ def start_video(topic_slug: str = "", topic_title: str = "", angle: str = "", ni
             **({"niche": niche} if niche else {}), **({"llm_provider": llm_provider} if llm_provider else {}),
             **({"shorts": shorts} if shorts else {}), **({"visuals": vis} if vis else {}),
             **({"video_profile": video_profile} if vis != "motion_graphics" and video_profile else {}),
-            **({"video_start_from": start} if vis != "motion_graphics" and start else {})}
+            **({"video_start_from": start} if vis != "motion_graphics" and start else {}),
+            **({"max_ai_clips": max_ai_clips} if vis != "motion_graphics" and max_ai_clips is not None and max_ai_clips >= 0 else {})}
     run_id = _call("POST", "/api/runs", json=body)["run_id"]
     run = _wait(run_id, wait_seconds)
     if run["status"] == "awaiting_script":

@@ -110,12 +110,15 @@ class Worker:
             # paused runs are left out: their clips aren't collected until you resume, so they don't keep the pod on
             ai_runs = [r.id for r in s.query(Run).filter(Run.status.in_(["queued", "running", "awaiting_gpu"]))
                        if (r.params or {}).get("visuals") == "ai_video"]
+        clips_busy = False
         if ai_runs:
             from .agents.ai_video import clips_in_flight
 
-            if any(clips_in_flight(rid) for rid in ai_runs):
+            clips_busy = any(clips_in_flight(rid) for rid in ai_runs)
+            if clips_busy:
                 video_gen.keep_pod_alive()
-        video_gen.stop_if_idle(busy)
+        # A rented machine (budget profiles) is deleted as soon as no run has clips on it; others after the idle window.
+        video_gen.stop_if_idle(busy, clips_busy)
 
     def _gpu_loop(self):
         from .config import get_settings

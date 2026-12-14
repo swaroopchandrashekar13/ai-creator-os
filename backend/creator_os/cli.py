@@ -21,13 +21,14 @@
   peer-research [--handle @NAME ...]
                             how peer channels package their videos; the SEO step
                             uses their best titles as format examples
-  gpu-setup [--profile fast|standard|high] [--make-default] [--allow-paid-calls] ...
-                            AI video: create a RunPod Serverless endpoint for the
-                            profile's model, make one test clip and write the
-                            endpoint into .env (asks before it spends anything)
-  gpu-status                the AI video endpoints on your RunPod account
+  gpu-setup [--profile budget|budget_wan|fast|standard|high] [--make-default] ...
+                            AI video: budget (default) rents an hourly 24 GB GPU per
+                            run and deletes it when the clips are done; the others
+                            create a RunPod Serverless endpoint. Makes one test clip
+                            and writes the setup into .env (asks before it spends)
+  gpu-status                the AI video endpoints and GPU machines on your RunPod account
   gpu-teardown [--profile NAME] [--yes]
-                            delete a profile's RunPod endpoint
+                            remove a profile's RunPod endpoint or GPU machine
 """
 from __future__ import annotations
 
@@ -46,7 +47,8 @@ def main(argv=None):
     r.add_argument("--topic")
     r.add_argument("--niche", default="")
     r.add_argument("--visuals", choices=["motion_graphics", "ai_video"], help="default: CREATOR_OS_DEFAULT_VISUALS")
-    r.add_argument("--video-profile", help="AI video quality profile: fast, standard, high")
+    r.add_argument("--video-profile", help="AI video profile: budget, budget_wan, fast, standard, high")
+    r.add_argument("--max-ai-clips", type=int, help="how many clips get AI footage at most (0 = no limit); the rest motion graphics")
     sub.add_parser("resume").add_argument("run_id")
     a = sub.add_parser("approve")
     a.add_argument("run_id")
@@ -69,8 +71,9 @@ def main(argv=None):
     tc.add_argument("--refresh", action="store_true", help="search again even if a result from the last 14 days is cached")
     pr = sub.add_parser("peer-research")
     pr.add_argument("--handle", action="append", default=[], help="a peer channel's @handle (repeatable); default: the built-in list")
-    g = sub.add_parser("gpu-setup", help="deploy the AI video model on RunPod Serverless and wire it in")
-    g.add_argument("--profile", help="fast, standard (default) or high")
+    g = sub.add_parser("gpu-setup", help="set up the AI video model on RunPod and wire it in")
+    g.add_argument("--profile", help="budget (default: hourly 24 GB GPU per run), budget_wan, fast, standard or high")
+    g.add_argument("--max-ai-clips", type=int, help="budget profiles: how many clips a video gets AI footage for (default 15)")
     g.add_argument("--image", help="worker image; default ghcr.io/<you>/ai-creator-os-gpu-worker:latest")
     g.add_argument("--yes", action="store_true", help="don't ask before creating the endpoint and the test clip")
     g.add_argument("--skip-test", action="store_true", help="create the endpoint without making a test clip")
@@ -98,7 +101,8 @@ def main(argv=None):
         print("initialised")
     elif args.cmd == "run":
         rid = orch.create_run({"topic_slug": args.topic, "niche": args.niche, **({"visuals": args.visuals} if args.visuals else {}),
-                               **({"video_profile": args.video_profile} if args.video_profile else {})})
+                               **({"video_profile": args.video_profile} if args.video_profile else {}),
+                               **({"max_ai_clips": args.max_ai_clips} if args.max_ai_clips is not None else {})})
         print(json.dumps(orch.execute(rid, fresh=True), indent=2))
     elif args.cmd == "resume":
         print(json.dumps(orch.execute(args.run_id), indent=2))
@@ -148,7 +152,8 @@ def main(argv=None):
                 gpu_setup.run_setup(args.profile, args.image, yes=args.yes, skip_test=args.skip_test, env_file=args.env_file,
                                     make_default=args.make_default, allow_paid_calls=args.allow_paid_calls,
                                     daily_budget=args.daily_budget, monthly_budget=args.monthly_budget,
-                                    max_usd_per_video=args.max_usd_per_video, gpu_monthly_budget=args.gpu_monthly_budget)
+                                    max_usd_per_video=args.max_usd_per_video, gpu_monthly_budget=args.gpu_monthly_budget,
+                                    max_clips=args.max_ai_clips)
             elif args.cmd == "gpu-status":
                 gpu_setup.status()
             else:

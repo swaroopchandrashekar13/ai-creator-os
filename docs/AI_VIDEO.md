@@ -16,6 +16,70 @@ exactly as before: nothing is uploaded until you approve it on the Publishing pa
 > `gpu-setup`'s test clip is the first real check; if it fails, the endpoint's logs in the RunPod
 > console say why (often a diffusers version to pin).
 
+## Start here: the budget option
+
+The cheapest way to try AI clips, and the recommended first setup, is the `budget` profile (the
+default profile). It rents one 24 GB GPU by the hour only while a run needs it:
+
+- **The GPU:** an RTX 4090 on RunPod's Community Cloud, $0.34 an hour (about ₹32) on
+  2026-12-14 (runpod.io/gpu-models/rtx-4090; Secure Cloud is $0.89). If no 4090 is free it takes
+  an RTX 3090, RTX A5000 or L4, in that order. Prices change; `gpu-setup` shows RunPod's own
+  price for the machine it rents.
+- **Rented per run, deleted when done.** When a run reaches its AI step, the app creates a fresh
+  machine, sends it the run's clips one after another, and deletes the machine as soon as no run
+  has clips on it. Nothing is rented between runs and no disk is kept, so idle time costs nothing.
+  Several runs (or a long video and its Shorts) that arrive while the machine is on share it.
+- **The model:** LTX-Video 2B (`Lightricks/LTX-Video`, 768×512, 5 s at 24 fps, 30 steps), which
+  fits comfortably on a 24 GB card. `budget_wan` uses Wan 2.2 5B instead (960×544, with parts of
+  the model moved to the CPU so it fits): sharper, about three times slower.
+- **Key scenes only.** A budget video gets AI footage for at most **15 clips** (of the ~55 a
+  6-minute video and its Shorts could use), picked in the order under "When the budget doesn't
+  cover every clip": picture scenes first, spread through the video. The rest stay motion
+  graphics. Change it per run (dashboard "AI clips at most", `--max-ai-clips`, `max_ai_clips` in
+  the API and MCP), for every run (`CREATOR_OS_VIDEO_GEN_MAX_AI_CLIPS`, which applies to profiles
+  that don't set their own), or at setup (`gpu-setup --max-ai-clips 25`). `0` means no limit.
+
+Estimated time and cost on a 4090 at $0.34/hour and ₹93 to the dollar. **None of these is
+measured yet**: the per-clip times come from model cards and public benchmarks (LTX-Video 2B has
+no reliable published 4090 timing, so 60 s is a cautious planning figure; Wan 2.2 5B took 5.6
+minutes for a 720p clip on an RTX 3090 in a public test). `gpu-setup`'s test clip measures the
+real time on the rented card and the estimates use that from then on.
+
+| | `budget` (LTX-Video) | `budget_wan` (Wan 2.2 5B) |
+|---|---|---|
+| Per clip | ~60 s, ~$0.006 (~₹0.5) | ~180 s, ~$0.017 (~₹1.6) |
+| Machine start and model download | ~15 min, ~$0.085 (~₹8) per rental | same |
+| 6-minute video, 15 AI clips | ~30 min, **~$0.17 (~₹16)** | ~60 min, **~$0.34 (~₹32)** |
+| 6-minute video, all ~55 clips | ~70 min, ~$0.40 (~₹37) | ~3 h, ~$1.02 (~₹95) |
+| A Short on its own (~5 clips) | ~20 min, ~$0.11 (~₹10) | ~30 min, ~$0.17 (~₹16) |
+| Each extra Short while the machine is on | ~5 min, ~$0.03 (~₹3) | ~15 min, ~$0.09 (~₹8) |
+
+The start time is the least certain figure: a Community machine has to pull the worker image and
+download the model (about 10 GB for LTX-Video) every time it's rented, and that depends on the
+host's connection. It's billed, which is why a short run costs more per clip than a long one.
+
+Things to know about the budget option:
+
+- **Community Cloud machines are other people's hardware**, vetted by RunPod but less reliable
+  than Secure Cloud, and sometimes none is free. If no machine can be rented, the run waits up to
+  30 minutes (the profile's `boot_minutes`, or `VIDEO_GEN_WAIT_FOR_GPU_MINUTES` if longer) and
+  then uses motion graphics for every clip. It never fails the run. Set
+  `{"budget": {"cloud_type": "SECURE"}}` in `CREATOR_OS_VIDEO_GEN_PROFILES` for Secure Cloud at
+  about $0.89/hour.
+- **Two safety nets against a forgotten machine.** The app deletes the machine when the clips are
+  done, or after `VIDEO_GEN_IDLE_STOP_MINUTES` of no clips. The worker also deletes its own
+  machine after twice that idle time (at least 5 minutes), or once it has been up longer than
+  `VIDEO_GEN_MAX_MINUTES_PER_VIDEO` plus the start time, in case the app has stopped. That self-delete uses the key
+  RunPod gives every machine, and RunPod doesn't document whether that key may delete its own
+  machine, so treat it as best effort and check RunPod's **Pods** page after your first runs.
+  `gpu-status` lists any machine the app rented, and `gpu-teardown --profile budget` deletes it.
+- **LTX-Video's licence** (the Open Weights License for 0.9.6 and later) allows commercial use
+  for free below $10M yearly revenue and requires that its outputs are disclosed as AI-generated.
+  The app already marks uploads with AI clips as synthetic media and says so in the description.
+  Wan 2.2 is Apache-2.0. Newer LTX-2 models need 32 GB or more, so they aren't used here.
+- **One clip at a time.** A rented 24 GB machine runs one clip after another, so a long video
+  takes longer than on serverless with several workers, but it's far cheaper per clip.
+
 ## How it works
 
 ```
@@ -71,7 +135,8 @@ they are picked together. Open video models checked in December 2026:
 
 | Model | Size | Licence | Fits on | Notes |
 |---|---|---|---|---|
-| **Wan 2.2 TI2V-5B** | 5B | Apache-2.0 | 48 GB comfortably (24 GB only with offloading) | One checkpoint for text and image starts, 1280×704 at 24 fps, 5 s. **The pick for `fast` and `standard`.** |
+| **LTX-Video 0.9.x** | 2B | LTX-Video Open Weights License (free below $10M revenue; outputs disclosed as AI) | 24 GB | Fast, lower detail. **The pick for `budget`.** |
+| **Wan 2.2 TI2V-5B** | 5B | Apache-2.0 | 48 GB comfortably (24 GB only with offloading) | One checkpoint for text and image starts, 1280×704 at 24 fps, 5 s. **The pick for `fast` and `standard`, and `budget_wan`.** |
 | **Wan 2.2 T2V-A14B** | 14B active (MoE) | Apache-2.0 | 80 GB | Sharper motion and detail; about 4x the GPU time. **The pick for `high`.** |
 | LTX-2.5 | 22B | LTX Community License (paid above $10M revenue) | 32 GB+ | Fast, but the licence has conditions; not a default any more. |
 | HunyuanVideo 1.5 | 8.3B | Tencent licence: not for the EU, UK or South Korea | 24 GB+ | Left out for its territory limits. |
@@ -79,15 +144,18 @@ they are picked together. Open video models checked in December 2026:
 | Kandinsky 6.0, LongCat-Video | 3B to 29B | MIT | 24 to 80 GB | Possible later; less tested with diffusers. |
 | Wan 2.5 and later | | Not open-weight | | Hosted only. |
 
-Profiles and the GPUs that `gpu-setup` rents for them (RunPod Serverless prices, read from
-runpod.io/pricing on 2026-12-14; check before you rely on them):
+Profiles and the GPUs that `gpu-setup` rents for them (RunPod prices read on 2026-12-14; check
+before you rely on them):
 
 | Profile | Model | Clip | GPU (in priority order) | Price | Planning figure per clip |
 |---|---|---|---|---|---|
+| `budget` (default) | LTX-Video 2B, 30 steps | 768×512, 5 s at 24 fps | Hourly Community Cloud RTX 4090, then 3090, A5000, L4; rented per run | $0.34/h | ~60 GPU s |
+| `budget_wan` | Wan 2.2 TI2V-5B, 20 steps, CPU offload | 960×544, 5 s at 24 fps | same as `budget` | $0.34/h | ~180 GPU s |
 | `fast` | Wan 2.2 TI2V-5B, 25 steps | 960×544, 5 s at 24 fps | L40S, RTX 6000 Ada, L40 (48 GB PRO), then A6000, A40 | $1.89/h | ~150 GPU s |
-| `standard` (default) | Wan 2.2 TI2V-5B, 40 steps | 1280×704, 5 s at 24 fps | same endpoint as `fast` | $1.89/h | ~300 GPU s |
+| `standard` | Wan 2.2 TI2V-5B, 40 steps | 1280×704, 5 s at 24 fps | same endpoint as `fast` | $1.89/h | ~300 GPU s |
 | `high` | Wan 2.2 T2V-A14B | 1280×720, 5 s at 16 fps | A100 80 GB, then H100 | $2.99/h | ~1200 GPU s |
 
+The `budget` profiles are on an hourly machine (below); the others are on RunPod Serverless.
 `fast` and `standard` run the same model, so they share one endpoint; `high` gets its own,
 because it needs a bigger card. `high` is text-to-video only: an image-to-video A14B would need a
 second 80 GB endpoint, so its clips start from the scene's text prompt. A 48 GB card is chosen for
@@ -120,14 +188,16 @@ A profile can carry its own `endpoint_id` and `usd_per_hour`, for a model on its
 
 | | Pay-per-second serverless | Hourly GPU machine |
 |---|---|---|
-| Supported provider | RunPod Serverless (`runpod_serverless`), set up by `gpu-setup` | Any machine running `gpu-worker/server.py` (`http_worker`); RunPod Pods can also be started and stopped by the app |
+| Supported provider | RunPod Serverless (`runpod_serverless`), set up by `gpu-setup` | Any machine running `gpu-worker/server.py` (`http_worker`); the `budget` profiles rent a RunPod Pod per run and delete it, and a pod you made can be started and stopped by the app |
 | You pay for | Each worker from its start, through the clip, to the end of its idle window | Every hour the machine is on, busy or idle |
-| Example price | 48 GB (L40S) $1.89/h, A100 80 GB $2.99/h, H100 $5.89/h | RunPod Pods: L40S about $1.09/h, A100 80 GB about $2.09/h, H100 about $2.89/h |
+| Example price | 48 GB (L40S) $1.89/h, A100 80 GB $2.99/h, H100 $5.89/h | RunPod Pods: RTX 4090 Community $0.34/h, L40S about $1.09/h, A100 80 GB about $2.09/h, H100 about $2.89/h |
 | Parallel clips | Up to `MAX_PARALLEL_JOBS` workers at once | One clip at a time per machine |
 | Good for | A few videos a week, nothing to pay while idle | Many videos in one batch; cheaper per GPU hour, but you pay for idle time |
 
-Serverless is the default because a channel making a few videos a week would pay for many idle
-hours on a machine. Modal and other serverless GPU services can run the same worker code, but the
+An always-on hourly machine would pay for many idle hours for a channel making a few videos a
+week. The `budget` profiles avoid that by renting the machine only for a run, which makes the
+cheap hourly price usable; serverless remains the choice when you want several clips at once on
+bigger cards. Modal and other serverless GPU services can run the same worker code, but the
 app has no adapter for them yet; `http_worker` works with any host that exposes the worker over HTTPS.
 
 The app never creates provider accounts, signs in or adds payment details. You create the RunPod
@@ -135,7 +205,9 @@ account, add credit and make the API key; `gpu-setup` then uses that key to crea
 
 ## Expected cost
 
-A 6-minute video is roughly 45 long-form clips plus about 10 for two Shorts:
+A 6-minute video is roughly 45 long-form clips plus about 10 for two Shorts. For the `budget`
+profiles see the table under "Start here: the budget option" (about $0.17, ₹16, for 15 AI clips).
+For the serverless profiles:
 
 | Profile | Per clip | About 55 clips | With the default $5 per-video cap |
 |---|---|---|---|
@@ -152,8 +224,9 @@ When you start an AI run, the dashboard and the API show the estimate.
 ### When the budget doesn't cover every clip
 
 Before anything is sent, the app works out how many clips the tightest limit covers (the
-per-video cap, what's left of the monthly GPU budget, or what's left of the global daily and
-monthly budgets) at the planning figure per clip, and picks them in this order:
+per-video cap, what's left of the monthly GPU budget, what's left of the global daily and
+monthly budgets at the planning figure per clip, or the clip limit: 15 for the `budget` profiles,
+or what the run asks for), and picks them in this order:
 
 1. Scenes where the footage is the picture (maps, waves, orbits).
 2. Whole Shorts, in order.
@@ -182,6 +255,9 @@ The caps and the Financial page use what the provider bills, recorded under `gpu
   includes time spent queueing, which RunPod doesn't bill, so the count errs on the high side and
   the caps stop a little early rather than late. Keep `MAX_PARALLEL_JOBS` at or below your
   endpoint's maximum workers so clips don't queue behind each other.
+- **A machine the `budget` profiles rent** is counted at the hourly price RunPod quotes when it's
+  created, from that moment (start and model download included) until the app deletes it. Time
+  during a run counts toward that run's per-video cap.
 - **A RunPod Pod the app starts and stops** (`http_worker` with `RUNPOD_POD_ID`) is counted by its
   running time: from the start request (booting and the model download included) until the app
   stops it after `IDLE_STOP_MINUTES`, or until RunPod's own stop time. Time during a run counts
@@ -220,6 +296,7 @@ toward the global daily and monthly budgets, and nothing is sent at all unless
 ### The short way: one command
 
 You need a RunPod account with credit, and the worker image on GitHub's container registry.
+Start with the budget profile (step 4); the serverless profiles can be added later.
 
 1. **Create the RunPod account and add credit.** Sign up at runpod.io, open **Billing** and add
    credit (RunPod is prepaid; $10 to $25 is enough to start). RunPod's own default spend limit is
@@ -233,7 +310,18 @@ You need a RunPod account with credit, and the worker image on GitHub's containe
    without a login, so open the package (your GitHub profile → **Packages** →
    `ai-creator-os-gpu-worker` → **Package settings**) and, if it shows Private, change it to Public.
    The image holds code only, no keys or model weights.
-4. **Run the setup** from the `backend` folder:
+4. **Run the setup** from the `backend` folder. For the budget option:
+   ```
+   python -m creator_os.cli gpu-setup --profile budget --allow-paid-calls --daily-budget 2 --monthly-budget 10
+   ```
+   It shows the model, the GPU, the price in dollars and rupees and the estimate for a 6-minute
+   video, and asks before it rents anything. Then it rents one Community Cloud machine, waits for
+   it to start (pulling the image and downloading the model, often 10 to 20 minutes), makes one
+   test clip through the pipeline's own code, deletes the machine (also if anything fails),
+   records what the test cost (usually under $0.15, about ₹14) and writes the measured time, the
+   price RunPod charged and a new worker token into `backend/.env`. It creates no endpoint.
+
+   For a serverless profile instead:
    ```
    python -m creator_os.cli gpu-setup --profile standard --allow-paid-calls --daily-budget 15 --monthly-budget 60 --max-usd-per-video 12
    ```
@@ -248,16 +336,17 @@ You need a RunPod account with credit, and the worker image on GitHub's containe
    the default for every new run, add `--make-default` (or set `CREATOR_OS_DEFAULT_VISUALS=ai_video`);
    a run can still pick motion graphics.
 
-Options: `--profile high` deploys Wan 2.2 A14B on an 80 GB card as a second endpoint (about $1 a
+Options: `--max-ai-clips` sets how many clips a budget video gets (default 15); `--profile high` deploys Wan 2.2 A14B on an 80 GB card as a second endpoint (about $1 a
 clip); `--skip-test` creates the endpoint without a test clip; `--image` uses another image;
 `--yes` skips the question; the budget flags are optional and only write what you pass.
 `--allow-paid-calls` turns on `CREATOR_OS_ALLOW_PAID_CALLS`, which every paid provider in the app
 needs, so leave it off if you want to switch that on yourself. Run it again any time: it updates
 the same endpoint.
 
-`python -m creator_os.cli gpu-status` lists the endpoints and how many workers are running.
-`python -m creator_os.cli gpu-teardown --profile standard` deletes an endpoint; AI runs then use
-motion graphics until you set one up again.
+`python -m creator_os.cli gpu-status` lists the endpoints, how many workers are running, and any
+machine the budget profiles have rented. `python -m creator_os.cli gpu-teardown --profile standard`
+deletes an endpoint, and `--profile budget` deletes any machine still rented for it and removes its
+settings; AI runs then use motion graphics until you set one up again.
 
 Optional: in the RunPod console, open the endpoint and put the model id
 (`Wan-AI/Wan2.2-TI2V-5B-Diffusers`) in its **Model** field. RunPod then keeps the weights cached
@@ -333,22 +422,27 @@ locally at $0, so you can see the whole flow, the fallbacks and the approval scr
   starts on the server's default (`CREATOR_OS_DEFAULT_VISUALS`).
 - **Default for every run:** `CREATOR_OS_DEFAULT_VISUALS=ai_video` makes runs that don't choose,
   scheduled runs included, use AI clips. A run that picks `motion_graphics` keeps it.
-- **Command line:** `python -m creator_os.cli run --visuals ai_video --video-profile standard`.
-- **API:** `POST /api/runs` with `{"visuals": "ai_video", "video_profile": "fast", "video_start_from": "auto"}`.
+- **Command line:** `python -m creator_os.cli run --visuals ai_video --video-profile budget --max-ai-clips 15`.
+- **API:** `POST /api/runs` with `{"visuals": "ai_video", "video_profile": "budget", "video_start_from": "auto", "max_ai_clips": 15}`
+  (`max_ai_clips` 0 to 500, 0 = no limit, left out = the profile's limit). The estimate it returns
+  counts the limited clips and says how many there would be without the limit.
   `GET /api/video-gen` shows the provider, profiles, limits and this month's GPU spend;
   `POST /api/video-gen/test` checks the connection.
-- **MCP:** `start_video(topic_title=..., visuals="ai_video", video_profile="standard")`; leave
-  `visuals` empty for the server's default.
+- **MCP:** `start_video(topic_title=..., visuals="ai_video", video_profile="budget", max_ai_clips=15)`;
+  leave `visuals` empty for the server's default and `max_ai_clips` out for the profile's limit.
 
 While clips are being made the run shows **awaiting GPU**. Other runs keep going in the meantime.
 Pause and cancel work as usual.
 
 ## Limitations
 
+- Neither `budget` model has been timed on a real 4090 by this app; the figures above are estimates.
 - Not run on a real GPU yet (see the status note at the top); `gpu-setup`'s test clip is the first real run.
 - `high` is text-to-video only, so its clips don't start from the scene's keyframe.
 - Clips are about 5 seconds; longer scenes use up to three clips, then slow-motion or a loop.
 - Models know nothing about the specific event in your script; footage is illustrative, not archival.
-- Only RunPod (serverless, and pod start/stop) has a built-in adapter. Other hosts work through `http_worker`.
+- The `budget` profiles download the model on every rental (no disk is kept between runs, so
+  there's no storage charge); that start time is billed each time.
+- Only RunPod (serverless, rented pods, and pod start/stop) has a built-in adapter. Other hosts work through `http_worker`.
 - Serverless results are kept by RunPod for 30 minutes; if the app is down longer than that, those clips are lost and fall back.
 - Clip output is returned inline (base64), which suits ~5 s 720p clips. Larger outputs need the worker changed to upload to storage and return `video_url`.

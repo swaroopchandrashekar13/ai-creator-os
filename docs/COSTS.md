@@ -16,7 +16,11 @@ video plus about the same in intermediates) and electricity or VM time. Measured
 
 ## Optional AI video clips
 
-Off by default. When you pick AI video for a run, clips are made on a GPU you rent and cost
+Off by default. The cheapest option, and the recommended first one, is the `budget` profile: an
+RTX 4090 rented by the hour on RunPod's Community Cloud ($0.34/hour, about ₹32, on 2026-12-14) only
+while a run needs it, with AI footage for up to 15 key scenes. Estimated at about $0.17 (₹16) per
+6-minute video and about $0.11 (₹10) for a Short on its own; these are planning figures until
+`gpu-setup --profile budget` measures a test clip. On the serverless profiles, clips cost
 roughly $0.09 (`fast`), $0.17 (`standard`) or $1.00 (`high`) each at RunPod's December 2026 prices,
 so about $5 (`fast`) or $9 (`standard`) for a 6-minute video before the cap. `gpu-setup` measures the real
 figure with a test clip. Each video is capped at `CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO`

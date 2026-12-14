@@ -128,8 +128,9 @@ scheduled (unattended) runs can use the CLI providers but not a chat.
 
 Off by default; every run uses motion graphics unless you pick AI video for it (or set
 `CREATOR_OS_DEFAULT_VISUALS=ai_video`). You create a RunPod account, add credit and put its API key in
-`backend/.env`; then `python -m creator_os.cli gpu-setup` creates the endpoint, makes a test clip and
-writes the settings. Steps, prices and limits: [AI_VIDEO.md](AI_VIDEO.md).
+`backend/.env`; then `python -m creator_os.cli gpu-setup --profile budget` rents one cheap 24 GB GPU,
+makes a test clip, deletes the GPU again and writes the settings (the recommended first setup, about
+₹16 a video). `--profile standard` sets up a serverless endpoint instead. Steps, prices and limits: [AI_VIDEO.md](AI_VIDEO.md).
 To try the flow for free first, set `CREATOR_OS_VIDEO_GEN_PROVIDER=mock`.
 
 ## 4. Optional: PostgreSQL and S3

@@ -24,14 +24,17 @@ export default function Command() {
   const [visualsChoice, setVisuals] = useState(null)
   const [profile, setProfile] = useState('')
   const [startFrom, setStartFrom] = useState('')
+  const [maxClips, setMaxClips] = useState('')
   const vg = useApi('/api/video-gen')
   const defaultVisuals = vg.data?.default_visuals || 'motion_graphics'  // CREATOR_OS_DEFAULT_VISUALS on the server
   const visuals = visualsChoice || defaultVisuals
   const ai = visuals === 'ai_video'
+  const selectedProfile = (vg.data?.profiles || {})[profile || vg.data?.default_profile]
   const body = {
     ...(custom.trim() ? { topic_title: custom.trim() } : topic ? { topic_slug: topic } : {}),
     visuals,
-    ...(ai ? { ...(profile ? { video_profile: profile } : {}), ...(startFrom ? { video_start_from: startFrom } : {}) } : {}),
+    ...(ai ? { ...(profile ? { video_profile: profile } : {}), ...(startFrom ? { video_start_from: startFrom } : {}),
+      ...(maxClips !== '' ? { max_ai_clips: Number(maxClips) } : {}) } : {}),
   }
   const start = () => api.post('/api/runs', body).then((r) => { setEstimate(r.estimate); setCustom(''); reload() }).catch((e) => alert(e.message))
   if (!data) return <Err error={error} />
@@ -66,9 +69,13 @@ export default function Command() {
             <>
               <label className="small">Quality{' '}
                 <select value={profile} onChange={(e) => setProfile(e.target.value)}>
-                  <option value="">Default ({vg.data?.default_profile || 'standard'})</option>
-                  {Object.entries(vg.data?.profiles || {}).map(([k, p]) => <option key={k} value={k}>{p.label || k} · about {usd(p.est_gpu_s_per_clip * p.usd_per_hour / 3600)} a clip</option>)}
+                  <option value="">Default ({vg.data?.default_profile || 'budget'})</option>
+                  {Object.entries(vg.data?.profiles || {}).map(([k, p]) => <option key={k} value={k}>{p.label || k} · about {usd(p.est_gpu_s_per_clip * p.usd_per_hour / 3600)} a clip{p.machine === 'pod' ? ' + machine start' : ''}</option>)}
                 </select>
+              </label>
+              <label className="small">AI clips at most{' '}
+                <input type="number" min="0" max="500" style={{ width: '6em' }} value={maxClips} onChange={(e) => setMaxClips(e.target.value)}
+                  placeholder={String(selectedProfile?.max_clips || vg.data?.limits?.max_ai_clips || 'all')} title="0 = no limit. The rest of the video uses motion graphics." />
               </label>
               <label className="small">Start each clip from{' '}
                 <select value={startFrom} onChange={(e) => setStartFrom(e.target.value)}>
@@ -83,6 +90,7 @@ export default function Command() {
         </div>
         {ai && vg.data && !vg.data.configured && <p className="error small">No GPU is set up ({vg.data.detail || 'see Settings'}). The run will wait up to the configured time and then use motion graphics.</p>}
         {ai && vg.data?.configured && !vg.data.paid_calls_enabled && vg.data.provider !== 'mock' && <p className="error small">Paid calls are off on the server, so no GPU job will be sent and this run will use motion graphics.</p>}
+        {ai && selectedProfile?.machine === 'pod' && <p className="muted small">This profile rents an hourly GPU for the run and deletes it as soon as the clips are done, so nothing keeps billing between runs. Key scenes get AI footage first (picture scenes, then Shorts, then data scenes).</p>}
         {ai && <p className="muted small">Each clip that fails, times out or would pass the spending cap uses motion graphics instead. Nothing is uploaded without your approval.</p>}
         {custom.trim() && !data.llm_active?.web_search && <p className="error small">A new topic needs a provider with web search (Claude Code, Codex, a connected chat or Gemini). See Settings.</p>}
         {data.assistant?.pending_tasks > 0 && <p className="muted">{data.assistant.pending_tasks} step(s) are waiting for your chat assistant to answer through the MCP tools.</p>}

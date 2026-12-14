@@ -25,6 +25,9 @@ The app sends `{"input": spec}`:
  "seed": 1001, "image_b64": "<optional JPEG start image>"}
 ```
 
+In `http` mode, `GET /health` answers 503 with `{"loading": true}` until the models in `PRELOAD_MODELS`
+have loaded, so the app sends no clip before the model is ready.
+
 `guidance_2` is added for Wan 2.2 A14B. The worker returns `{"video_b64": "<mp4>", "seconds": <generation
 time>, "load_seconds": <model load time in this job>}` (or `{"video_url": "https://..."}`); clips over
 `MAX_OUTPUT_BYTES` are re-encoded smaller first. A request that can never
@@ -43,9 +46,15 @@ work comes back as `{"error": "bad input: ..."}`, which the app does not retry.
 | `JOB_TTL_S` | `1800` | `http` mode: how long finished clips are kept in memory |
 | `PRELOAD_MODELS` | none | Comma-separated model ids loaded while a serverless worker starts, so jobs only generate (`gpu-setup` sets it) |
 | `MAX_OUTPUT_BYTES` | `7000000` | Clips larger than this are re-encoded before they are returned |
+| `IDLE_SHUTDOWN_MINUTES` | off | `http` mode on RunPod: the worker deletes its own pod after this long with no job (the budget profiles set it), a safety net if the app has stopped. Best effort: it uses the pod's own `RUNPOD_API_KEY` |
+| `MAX_UPTIME_MINUTES` | off | `http` mode on RunPod: the worker deletes its own pod after this long in any case |
 | `HF_HOME` | `/root/.cache/huggingface` | Model cache on the container disk; RunPod's model cache (`/runpod-volume/huggingface-cache`) is used instead when the endpoint has one |
 
 The image is built by `.github/workflows/gpu-worker.yml` and deployed by `python -m creator_os.cli gpu-setup`.
+
+The `budget` profile runs `Lightricks/LTX-Video` (LTX-Video 2B) through `LTXPipeline` and
+`LTXImageToVideoPipeline`. Its licence allows commercial use below $10M yearly revenue and asks that
+outputs are disclosed as AI-generated.
 
 Some models (for example LTX-2.x) need you to accept their licence on Hugging Face and set
 `HF_TOKEN` in the worker's environment. Keep that token in your provider's secret settings,

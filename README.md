@@ -43,12 +43,12 @@ Claude Code or Codex drive the whole pipeline from a chat: research, scripts, ti
 - [docs/SUBSCRIPTION_LLM.md](docs/SUBSCRIPTION_LLM.md): Claude / ChatGPT plan via Claude Code, Codex and MCP
 - [docs/SECURITY.md](docs/SECURITY.md): secrets, auth, what the system will never do
 - [docs/COSTS.md](docs/COSTS.md): free-first providers, budgets, auto-pause
-- [docs/AI_VIDEO.md](docs/AI_VIDEO.md): optional AI video clips on a rented GPU (off by default; `python -m creator_os.cli gpu-setup` deploys the model on RunPod in one command)
+- [docs/AI_VIDEO.md](docs/AI_VIDEO.md): optional AI video clips on a rented GPU (off by default; `python -m creator_os.cli gpu-setup --profile budget` sets up the cheapest option, an hourly RunPod GPU rented per run, in one command)
 - [docs/OPERATIONS.md](docs/OPERATIONS.md): running, approving, recovering, scheduling
 - [docs/DEVLOG.md](docs/DEVLOG.md): what was built, tested and found
 
 ## Tests
 
 ```bash
-cd backend && pytest            # 159 tests, ~4.5 minutes (includes three small end-to-end renders)
+cd backend && pytest            # 173 tests, ~4.5 minutes (includes three small end-to-end renders)
 ```

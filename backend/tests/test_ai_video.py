@@ -514,7 +514,7 @@ def test_pod_started_by_hand_gets_a_stop_time(monkeypatch):
 def test_poller_keeps_the_pod_on_only_while_a_run_has_clips_on_it(monkeypatch):
     kept = []
     monkeypatch.setattr(vg, "keep_pod_alive", lambda: kept.append(1))
-    monkeypatch.setattr(vg, "stop_if_idle", lambda busy: False)
+    monkeypatch.setattr(vg, "stop_if_idle", lambda busy, clips_busy=None: False)
 
     def run_with(status, visuals, clip_state):
         with session() as s:
