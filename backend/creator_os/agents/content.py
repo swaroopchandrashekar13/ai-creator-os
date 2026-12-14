@@ -9,10 +9,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from ..db import ResearchSource, Script, Topic, session
+from ..media.graphics import spec_problems
 from ..providers import research as research_providers
 from ..providers.llm import LLMChain
 from .base import Agent, NonRetryable
 from .common import WPM, content_hash, jaccard, load_json, run_dir, save_json, sentences, shingles, slugify, words
+from .visuals import infer_visual, plan_visuals  # noqa: F401  (infer_visual: one beat on its own)
 
 RELIABLE = {"official", "academic", "primary", "peer-reviewed", "reference"}
 
@@ -442,17 +444,6 @@ class StoryboardOut(BaseModel):
     scenes: int
 
 
-def infer_visual(text: str, section_title: str) -> dict:
-    nums = re.findall(r"\b(\d[\d,]*(?:\.\d+)?)\b", text)
-    if nums:
-        v = float(nums[0].replace(",", ""))
-        return {"type": "big_stat", "value": v, "label": sentences(text)[0][:90]}
-    sents = sentences(text)
-    if len(sents) >= 3:
-        return {"type": "text_reveal", "headline": section_title, "lines": [s[:60] for s in sents[:3]]}
-    return {"type": "quote", "text": sents[0][:140] if sents else section_title, "attribution": section_title}
-
-
 class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
     name = "storyboard"
     responsibility = "Convert the script into individual visual scenes with timing intent."
@@ -460,23 +451,38 @@ class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
     input_model, output_model = StoryboardIn, StoryboardOut
     permissions = frozenset({"llm"})
 
+    def _usable(self, spec, where: str) -> dict | None:
+        if not spec:
+            return None
+        if problems := spec_problems(spec):
+            self.log.warning("visual dropped, it would not render; inferring one instead", extra={"data": {"where": where, "problems": problems}})
+            return None
+        return spec
+
     def execute(self, p: StoryboardIn, run_id: str) -> StoryboardOut:
         script = load_json(p.script_path)
         facts = {f["id"]: f for f in load_json(p.verified_path)["facts"]}
-        scenes = []
+        scenes, sections = [], []
         part = 0
         for si, sec in enumerate(script["sections"]):
             if si > 0:
                 part += 1
                 scenes.append({"id": f"ch{si}", "section": sec["title"], "kind": "chapter", "text": "",
                                "visual": {"type": "chapter", "number": part, "title": sec["title"]}, "min_duration": 2.2})
+                sections.append(sec["title"])
             for bi, beat in enumerate(sec["beats"]):
-                vis = beat.get("visual")
+                vis = self._usable(beat.get("visual"), f"beat s{si}_{bi}")
                 if not vis:
                     fid = (beat.get("fact_ids") or [None])[0]
-                    vis = facts.get(fid, {}).get("visual") or infer_visual(beat["text"], sec["title"])
+                    vis = self._usable(facts.get(fid, {}).get("visual"), f"fact {fid}")
+                    if vis and scenes and vis == scenes[-1]["visual"]:
+                        vis = None  # two beats in a row cite the same fact: show the second one differently
                 scenes.append({"id": f"s{si}_{bi}", "section": sec["title"] if si > 0 else "", "kind": "narration", "text": beat["text"],
                                "fact_ids": beat.get("fact_ids", []), "visual": vis, "min_duration": 3.0})
+                sections.append(sec["title"])
+        specs = plan_visuals([{"text": sc["text"], "section": title, "visual": sc["visual"]} for sc, title in zip(scenes, sections)])
+        for sc, spec in zip(scenes, specs):
+            sc["visual"] = spec
         path = save_json(run_dir(run_id) / "storyboard" / "storyboard.json", {"title": script.get("title"), "scenes": scenes})
         return StoryboardOut(storyboard_path=path, scenes=len(scenes))
 
@@ -526,12 +532,18 @@ class ContentQualityAgent(Agent[QualityIn, QualityOut]):
         dup = sum(1 for i in range(len(sh)) for j in range(i + 1, len(sh)) if jaccard(sh[i], sh[j]) > 0.6)
         if dup:
             issues.append(f"{dup} near-duplicate sentence pairs")
-        # repetition against earlier scripts (reused-content risk)
+        # repetition against earlier scripts (reused-content risk). Drafts from runs that failed or were cancelled
+        # before anything was uploaded never reached viewers, so they don't count; a run that uploaded and then
+        # failed (e.g. at the daily upload limit) does.
+        from ..db import Publication, Run, Video
         from ..db import Script as ScriptRec
 
         mine = shingles(text, 5)
         with session() as s:
-            prior = [r.content for r in s.execute(select(ScriptRec).where(ScriptRec.run_id != run_id)).scalars()]
+            rows = s.execute(select(ScriptRec, Run.status).outerjoin(Run, Run.id == ScriptRec.run_id).where(ScriptRec.run_id != run_id)).all()
+            uploaded = set(s.execute(select(Video.run_id).join(Publication, Publication.video_id == Video.id)
+                                     .where(Publication.status == "uploaded")).scalars())
+            prior = [rec.content for rec, status in rows if status not in ("failed", "cancelled") or rec.run_id in uploaded]
         max_sim = max([jaccard(mine, shingles(" ".join(b["text"] for sec in c.get("sections", []) for b in sec["beats"]), 5)) for c in prior] + [0.0])
         if max_sim > 0.3:
             issues.append(f"too similar to an earlier script (overlap {max_sim:.2f})")

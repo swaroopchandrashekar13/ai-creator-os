@@ -357,7 +357,7 @@ def render_thumbnail_variants(run_id: str, headline: str, storyboard_path: str, 
     """Two 1280x720 variants (thumb_a, thumb_b) with the same headline and different hero visuals."""
     sb = load_json(storyboard_path)
     theme = graphics.Theme(**_theme_dict(_brand()))
-    pref = ["dot_map", "orbit", "wave", "big_stat", "flow"]  # bold shapes that read at thumbnail size
+    pref = graphics.THUMBNAIL_HEROES
     by_type: dict[str, dict] = {}
     for sc in sb["scenes"]:
         by_type.setdefault(sc["visual"]["type"], sc["visual"])

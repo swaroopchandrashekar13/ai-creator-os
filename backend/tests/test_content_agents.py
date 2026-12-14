@@ -62,6 +62,56 @@ def test_fact_check_refuses_thin_dossier(tmp_path):
         content.FactCheckingAgent().run({"dossier_path": str(p)}, "t-run")
 
 
+def test_similarity_ignores_drafts_that_never_reached_viewers():
+    from creator_os.db import Publication, Run, Script, Video
+
+    t = _topic()
+    r = content.ResearchAgent().run({"topic_id": t.topic_id, "slug": t.slug, "title": t.title, "angle": t.angle}, "t-run")
+    fc = content.FactCheckingAgent().run({"dossier_path": r.dossier_path}, "t-run")
+    sc = content.ScriptwritingAgent().run({"topic_id": t.topic_id, "verified_path": fc.verified_path}, "t-run")
+    sb = content.StoryboardAgent().run({"script_path": sc.script_path, "verified_path": fc.verified_path}, "t-run")
+    script = load_json(sc.script_path)
+
+    def earlier_copy(status: str, step: str = "", uploaded: bool = False) -> None:
+        with session() as s:
+            run = Run(params={}, status=status, current_step=step)
+            s.add(run)
+            s.flush()
+            s.add(Script(topic_id=t.topic_id, run_id=run.id, kind="long", content=script, content_hash=f"h-{run.id}"))
+            if uploaded:
+                v = Video(run_id=run.id, topic_id=t.topic_id, kind="long", path="long.mp4")
+                s.add(v)
+                s.flush()
+                s.add(Publication(video_id=v.id, idempotency_key=f"k-{run.id}", status="uploaded", youtube_video_id="yt1"))
+
+    def similar() -> bool:
+        q = content.ContentQualityAgent().run({"script_path": sc.script_path, "storyboard_path": sb.storyboard_path}, "t-run")
+        return any("too similar" in i for i in q.issues)
+
+    earlier_copy("failed", "quality_failed")  # a rejected draft of an earlier attempt
+    earlier_copy("cancelled", "write_script")
+    assert not similar()  # never reached viewers: doesn't count
+    earlier_copy("failed", "publish", uploaded=True)  # stopped at the upload limit after the long video went up
+    assert similar()
+
+
+def test_similarity_counts_finished_runs():
+    from creator_os.db import Run, Script
+
+    t = _topic()
+    r = content.ResearchAgent().run({"topic_id": t.topic_id, "slug": t.slug, "title": t.title, "angle": t.angle}, "t-run")
+    fc = content.FactCheckingAgent().run({"dossier_path": r.dossier_path}, "t-run")
+    sc = content.ScriptwritingAgent().run({"topic_id": t.topic_id, "verified_path": fc.verified_path}, "t-run")
+    sb = content.StoryboardAgent().run({"script_path": sc.script_path, "verified_path": fc.verified_path}, "t-run")
+    with session() as s:
+        run = Run(params={}, status="completed", current_step="done")
+        s.add(run)
+        s.flush()
+        s.add(Script(topic_id=t.topic_id, run_id=run.id, kind="long", content=load_json(sc.script_path), content_hash="h-done"))
+    q = content.ContentQualityAgent().run({"script_path": sc.script_path, "storyboard_path": sb.storyboard_path}, "t-run")
+    assert any("too similar" in i for i in q.issues)
+
+
 def test_quality_gate_flags_copied_script(tmp_path):
     t = _topic()
     r = content.ResearchAgent().run({"topic_id": t.topic_id, "slug": t.slug, "title": t.title, "angle": t.angle}, "t-run")

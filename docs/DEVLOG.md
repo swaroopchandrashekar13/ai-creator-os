@@ -1,5 +1,21 @@
 # Development log
 
+## 2026-12-14: varied visuals without research specs; fair duplicate check
+
+### Fixed
+- "Apollo 13's Oxygen Tank" failed the quality gate twice ("visual variety too low"): live research gives facts no
+  visual spec, and the old fallback only knew big_stat, text_reveal and quote. `agents/visuals.py` now reads each
+  beat for what it can show (quotes, comparisons, several amounts, dates and mission times on a timeline, cause and
+  effect, lists, one number) and plans the storyboard so neighbouring scenes differ, there are at least 4 types and
+  there is a thumbnail hero. `graphics.spec_problems` rejects specs that wouldn't render; the old Apollo script now
+  plans 9 scene types.
+- The "too similar to an earlier script" check counted drafts from runs that failed or were cancelled before
+  anything was uploaded (for example the two rejected Apollo drafts), so a re-queued topic could be rejected by its
+  own failed attempts. Those drafts no longer count; a run that uploaded and then failed still does.
+
+### Verified here
+- 144 fast tests and the slow end-to-end runs pass on Windows; the new duplicate-check test fails on the old code.
+
 ## 2026-12-14: packaging for views, from peer research (docs/GROWTH_STRATEGY.md)
 
 ### Built

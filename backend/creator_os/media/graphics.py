@@ -202,7 +202,8 @@ def layer(ctx: Ctx) -> tuple[Image.Image, ImageDraw.ImageDraw]:
 
 def fmt_num(v: float, final: float) -> str:
     if abs(final - round(final)) > 1e-9:
-        return f"{v:,.2f}"
+        places = len(f"{final:.2f}".rstrip("0").split(".")[1])  # 1.8 stays 1.8, 4.45 stays 4.45
+        return f"{v:,.{places}f}"
     return f"{int(round(v)):,}"
 
 
@@ -488,7 +489,8 @@ def scene_quote(img, spec, t, dur, ctx, oa):
         draw_text(d, (int(ctx.W * 0.1), y), part, f, th.text, oa)
         count += len(line) + 1
         y += int(f.size * 1.2)
-    draw_text(d, (int(ctx.W * 0.1), y + int(30 * s)), "— " + spec.get("attribution", ""), font("medium", int(38 * s)), th.muted, appear(t, 1.0 + dur * 0.4) * oa)
+    if spec.get("attribution"):
+        draw_text(d, (int(ctx.W * 0.1), y + int(30 * s)), "— " + spec["attribution"], font("medium", int(38 * s)), th.muted, appear(t, 1.0 + dur * 0.4) * oa)
     img.alpha_composite(im)
 
 
@@ -672,6 +674,72 @@ SCENES = {
     "wave": scene_wave,
     "orbit": scene_orbit,
 }
+
+# Bold shapes that read at thumbnail size, best first; a storyboard needs one for its thumbnails.
+THUMBNAIL_HEROES = ("dot_map", "orbit", "wave", "big_stat", "flow")
+
+
+def _is_text(v) -> bool:
+    return isinstance(v, str) and bool(v.strip())
+
+
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _text_list(v) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+
+def spec_problems(spec) -> list[str]:
+    """What keeps a scene spec from rendering as meant: an unknown type, or a field its scene
+    function needs that is missing or of the wrong kind. An empty list means it renders."""
+    if not isinstance(spec, dict):
+        return ["a scene spec must be an object"]
+    t = spec.get("type")
+    if t not in SCENES:
+        return [f"unknown scene type {t!r}"]
+    out = []
+    if t in ("title", "chapter") and not _is_text(spec.get("title")):
+        out.append(f"{t} needs a 'title'")
+    elif t == "big_stat":
+        if not _is_num(spec.get("value")):
+            out.append("big_stat needs a number 'value'")
+        if not _is_text(spec.get("label")):
+            out.append("big_stat needs a 'label'")
+    elif t == "text_reveal":
+        lines = spec.get("lines", [])
+        if not _text_list(lines):
+            out.append("text_reveal 'lines' must be a list of text")
+        elif not _is_text(spec.get("headline")) and not any(map(_is_text, lines)):
+            out.append("text_reveal needs a 'headline' or 'lines'")
+    elif t == "timeline":
+        ev = spec.get("events")
+        if not isinstance(ev, list) or len(ev) < 2 or not all(
+                isinstance(e, dict) and _is_text(e.get("date")) and isinstance(e.get("label", ""), str) for e in ev):
+            out.append("timeline needs 2 or more 'events', each with a 'date' and a text 'label'")
+        hi = spec.get("highlight", -1)
+        if not isinstance(hi, int) or isinstance(hi, bool) or (isinstance(ev, list) and hi >= len(ev)):
+            out.append("timeline 'highlight' must be the index of one of its events")
+    elif t == "compare":
+        for side in ("left", "right"):
+            v = spec.get(side)
+            if not isinstance(v, dict) or not _is_text(v.get("title")) or not _text_list(v.get("lines", [])):
+                out.append(f"compare needs '{side}' with a 'title' and a list of text 'lines'")
+    elif t == "flow":
+        steps = spec.get("steps")
+        if not isinstance(steps, list) or not 2 <= len(steps) <= 5 or not all(map(_is_text, steps)):
+            out.append("flow needs 2 to 5 text 'steps'")
+    elif t == "bars":
+        items = spec.get("items")
+        if not isinstance(items, list) or len(items) < 2 or not all(
+                isinstance(i, dict) and isinstance(i.get("label"), str) and _is_num(i.get("value")) and i["value"] >= 0 for i in items):
+            out.append("bars needs 2 or more 'items', each with a text 'label' and a 'value' of 0 or more")
+    elif t == "quote" and not _is_text(spec.get("text")):
+        out.append("quote needs a 'text'")
+    elif t == "orbit" and not all(_is_num(spec[k]) for k in ("planned_km", "actual_km", "survivable_km") if k in spec):
+        out.append("orbit distances must be numbers")
+    return out
 
 
 def draw_scene(img: Image.Image, spec: dict, t: float, dur: float, ctx: Ctx) -> None:
