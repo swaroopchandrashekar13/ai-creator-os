@@ -8,7 +8,7 @@ captions are still drawn by the motion-graphics renderer on top, so data scenes 
 Nothing about the normal workflow changes unless you make AI clips the default
 (`CREATOR_OS_DEFAULT_VISUALS=ai_video`): a run without `visuals: "ai_video"` never calls
 the GPU provider, never waits for a GPU and costs the same as before. Approval and upload work
-exactly as before: nothing is uploaded until you approve it on the Publishing page.
+exactly as before: nothing is uploaded until you approve it on the Review and publish page.
 
 > Status: the app side (job handling, fallbacks, budgets, rendering, dashboard, MCP option, and
 > the `gpu-setup` command against a fake RunPod API) is tested end to end with a stand-in GPU that
@@ -125,7 +125,7 @@ clips and the rest of the run carries on:
 | You cancel the run | Clips still on the GPU are cancelled (best effort) and charged for the time they ran |
 | You pause the run | Clips already on the GPU finish; they're collected when you resume |
 
-The Publishing page shows how many clips came from the model, what they cost and why any fell
+The Review and publish page shows how many clips came from the model, what they cost and why any fell
 back. `get_run_status` in the MCP tools shows the same summary.
 
 ## Picking the model and the GPU

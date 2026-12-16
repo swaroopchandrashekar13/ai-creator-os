@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-12-16: dashboard usability
+
+- Runs, uploads and compliance reports show video titles instead of ids (`title` on runs; `title`, `kind`, `run_id`
+  and `updated_at` on publications, newest first).
+- Home leads with what needs the owner: a review banner, then runs in progress with a progress bar and plain step names.
+- Navigation is grouped, shows how many videos wait for review, and works on a phone. Links meet contrast.
+- Videos and Shorts have search, an "on YouTube" filter and paging; a player loads only when it is near the screen.
+- Cancel asks first, "Make video" can't be sent twice, and messages replace the browser's alert boxes.
+- The review form starts on "public" when CREATOR_OS_PUBLIC_PUBLISHING_ENABLED is true (else unlisted); the
+  confirmation names the visibility.
+
 ## 2026-12-14: budget AI video on an hourly 24 GB GPU (branch feature/gpu-setup)
 
 The serverless profiles cost about $5 to $9 a video; the owner expected ₹23 to ₹48 an hour.

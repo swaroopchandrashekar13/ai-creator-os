@@ -1,9 +1,9 @@
 import { useApi } from '../hooks'
-import { Card, Empty, Err, usd } from '../ui'
+import { Card, Empty, Loading, usd } from '../ui'
 
 export default function Money() {
   const { data, error } = useApi('/api/costs', 10000)
-  if (!data) return <Err error={error} />
+  if (!data) return <Loading error={error} />
   return (
     <>
       <div className="stats">

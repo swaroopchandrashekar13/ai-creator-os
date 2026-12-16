@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, media } from '../api'
 import { useApi } from '../hooks'
-import { Badge, Card, Empty, Err, usd, when } from '../ui'
+import { Badge, Card, cleanError, Empty, fail, Fold, isWithin, Loading, Player, plural, runName, toast, usd, when, When, YouTubeLink } from '../ui'
 
 function AIVideoNote({ runId }) {
   const d = useApi(`/api/runs/${runId}`)
@@ -16,40 +16,51 @@ function AIVideoNote({ runId }) {
   )
 }
 
-function Approval({ run, videos, connected, onDone }) {
-  const [privacy, setPrivacy] = useState('unlisted')
+const PRIVACY = { public: 'Public: anyone can find it', unlisted: 'Unlisted: only people with the link', private: 'Private: only you' }
+
+function Approval({ run, videos, connected, settings, uploaded, onDone }) {
+  const [choice, setPrivacy] = useState(null)
+  const privacy = choice || (settings?.public_publishing_enabled ? 'public' : 'unlisted')
   const [publishAt, setPublishAt] = useState('')
   const [busy, setBusy] = useState(false)
-  const mine = videos.filter((v) => v.run_id === run.id)
+  const mine = videos.filter((v) => v.run_id === run.id).sort((a, b) => (b.kind === 'long') - (a.kind === 'long'))
+  const shorts = mine.filter((v) => v.kind === 'short').length
+  const calibrating = settings && uploaded < settings.calibration_uploads
+  const what = [mine.length - shorts > 0 && plural(mine.length - shorts, 'video'), shorts > 0 && plural(shorts, 'Short')].filter(Boolean).join(' and ')
   const approve = () => {
-    const what = `${mine.length} video(s) as ${privacy}${publishAt ? ` scheduled for ${publishAt}` : ''}`
-    if (!confirm(`Upload ${what} to your YouTube channel?`)) return
+    const time = publishAt ? `, scheduled for ${when(new Date(publishAt).toISOString())}` : ''
+    if (!confirm(`Upload ${what} to your YouTube channel as ${privacy}${time}?`)) return
     setBusy(true)
     api.post(`/api/runs/${run.id}/approve`, { privacy, publish_at: publishAt ? new Date(publishAt).toISOString() : null })
-      .then(onDone).catch((e) => alert(e.message)).finally(() => setBusy(false))
+      .then(() => { toast(`Uploading ${what}. Progress shows under Uploads.`); onDone() }).catch(fail).finally(() => setBusy(false))
   }
-  const reject = () => confirm('Reject this run? Nothing will be uploaded.') && api.post(`/api/runs/${run.id}/reject`).then(onDone)
+  const reject = () => confirm(`Reject “${runName(run)}”? Nothing will be uploaded, and this can't be undone.`)
+    && api.post(`/api/runs/${run.id}/reject`).then(() => { toast('Rejected. Nothing was uploaded.'); onDone() }).catch(fail)
   return (
-    <Card title={`Run ${run.id.slice(-8)} is waiting for your approval`} right={<Badge s={run.status} />}>
-      <div className="thumbs">
+    <Card title={runName(run)} right={<Badge s={run.status} />} className="approval">
+      <div className="review">
         {mine.map((v) => (
-          <div key={v.id}>
-            <video controls preload="metadata" poster={media(v.thumbnail_url) || undefined} src={media(v.file_url)}>
-              {v.captions_vtt_url && <track kind="captions" srcLang="en" label="English" src={media(v.captions_vtt_url)} />}
-            </video>
-            <p><b>{v.metadata?.title}</b><br /><span className="muted">{v.kind} · QA {v.qa?.passed ? '✓' : '✗'} · compliance {v.compliance?.passed ? '✓' : '✗'}</span>
-              {v.thumbnail_url && <><br /><a href={media(v.thumbnail_url)} target="_blank" rel="noreferrer">Open thumbnail</a></>}</p>
+          <div key={v.id} className={v.kind}>
+            <Player v={v} />
+            <p><b>{v.metadata?.title}</b><br />
+              <span className="muted small">{v.kind === 'long' ? 'Full video' : 'Short'} · </span>
+              <span className={`small ${v.qa?.passed ? 'ok' : 'error'}`}>quality {v.qa?.passed ? '✓' : '✗'}</span>{' '}
+              <span className={`small ${v.compliance?.passed ? 'ok' : 'error'}`}>compliance {v.compliance?.passed ? '✓' : '✗'}</span>
+              {v.thumbnail_url && <> · <a className="small" href={media(v.thumbnail_url)} target="_blank" rel="noreferrer">Open thumbnail</a></>}</p>
           </div>))}
       </div>
       <AIVideoNote runId={run.id} />
-      <p className="muted">The first three videos upload as unlisted for quality checks whatever you choose here (calibration mode). Scheduled uploads are private until their publish time.</p>
       <div className="row">
-        <label>Privacy <select value={privacy} onChange={(e) => setPrivacy(e.target.value)}><option>unlisted</option><option>private</option><option>public</option></select></label>
+        <label>Who can see it <select value={privacy} onChange={(e) => setPrivacy(e.target.value)}>{Object.entries(PRIVACY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label>Publish at (optional) <input type="datetime-local" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} /></label>
-        <button className="primary" disabled={!connected || busy} onClick={approve}>{busy ? 'Uploading…' : 'Approve and upload'}</button>
+      </div>
+      {calibrating && <p className="warn small">The first {settings.calibration_uploads} uploads go up as {settings.calibration_privacy} for quality checks, whatever you choose here.</p>}
+      {publishAt && <p className="muted small">It stays private until the publish time.</p>}
+      <div className="row">
+        <button className="primary" disabled={!connected || busy || !mine.length} onClick={approve}>{busy ? 'Starting upload…' : `Approve and upload ${what}`}</button>
         <button className="danger" onClick={reject}>Reject</button>
       </div>
-      {!connected && <p className="error">Connect your YouTube channel in Settings before approving.</p>}
+      {connected === false && <p className="error">Connect your YouTube channel in Settings before approving.</p>}
     </Card>
   )
 }
@@ -59,27 +70,40 @@ export function Publishing() {
   const videos = useApi('/api/videos', 10000)
   const pubs = useApi('/api/publications', 10000)
   const yt = useApi('/api/youtube/status')
+  const settings = useApi('/api/settings')
   const sched = useApi('/api/schedule')
-  if (!runs.data || !videos.data) return <Err error={runs.error || videos.error} />
+  const [all, setAll] = useState(false)
+  if (!runs.data || !videos.data) return <Loading error={runs.error || videos.error} />
   const waiting = runs.data.filter((r) => r.status === 'awaiting_approval')
+  const list = pubs.data || []
+  const done = list.filter((p) => p.status === 'uploaded')
+  const recent = done.filter((p) => isWithin(p.updated_at, 24)).length
   return (
     <>
-      {waiting.length ? waiting.map((r) => <Approval key={r.id} run={r} videos={videos.data} connected={yt.data?.connected} onDone={() => { runs.reload(); pubs.reload() }} />)
-        : <Card title="Approvals"><Empty>Nothing is waiting for approval.</Empty></Card>}
-      <Card title="Uploads">
-        {pubs.data?.length ? (
-          <table><thead><tr><th>Video</th><th>YouTube</th><th>Privacy</th><th>Publish at</th><th>Status</th><th>Attempts</th></tr></thead><tbody>
-            {pubs.data.map((p) => (
-              <tr key={p.id}><td>{p.video_id.slice(-8)}</td>
-                <td>{p.youtube_video_id ? <a href={`https://www.youtube.com/watch?v=${p.youtube_video_id}`} target="_blank" rel="noreferrer">{p.youtube_video_id}</a> : ''}</td>
-                <td>{p.privacy}</td><td>{when(p.publish_at)}</td><td><Badge s={p.status} />{p.error && <div className="error small">{p.error}</div>}</td><td>{p.attempts}</td></tr>))}
-          </tbody></table>) : <Empty>No uploads yet.</Empty>}
+      <h2>Ready for review{waiting.length > 0 && ` (${waiting.length})`}</h2>
+      {waiting.length ? waiting.map((r) => <Approval key={r.id} run={r} videos={videos.data} connected={yt.data?.connected} settings={settings.data} uploaded={done.length}
+        onDone={() => { runs.reload(); pubs.reload() }} />) : <Card><Empty>Nothing is waiting for you.</Empty></Card>}
+      <h2>Uploads</h2>
+      <Card>
+        {list.length ? (
+          <>
+            <p className="muted">{done.length} uploaded, {recent} in the last 24 hours. YouTube limits how many a channel can upload a day, and Shorts count too.</p>
+            <div className="scroll"><table><thead><tr><th>Video</th><th>Uploaded</th><th>Visibility</th><th>Status</th><th></th></tr></thead><tbody>
+              {(all ? list : list.slice(0, 12)).map((p) => (
+                <tr key={p.id}><td>{p.title || p.video_id.slice(-8)}{p.kind === 'short' && <span className="muted small"> · Short</span>}</td>
+                  <td className="nowrap"><When t={p.updated_at} /></td>
+                  <td>{p.privacy}{p.publish_at && <div className="muted small">publishes {when(p.publish_at)}</div>}</td>
+                  <td><Badge s={p.status} />{p.error && p.status !== 'uploaded' && <div className="error small">{cleanError(p.error).slice(0, 200)}</div>}</td>
+                  <td className="nowrap">{p.youtube_video_id && <YouTubeLink id={p.youtube_video_id}>Watch</YouTubeLink>}</td></tr>))}
+            </tbody></table></div>
+            {list.length > 12 && <button onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>}
+          </>) : <Empty>No uploads yet.</Empty>}
       </Card>
-      <Card title="Publishing calendar" right={<Badge s={sched.data?.enabled ? 'active' : 'paused'} />}>
-        <p className="muted">Recurring jobs (UTC cron). Change them in Settings. Daily Shorts publishing from a backlog is planned for a later phase.</p>
-        <table><tbody>{sched.data && Object.entries(sched.data.jobs).map(([k, j]) => (
-          <tr key={k}><td>{j.description}</td><td><code>{j.cron}</code></td><td><Badge s={j.active ? 'active' : 'planned'} /></td></tr>))}</tbody></table>
-      </Card>
+      <Fold title="Automatic schedule" right={<Badge s={sched.data?.enabled ? 'active' : 'paused'} label={sched.data?.enabled ? 'on' : 'off'} />}>
+        <p className="muted">Recurring jobs (UTC cron). Change them in Settings.</p>
+        <div className="scroll"><table><tbody>{sched.data && Object.entries(sched.data.jobs).map(([k, j]) => (
+          <tr key={k}><td>{j.description}</td><td><code>{j.cron}</code></td><td><Badge s={j.active ? 'active' : 'planned'} label={j.active ? 'on' : 'off'} /></td></tr>))}</tbody></table></div>
+      </Fold>
     </>
   )
 }

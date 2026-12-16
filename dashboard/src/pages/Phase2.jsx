@@ -1,5 +1,5 @@
 import { useApi } from '../hooks'
-import { Badge, Card, Empty, Err, Phase2, when } from '../ui'
+import { Badge, Card, Empty, Loading, Phase2, When, YouTubeLink } from '../ui'
 
 export const Niche = () => (
   <Phase2 title="Niche Intelligence">Planned: score 30+ niches on audience demand, competition, monetisation potential, production cost, automation difficulty, copyright risk and long-term growth, with the evidence for every score. Today the pipeline works inside the history-and-engineering explainer niche set in the seed topics.</Phase2>
@@ -11,15 +11,15 @@ export const Competitors = () => (
 
 export function Ideas() {
   const { data, error } = useApi('/api/topics')
-  if (!data) return <Err error={error} />
+  if (!data) return <Loading error={error} />
   return (
     <Card title="Topic candidates">
       <p className="muted">Scored by Topic Discovery. Signal values are editor estimates from the seed packs, not measured search data. Weights: {Object.entries(data.weights).map(([k, v]) => `${k} ${v}`).join(', ')}.</p>
-      <table><thead><tr><th>Topic</th><th>Angle</th><th>Signals</th><th>Status</th></tr></thead><tbody>
+      <div className="scroll"><table><thead><tr><th>Topic</th><th>Angle</th><th>Signals</th><th>Status</th></tr></thead><tbody>
         {data.candidates.map((t) => (
           <tr key={t.slug}><td><b>{t.title}</b><div className="muted small">{t.category} · {t.format}</div></td><td>{t.angle}</td>
             <td className="small">{t.signals && Object.entries(t.signals).map(([k, v]) => `${k} ${v}`).join(', ')}</td><td><Badge s={t.status} /></td></tr>))}
-      </tbody></table>
+      </tbody></table></div>
     </Card>
   )
 }
@@ -31,7 +31,7 @@ export function Analytics() {
       <Phase2 title="Analytics">The Analytics agent collects views, watch time, average view duration, retention and subscribers from the YouTube Analytics API once videos are uploaded. Charts arrive with the first data.</Phase2>
       <Card title="Uploaded videos">
         {pubs.data?.filter((p) => p.status === 'uploaded').length ? (
-          <table><tbody>{pubs.data.filter((p) => p.status === 'uploaded').map((p) => <tr key={p.id}><td>{p.youtube_video_id}</td><td>{p.privacy}</td><td>{when(p.publish_at)}</td></tr>)}</tbody></table>
+          <table><tbody>{pubs.data.filter((p) => p.status === 'uploaded').map((p) => <tr key={p.id}><td><YouTubeLink id={p.youtube_video_id}>{p.title || p.youtube_video_id}</YouTubeLink></td><td>{p.privacy}</td><td><When t={p.updated_at} /></td></tr>)}</tbody></table>
         ) : <Empty>No uploads yet, so there is no analytics data.</Empty>}
       </Card>
     </>

@@ -59,3 +59,25 @@ def test_catalogue_endpoints(c):
     assert c.get("/api/costs", headers=H).json()["paid_calls_enabled"] is False
     assert c.get("/api/youtube/status", headers=H).json()["connected"] is False
     assert c.post("/api/youtube/connect", headers=H).status_code == 400  # no OAuth client file yet
+
+
+def test_runs_and_uploads_carry_titles(c):
+    """The dashboard shows names and upload times, not ids."""
+    from creator_os.db import Publication, Run, Video, session
+
+    rid = c.post("/api/runs", json={"topic_title": "Why the Test Bridge Fell"}, headers=H).json()["run_id"]
+    title = lambda: next(r["title"] for r in c.get("/api/runs", headers=H).json() if r["id"] == rid)  # noqa: E731
+    assert title() == "Why the Test Bridge Fell"
+    with session() as s:
+        v = Video(run_id=rid, topic_id="tp_ux", path="x.mp4", kind="long", metadata_={"title": "It Fell: The Test Bridge"})
+        s.add(v)
+        s.flush()
+        vid = v.id
+        s.add(Publication(video_id=vid, idempotency_key=f"ux-{vid}", status="uploaded", privacy="public"))
+    assert title() == "It Fell: The Test Bridge"
+    p = next(p for p in c.get("/api/publications", headers=H).json() if p["video_id"] == vid)
+    assert p["title"] == "It Fell: The Test Bridge" and p["kind"] == "long" and p["run_id"] == rid and p["updated_at"]
+    with session() as s:  # leave nothing behind for tests that count uploads
+        s.query(Publication).filter_by(video_id=vid).delete()
+        s.query(Video).filter_by(id=vid).delete()
+        s.query(Run).filter_by(id=rid).delete()

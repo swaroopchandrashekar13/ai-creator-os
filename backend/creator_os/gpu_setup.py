@@ -569,7 +569,7 @@ def run_setup(profile: str | None = None, image: str | None = None, *, yes: bool
     say(f"\nWired into the pipeline ({env_path}): {', '.join(changed) or 'no changes'}.")
     for w in budget_warnings(plan, upd):
         say("  Note: " + w)
-    say("\nRestart the app to pick up the changes. Then choose Visuals: AI video clips in the dashboard's Command page"
+    say("\nRestart the app to pick up the changes. Then choose Visuals: AI video clips in the dashboard's Home page"
         + (" (it is now the default for new runs)." if make_default else ", or run gpu-setup with --make-default."))
     result["env_changed"] = changed
     return result
@@ -633,7 +633,7 @@ def _run_pod_setup(plan: Plan, image: str | None, *, yes: bool, skip_test: bool,
     say(f"\nWired into the pipeline ({env_path}): {', '.join(changed) or 'no changes'}.")
     for w in budget_warnings(plan, upd):
         say("  Note: " + w)
-    say("\nRestart the app to pick up the changes. Then choose Visuals: AI video clips in the dashboard's Command page"
+    say("\nRestart the app to pick up the changes. Then choose Visuals: AI video clips in the dashboard's Home page"
         + (" (it is now the default for new runs)." if make_default else ", or run gpu-setup with --make-default."))
     result["env_changed"] = changed
     return result

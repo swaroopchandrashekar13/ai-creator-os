@@ -1,16 +1,17 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useApi } from '../hooks'
-import { Badge, Card, Empty, Err, usd, when } from '../ui'
+import { Badge, Card, cleanError, Empty, fail, Fold, Loading, plural, Progress, runName, toast, usd, When } from '../ui'
 
 export function RunControls({ run, onChange }) {
-  const act = (a) => api.post(`/api/runs/${run.id}/${a}`).then(onChange).catch((e) => alert(e.message))
+  const act = (a) => api.post(`/api/runs/${run.id}/${a}`).then(onChange).catch(fail)
+  const cancel = () => confirm(`Cancel “${runName(run)}”? It stops for good and can't be resumed.`) && act('cancel')
   return (
     <span className="actions">
       {['queued', 'running', 'awaiting_gpu'].includes(run.status) && <button onClick={() => act('pause')}>Pause</button>}
       {['paused', 'failed'].includes(run.status) && <button onClick={() => act('resume')}>Resume</button>}
-      {!['completed', 'cancelled'].includes(run.status) && <button className="danger" onClick={() => act('cancel')}>Cancel</button>}
+      {!['completed', 'cancelled'].includes(run.status) && <button className="danger" onClick={cancel}>Cancel</button>}
     </span>
   )
 }
@@ -21,6 +22,8 @@ export default function Command() {
   const [topic, setTopic] = useState('')
   const [custom, setCustom] = useState('')
   const [estimate, setEstimate] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const sending = useRef(false)  // set at once, so a fast double click can't start two runs
   const [visualsChoice, setVisuals] = useState(null)
   const [profile, setProfile] = useState('')
   const [startFrom, setStartFrom] = useState('')
@@ -36,27 +39,44 @@ export default function Command() {
     ...(ai ? { ...(profile ? { video_profile: profile } : {}), ...(startFrom ? { video_start_from: startFrom } : {}),
       ...(maxClips !== '' ? { max_ai_clips: Number(maxClips) } : {}) } : {}),
   }
-  const start = () => api.post('/api/runs', body).then((r) => { setEstimate(r.estimate); setCustom(''); reload() }).catch((e) => alert(e.message))
-  if (!data) return <Err error={error} />
+  const start = (e) => {
+    e.preventDefault()
+    if (sending.current) return
+    sending.current = true
+    setBusy(true)
+    api.post('/api/runs', body).then((r) => { setEstimate(r.estimate); setCustom(''); setTopic(''); toast('Started. You can follow its progress here.'); reload() })
+      .catch(fail).finally(() => { sending.current = false; setBusy(false) })
+  }
+  if (!data) return <Loading error={error} />
   const c = data.run_counts
+  const live = data.runs.filter((r) => ['running', 'queued', 'paused', 'awaiting_gpu', 'awaiting_script'].includes(r.status))
+  const past = data.runs.filter((r) => !live.includes(r))
+  const review = data.runs.filter((r) => r.status === 'awaiting_approval')
   return (
     <>
-      <div className="stats">
-        <div><b>{c.running + c.queued + (c.awaiting_gpu || 0)}</b><span>in progress</span></div>
-        <div><b>{c.awaiting_approval}</b><span>awaiting your approval</span></div>
-        <div><b>{data.videos}</b><span>videos produced</span></div>
-        <div><b>{data.uploaded}</b><span>uploaded</span></div>
-        <div><b>{usd(data.costs.month_usd)}</b><span>spent this month</span></div>
-      </div>
-      <Card title="Start a production run">
-        <p className="muted">Runs topic → research → fact-check → script → voice → video → 2 Shorts → thumbnails → metadata → QA → compliance, then waits for your approval before any upload.</p>
+      {c.awaiting_approval > 0 && (
+        <div className="banner warn">
+          <span><b>{plural(c.awaiting_approval, 'video is', 'videos are')} ready for your review.</b> {review.slice(0, 2).map(runName).join('; ')}{c.awaiting_approval > 2 && ' and more'}</span>
+          <Link className="button primary" to="/publishing">Review</Link>
+        </div>)}
+      {live.length > 0 && (
+        <Card title="In progress">
+          {live.map((r) => (
+            <div key={r.id} className="live">
+              <div className="live-head"><Link to={`/agents?run=${r.id}`}>{runName(r)}</Link><span className="actions"><Badge s={r.status} /> <RunControls run={r} onChange={reload} /></span></div>
+              <Progress run={r} />
+            </div>))}
+        </Card>)}
+      <form className="card" onSubmit={start}>
+        <header><h3>Make a video</h3></header>
+        <p className="muted">You get a full video and 2 Shorts, researched, fact-checked and narrated. Nothing is uploaded until you approve it.</p>
         <div className="row">
-          <select value={topic} disabled={!!custom.trim()} onChange={(e) => setTopic(e.target.value)}>
-            <option value="">Let Topic Discovery choose</option>
+          <select aria-label="Topic" value={topic} disabled={!!custom.trim()} onChange={(e) => setTopic(e.target.value)}>
+            <option value="">Pick a topic for me</option>
             {topics.data?.candidates.filter((t) => t.status !== 'produced').map((t) => <option key={t.slug} value={t.slug}>{t.title}</option>)}
           </select>
-          <input placeholder="…or type any topic (researched live)" value={custom} maxLength={150} onChange={(e) => setCustom(e.target.value)} />
-          <button className="primary" onClick={start}>Start run</button>
+          <input className="grow" aria-label="Your own topic" placeholder="or type your own topic" value={custom} maxLength={150} onChange={(e) => setCustom(e.target.value)} />
+          <button className="primary" disabled={busy}>{busy ? 'Starting…' : 'Make video'}</button>
         </div>
         <div className="row">
           <label className="small">Visuals{' '}
@@ -94,29 +114,36 @@ export default function Command() {
         {ai && <p className="muted small">Each clip that fails, times out or would pass the spending cap uses motion graphics instead. Nothing is uploaded without your approval.</p>}
         {custom.trim() && !data.llm_active?.web_search && <p className="error small">A new topic needs a provider with web search (Claude Code, Codex, a connected chat or Gemini). See Settings.</p>}
         {data.assistant?.pending_tasks > 0 && <p className="muted">{data.assistant.pending_tasks} step(s) are waiting for your chat assistant to answer through the MCP tools.</p>}
-        {estimate && <p className="muted">Estimated cost: {usd(estimate.total_usd)}. {estimate.assumptions.join(' ')}</p>}
-        {estimate?.ai_video && <p className="muted">AI video estimate: about {estimate.ai_video.clips} clips, {estimate.ai_video.gpu_hours} GPU hours, {usd(estimate.ai_video.gpu_usd)} (capped at {usd(estimate.ai_video.capped_at_usd)}), roughly {estimate.ai_video.wall_clock_minutes} minutes. {estimate.ai_video.assumptions.join(' ')}</p>}
-      </Card>
-      <Card title="Recent runs">
-        {data.runs.length === 0 ? <Empty>No runs yet.</Empty> : (
-          <table><thead><tr><th>Run</th><th>Status</th><th>Step</th><th>Started</th><th>Cost</th><th></th></tr></thead><tbody>
-            {data.runs.map((r) => (
+        {estimate && (
+          <details className="small muted"><summary>Estimated cost: {usd(estimate.total_usd + (estimate.ai_video?.gpu_usd || 0))}</summary>
+            <p>{estimate.assumptions.join(' ')}</p>
+            {estimate.ai_video && <p>AI video: about {estimate.ai_video.clips} clips, {estimate.ai_video.gpu_hours} GPU hours, {usd(estimate.ai_video.gpu_usd)} (capped at {usd(estimate.ai_video.capped_at_usd)}), roughly {estimate.ai_video.wall_clock_minutes} minutes. {estimate.ai_video.assumptions.join(' ')}</p>}
+          </details>)}
+      </form>
+      <div className="stats">
+        <Link to="/videos"><b>{data.videos}</b><span>videos and Shorts made</span></Link>
+        <Link to="/publishing"><b>{data.uploaded}</b><span>uploaded to YouTube</span></Link>
+        <Link to="/money"><b>{usd(data.costs.month_usd)}</b><span>spent this month</span></Link>
+      </div>
+      <Card title="Recent videos" right={<Link className="small" to="/agents">All runs</Link>}>
+        {past.length === 0 ? <Empty>Nothing finished yet.</Empty> : (
+          <div className="scroll"><table><thead><tr><th>Video</th><th>Status</th><th>Started</th><th>Cost</th><th></th></tr></thead><tbody>
+            {past.map((r) => (
               <tr key={r.id}>
-                <td><Link to={`/agents?run=${r.id}`}>{r.id.slice(-8)}</Link></td>
-                <td><Badge s={r.status} />{r.error && <div className="error small">{r.error.slice(0, 160)}</div>}</td>
-                <td>{r.current_step}</td><td>{when(r.created_at)}</td><td>{usd(r.cost_usd)}</td>
+                <td><Link to={`/agents?run=${r.id}`}>{runName(r)}</Link></td>
+                <td><Badge s={r.status} />{r.error && <div className="error small">{cleanError(r.error).slice(0, 160)}</div>}</td>
+                <td className="nowrap"><When t={r.created_at} /></td><td>{usd(r.cost_usd)}</td>
                 <td>{r.status === 'awaiting_approval' ? <Link to="/publishing">Review</Link> : <RunControls run={r} onChange={reload} />}</td>
               </tr>))}
-          </tbody></table>)}
+          </tbody></table></div>)}
       </Card>
-      <Card title="Providers">
+      <Fold title="System status" right={data.youtube_connected ? <span className="muted small">YouTube connected</span> : <Badge s="failed" label="YouTube not connected" />}>
         <table><tbody>
-          {Object.entries(data.providers).map(([k, list]) => (
-            <tr key={k}><td>{k.toUpperCase()}</td><td>{list.map((p) => <span key={p.name} className={`chip ${p.available ? 'on' : 'off'}`}>{p.name}</span>)}</td></tr>))}
-          <tr><td>YOUTUBE</td><td><span className={`chip ${data.youtube_connected ? 'on' : 'off'}`}>{data.youtube_connected ? 'connected' : 'not connected'}</span></td></tr>
-          <tr><td>SCHEDULER</td><td><span className={`chip ${data.schedule_enabled ? 'on' : 'off'}`}>{data.schedule_enabled ? 'on' : 'off'}</span></td></tr>
+          {[['llm', 'Writing and research'], ['tts', 'Voice'], ['images', 'Graphics'], ['video', 'AI video']].filter(([k]) => data.providers[k]).map(([k, label]) => (
+            <tr key={k}><td>{label}</td><td>{data.providers[k].map((p) => <span key={p.name} className={`chip ${p.available ? 'on' : 'off'}`}>{p.name.replaceAll('_', ' ')}{p.available ? '' : ' (not set up)'}</span>)}</td></tr>))}
+          <tr><td>Automatic schedule</td><td><span className={`chip ${data.schedule_enabled ? 'on' : 'off'}`}>{data.schedule_enabled ? 'on' : 'off'}</span></td></tr>
         </tbody></table>
-      </Card>
+      </Fold>
     </>
   )
 }

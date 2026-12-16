@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import { api, getToken, setToken } from '../api'
 import { useApi } from '../hooks'
-import { Badge, Card, Err } from '../ui'
+import { Badge, Card, Err, fail, Fold, toast } from '../ui'
+
+const Status = ({ on }) => <Badge s={on ? 'active' : 'planned'} label={on ? 'ready' : 'not set up'} />
 
 function SecretField({ name, label, configured, onSaved }) {
   const [v, setV] = useState('')
-  const save = (value) => api.put(`/api/secrets/${name}`, { value }).then(() => { setV(''); onSaved() }).catch((e) => alert(e.message))
+  const save = (value) => api.put(`/api/secrets/${name}`, { value }).then(() => { setV(''); toast(value ? `${label} saved.` : `${label} removed.`); onSaved() }).catch(fail)
   return (
     <div className="row">
-      <label>{label} <Badge s={configured ? 'active' : 'planned'} /></label>
+      <label>{label} <Status on={configured} /></label>
       <input type="password" autoComplete="off" placeholder={configured ? 'Saved (hidden). Enter a new value to replace.' : 'Not set'} value={v} onChange={(e) => setV(e.target.value)} />
       <button disabled={!v} onClick={() => save(v)}>Save</button>
-      {configured && <button className="danger" onClick={() => save('')}>Remove</button>}
+      {configured && <button className="danger" onClick={() => confirm(`Remove the saved ${label}?`) && save('')}>Remove</button>}
     </div>
   )
 }
@@ -19,12 +21,12 @@ function SecretField({ name, label, configured, onSaved }) {
 function GeminiSignIn({ flag }) {
   const g = useApi('/api/gemini/status')
   const [test, setTest] = useState(null)
-  const connect = () => api.post('/api/gemini/connect').then((r) => { location.href = r.authorization_url }).catch((e) => alert(e.message))
+  const connect = () => api.post('/api/gemini/connect').then((r) => { location.href = r.authorization_url }).catch(fail)
   const disconnect = () => confirm('Disconnect Gemini? The stored Google sign-in is revoked and deleted.') && api.post('/api/gemini/disconnect').then(() => { setTest(null); g.reload() })
   const runTest = () => { setTest({ running: true }); api.post('/api/gemini/test').then(setTest).catch((e) => setTest({ ok: false, error: e.message })) }
   const d = g.data
   return (
-    <Card title="Gemini (Google sign-in)" right={<Badge s={d?.connected ? 'active' : 'planned'} />}>
+    <Card title="Gemini (Google sign-in)" right={<Status on={d?.connected} />}>
       {flag.get('gemini') === 'connected' && <p className="ok">Gemini connected.</p>}
       {flag.get('gemini_error') && <p className="error">Gemini sign-in failed ({flag.get('gemini_error')}). Try again.</p>}
       <p className="muted">
@@ -61,7 +63,7 @@ function LLMProviders() {
   }
   const d = p.data
   return (
-    <Card title="AI writing and research" right={d?.active?.text ? <Badge s="active" /> : <Badge s="planned" />}>
+    <Card title="AI writing and research" right={d?.active?.text ? <Status on /> : <Status />}>
       <p className="muted">
         Tried in this order (CREATOR_OS_LLM_CHAIN). Claude Code and Codex run on this computer, signed in with your own Claude or
         ChatGPT plan; the chat assistant is Claude Desktop, Claude Code or Codex connected through the MCP server.
@@ -69,17 +71,17 @@ function LLMProviders() {
       </p>
       <Err error={p.error} />
       {d && (
-        <table><tbody>{d.providers.map((r) => (
+        <div className="scroll"><table><tbody>{d.providers.map((r) => (
           <tr key={r.name}>
             <td>{LABELS[r.name] || r.name}</td>
-            <td><Badge s={r.available || r.name === 'offline' ? 'active' : 'planned'} /></td>
+            <td><Status on={r.available || r.name === 'offline'} /></td>
             <td className="muted">{r.billing}{r.web_search ? ' · web search' : ''}
               {r.name === 'assistant' && r.presence && (r.presence.connected ? ` · ${r.presence.client} connected` : ' · no chat connected')}</td>
             <td>{r.available && !['offline', 'assistant'].includes(r.name) && <button onClick={() => run(r.name)} disabled={tests[r.name]?.running}>Test</button>}
               {tests[r.name] && !tests[r.name].running && (tests[r.name].ok
                 ? <span className="ok"> OK ({tests[r.name].model})</span>
                 : <span className="error"> {tests[r.name].error}</span>)}</td>
-          </tr>))}</tbody></table>)}
+          </tr>))}</tbody></table></div>)}
       {d && <p className="muted">Next writing step uses: <b>{d.active.text || 'offline composer'}</b> · research and fact-checking use: <b>{d.active.web_search || 'curated seed packs only'}</b></p>}
     </Card>
   )
@@ -93,7 +95,7 @@ function VideoGen({ st, onSaved }) {
   const vg = st.video_gen || {}
   const has = (n) => st.secrets_configured.includes(n) || vg.env_secrets?.[n]
   return (
-    <Card title="AI video (optional)" right={<Badge s={d?.configured ? 'active' : 'planned'} />}>
+    <Card title="AI video (optional)" right={<Status on={d?.configured} />}>
       <p className="muted">
         Used when you pick "AI video clips" for a run, or for every run when CREATOR_OS_DEFAULT_VISUALS=ai_video. Clips are made by an
         open-source video model on a GPU you rent; any clip that fails, times out or would pass a spending cap uses motion graphics.
@@ -103,13 +105,13 @@ function VideoGen({ st, onSaved }) {
       </p>
       <Err error={v.error} />
       {d && (
-        <table><tbody>
+        <div className="scroll"><table><tbody>
           <tr><td>Provider</td><td>{d.provider || 'none'} {d.hourly && '(hourly machine, stopped when the clips are done or idle)'} {d.detail && <span className="muted">· {d.detail}</span>}</td></tr>
           <tr><td>Quality profiles</td><td>{Object.entries(d.profiles).map(([k, p]) => <div key={k}><b>{k}</b> {p.model} <span className="muted">· {p.license} · about {p.est_gpu_s_per_clip} GPU s per clip{p.measured ? ' (measured)' : ''} at ${p.usd_per_hour}/h{p.machine === 'pod' ? ' · hourly GPU rented per run' : ''}{p.own_endpoint ? ' · own endpoint' : ''}{p.max_clips ? ` · up to ${p.max_clips} AI clips a video` : ''}</span></div>)}</td></tr>
           <tr><td>Defaults</td><td>visuals {d.default_visuals === 'ai_video' ? 'AI video clips' : 'motion graphics'} · profile {d.default_profile} · start from {d.start_from} · graphics overlay {d.overlay}</td></tr>
           <tr><td>Limits</td><td>${d.limits.max_usd_per_video} per video · ${d.limits.monthly_budget_usd} per month (spent ${d.spent_this_month_usd}) · {d.limits.max_minutes_per_video} min per video · {d.limits.clip_timeout_s}s per clip · {d.limits.clip_retries} retries · {d.limits.max_parallel_jobs} jobs at once{d.limits.max_ai_clips ? ` · up to ${d.limits.max_ai_clips} AI clips a video` : ''}</td></tr>
           <tr><td>Paid calls</td><td>{d.paid_calls_enabled ? 'allowed' : 'disabled (real GPU jobs are not sent)'}</td></tr>
-        </tbody></table>)}
+        </tbody></table></div>)}
       {d && d.provider !== 'mock' && <SecretField name="runpod_api_key" label="RunPod API key" configured={has('runpod_api_key')} onSaved={onSaved} />}
       {d?.provider === 'http_worker' && <SecretField name="video_worker_token" label="GPU worker token" configured={has('video_worker_token')} onSaved={onSaved} />}
       {d?.provider && <button onClick={run} disabled={test?.running}>Check connection</button>}
@@ -128,18 +130,14 @@ export default function Settings() {
   useEffect(() => { if (sched.data) setSchedule(sched.data) }, [sched.data])
   const flag = new URLSearchParams(location.hash.split('?')[1] || '')
 
-  const connect = () => api.post('/api/youtube/connect').then((r) => { location.href = r.authorization_url }).catch((e) => alert(e.message))
+  const connect = () => api.post('/api/youtube/connect').then((r) => { location.href = r.authorization_url }).catch(fail)
   const disconnect = () => confirm('Disconnect YouTube? Stored tokens are deleted.') && api.post('/api/youtube/disconnect').then(yt.reload)
-  const saveSchedule = () => api.put('/api/schedule', schedule).then(sched.reload).catch((e) => alert(e.message))
+  const saveSchedule = () => api.put('/api/schedule', schedule).then(() => { toast('Schedule saved.'); sched.reload() }).catch(fail)
   const st = s.data
   return (
     <>
-      <Card title="Owner token">
-        <p className="muted">The token set in the server's CREATOR_OS_OWNER_TOKEN. It is kept only in this browser.</p>
-        <div className="row"><input type="password" value={tok} onChange={(e) => setTok(e.target.value)} /><button onClick={() => { setToken(tok); location.reload() }}>Save</button></div>
-      </Card>
       <Err error={s.error} />
-      <Card title="YouTube channel" right={<Badge s={yt.data?.connected ? 'active' : 'planned'} />}>
+      <Card title="YouTube channel" right={<Status on={yt.data?.connected} />}>
         {flag.get('youtube') === 'connected' && <p className="ok">Channel connected.</p>}
         {flag.get('youtube_error') && <p className="error">Connection failed ({flag.get('youtube_error')}). Try again.</p>}
         {yt.data?.connected ? (
@@ -167,27 +165,31 @@ export default function Settings() {
       {st && <VideoGen st={st} onSaved={s.reload} />}
       {st && (
         <Card title="Cost and publishing guards">
-          <table><tbody>
+          <div className="scroll"><table><tbody>
             <tr><td>Paid provider calls</td><td>{st.allow_paid_calls ? 'allowed' : 'disabled'}</td></tr>
             <tr><td>Daily / monthly budget</td><td>${st.daily_budget_usd} / ${st.monthly_budget_usd}</td></tr>
             <tr><td>Calibration uploads</td><td>first {st.calibration_uploads} videos as {st.calibration_privacy}</td></tr>
             <tr><td>Public publishing</td><td>{st.public_publishing_enabled ? 'enabled' : 'disabled'}</td></tr>
             <tr><td>Provider order</td><td>LLM: {st.llm_chain} · voice: {st.tts_chain} · images: {st.image_chain}</td></tr>
-          </tbody></table>
+          </tbody></table></div>
           <p className="muted">{st.note}</p>
         </Card>)}
       {schedule && (
         <Card title="Automation schedule (UTC)">
           <label><input type="checkbox" checked={schedule.enabled} onChange={(e) => setSchedule({ ...schedule, enabled: e.target.checked })} /> Run scheduled jobs</label>
-          <table><tbody>{Object.entries(schedule.jobs).map(([k, j]) => (
+          <div className="scroll"><table><tbody>{Object.entries(schedule.jobs).map(([k, j]) => (
             <tr key={k}>
               <td><input type="checkbox" checked={j.active} onChange={(e) => setSchedule({ ...schedule, jobs: { ...schedule.jobs, [k]: { ...j, active: e.target.checked } } })} /></td>
               <td>{j.description}</td>
               <td><input value={j.cron} onChange={(e) => setSchedule({ ...schedule, jobs: { ...schedule.jobs, [k]: { ...j, cron: e.target.value } } })} /></td>
-            </tr>))}</tbody></table>
+            </tr>))}</tbody></table></div>
           <button onClick={saveSchedule}>Save schedule</button>
           <p className="muted">Scheduled runs still stop at the approval step; nothing is uploaded without you.</p>
         </Card>)}
+      <Fold title="Owner token (sign-in)">
+        <p className="muted">The token set in the server's CREATOR_OS_OWNER_TOKEN. It is kept only in this browser.</p>
+        <div className="row"><input type="password" aria-label="Owner token" value={tok} onChange={(e) => setTok(e.target.value)} /><button onClick={() => { setToken(tok); location.reload() }}>Save</button></div>
+      </Fold>
     </>
   )
 }

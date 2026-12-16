@@ -132,7 +132,7 @@ NEXT_STEP = {
     "awaiting_gpu": "AI video clips are being made on the rented GPU (this can take a while). Call get_run_status(run_id, "
                     "wait_seconds=45) to follow it; scenes whose clip fails use motion graphics.",
     "awaiting_approval": "Finished. Show the user get_video_package(run_id) and ask them to watch and approve the video and Shorts in the "
-                         "dashboard (Publishing page). Uploading happens only there.",
+                         "dashboard (Review and publish page). Uploading happens only there.",
     "completed": "Run is complete.",
     "failed": "The run failed; see 'error'. resume_run(run_id) retries from the last completed step, or start a new run.",
     "paused": "The run is paused; resume_run(run_id) continues it.",

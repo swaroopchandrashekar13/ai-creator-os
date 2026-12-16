@@ -14,6 +14,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
+from sqlalchemy.orm import object_session
 
 from .. import costs, secrets_store
 from ..agents.registry import AGENTS
@@ -60,8 +61,22 @@ async def auth(request: Request, call_next):
     return await call_next(request)
 
 
+def _run_title(r: Run) -> str | None:
+    """A name people recognise: the long video's title, else the chosen topic."""
+    s = object_session(r)
+    if s is not None:
+        v = s.query(Video).filter_by(run_id=r.id, kind="long").first()
+        if v and (v.metadata_ or {}).get("title"):
+            return v.metadata_["title"]
+        t = s.query(Topic).filter_by(run_id=r.id).first()
+        if t:
+            return t.title
+    p = r.params or {}
+    return p.get("topic_title") or (p["topic_slug"].replace("-", " ").capitalize() if p.get("topic_slug") else None)
+
+
 def _run_dict(r: Run) -> dict:
-    return {"id": r.id, "status": r.status, "current_step": r.current_step, "params": r.params, "error": r.error,
+    return {"id": r.id, "title": _run_title(r), "status": r.status, "current_step": r.current_step, "params": r.params, "error": r.error,
             "created_at": r.created_at, "updated_at": r.updated_at, "cost_usd": costs.run_cost(r.id)}
 
 
@@ -500,8 +515,11 @@ def compliance():
 @app.get("/api/publications")
 def publications():
     with session() as s:
+        rows = s.query(Publication, Video).outerjoin(Video, Video.id == Publication.video_id).order_by(Publication.updated_at.desc())
         return [{"id": p.id, "video_id": p.video_id, "youtube_video_id": p.youtube_video_id, "privacy": p.privacy, "publish_at": p.publish_at,
-                 "status": p.status, "attempts": p.attempts, "error": p.error} for p in s.query(Publication)]
+                 "status": p.status, "attempts": p.attempts, "error": p.error, "updated_at": p.updated_at,
+                 "title": (v.metadata_ or {}).get("title") if v else None, "kind": v.kind if v else None, "run_id": v.run_id if v else None}
+                for p, v in rows]
 
 
 # ------------------------------------------------------------------ settings

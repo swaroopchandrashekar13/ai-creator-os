@@ -2,10 +2,10 @@
 
 ## Daily use
 
-1. **Command Center → Start run.** Pick a topic or let Topic Discovery choose.
-2. Watch progress in **Agent Monitoring** (each agent's attempts, timings and errors).
+1. **Home → Make video.** Pick a topic, type your own or let the app choose.
+2. Watch progress in **Home** or **Runs and agents** (each agent's attempts, timings and errors).
 3. When the run reaches *awaiting approval*, review the video, Shorts, thumbnails,
-   description, QA and compliance in **Video Production** / **Shorts Studio**.
+   description, QA and compliance in **Videos** / **Shorts**.
 4. **Publishing → Approve and upload** (or Reject). Calibration mode makes the
    first three videos unlisted whatever you pick.
 
