@@ -1,4 +1,4 @@
-"""upload-sample: a finished sample folder goes up once, unlisted, after an explicit yes."""
+"""upload-sample: a finished sample folder goes up once, private by default, after an explicit yes."""
 import json
 
 import pytest
@@ -40,7 +40,7 @@ def test_declining_uploads_nothing(tmp_path, connected, monkeypatch):
         assert s.query(Video).filter(Video.id.like("vid_run_sampletest01%")).count() == 0
 
 
-def test_uploads_long_and_shorts_once_unlisted(tmp_path, connected, monkeypatch):
+def test_uploads_long_and_shorts_once_private(tmp_path, connected, monkeypatch):
     # long: insert + thumbnail + captions; each Short: insert only
     seq = ok_upload("ytLong") + [({"status": "200"}, "{}"), ({"status": "200"}, json.dumps({"id": "cap1"}))]
     seq += ok_upload("ytS1") + ok_upload("ytS2")
@@ -49,7 +49,7 @@ def test_uploads_long_and_shorts_once_unlisted(tmp_path, connected, monkeypatch)
     lines = []
     res = samples.upload_sample(folder, confirm=lambda q: "yes", out=lines.append)
     assert [r["youtube_video_id"] for r in res] == ["ytLong", "ytS1", "ytS2"]
-    assert {r["privacy"] for r in res} == {"unlisted"}
+    assert {r["privacy"] for r in res} == {"private"}
     assert res[0]["thumbnail"] == "set" and res[0]["captions"] == "uploaded"
     assert "captions" not in res[1] and "thumbnail" not in res[1]
     assert any("youtu.be/ytLong" in l for l in lines)

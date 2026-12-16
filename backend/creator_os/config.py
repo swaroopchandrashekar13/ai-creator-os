@@ -15,6 +15,9 @@ class Settings(BaseSettings):
 
     # --- storage -----------------------------------------------------------
     data_dir: Path = Path("./data")
+    # The studio (yt-automation) checkout that renders and uploads exported stories.
+    # Default: a folder named yt-automation next to this repository.
+    studio_dir: Path = Path(__file__).resolve().parents[3] / "yt-automation"
     database_url: str = ""  # default: sqlite file inside data_dir
     storage_backend: str = "local"  # local | s3
     s3_bucket: str = ""
@@ -93,7 +96,7 @@ class Settings(BaseSettings):
     youtube_redirect_uri: str = "http://localhost:8000/api/youtube/oauth/callback"
     youtube_api_key: SecretStr = SecretStr("")  # optional, read-only research calls
     calibration_uploads: int = 3  # first N videos are forced to private/unlisted
-    calibration_privacy: str = "unlisted"
+    calibration_privacy: str = "private"
     public_publishing_enabled: bool = False
 
     # --- MCP server (Claude Desktop) -----------------------------------------

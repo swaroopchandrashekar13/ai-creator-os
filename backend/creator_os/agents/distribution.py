@@ -355,7 +355,8 @@ class ComplianceAgent(Agent[ComplianceIn, ComplianceOut]):
                 f"AI footage from {', '.join(sorted({a.provider.split(':', 1)[1] for a in ai_assets}))}: synthetic-media flag on and disclosed in the description")
         chk("attribution", "Sources" in md.get("description", ""), "Sources listed in description")
         chk("misleading_title", not SENSATIONAL.search(md.get("title", "")), md.get("title", ""))
-        chk("made_for_kids_declared", True, "selfDeclaredMadeForKids=false (general audience documentary)", severity="info")
+        mfk = md.get("made_for_kids")
+        chk("made_for_kids_answer", True, "made for kids: " + ("not answered yet; the owner answers it per video (left unset on upload)" if mfk is None else ("yes" if mfk else "no") + " (owner's answer)"), severity="info")
         text = " ".join(f.get("narration", f["claim"]) for f in d["facts"]).lower()
         sensitive = [w for w in ("death", "died", "disease", "epidemic", "collapse") if w in text]
         chk("advertiser_suitability", True, f"Educational/historical treatment; sensitive terms present: {sensitive or 'none'}; no graphic content", severity="info")
@@ -372,7 +373,7 @@ class ComplianceAgent(Agent[ComplianceIn, ComplianceOut]):
 # =========================================================================== Publishing
 class PublishIn(BaseModel):
     video_ids: list[str]
-    privacy: str = "unlisted"
+    privacy: str = "private"
     publish_at: datetime | None = None
     approved_by_owner: bool = False
 

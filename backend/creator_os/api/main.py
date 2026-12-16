@@ -299,7 +299,7 @@ def approve(run_id: str, body: dict = Body(default={})):
         r = s.get(Run, run_id)
         if not r or r.status != "awaiting_approval":
             raise HTTPException(400, "Run is not awaiting approval")
-    decision = {"approved": True, "privacy": body.get("privacy", "unlisted"), "publish_at": body.get("publish_at"), "video_ids": body.get("video_ids")}
+    decision = {"approved": True, "privacy": body.get("privacy", "private"), "publish_at": body.get("publish_at"), "video_ids": body.get("video_ids")}
     start_async(run_id, resume=decision)
     return {"run_id": run_id, "status": "publishing", "decision": decision}
 

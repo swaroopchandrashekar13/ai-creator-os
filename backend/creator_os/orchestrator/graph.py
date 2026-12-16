@@ -353,7 +353,7 @@ def route_approval(s: State) -> str:
 def n_publish(s: State):
     a = s["approval"]
     ids = a.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]
-    out = distribution.YouTubePublishingAgent().run({"video_ids": ids, "privacy": a.get("privacy", "unlisted"), "publish_at": a.get("publish_at"),
+    out = distribution.YouTubePublishingAgent().run({"video_ids": ids, "privacy": a.get("privacy", "private"), "publish_at": a.get("publish_at"),
                                                      "approved_by_owner": True}, R(s))
     return {"publish": out.model_dump()}
 

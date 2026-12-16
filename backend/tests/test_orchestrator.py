@@ -95,6 +95,6 @@ def test_milestone_pipeline_end_to_end(monkeypatch):
     out = orch.execute(rid, resume={"approved": True, "privacy": "public"})
     assert out["status"] == "completed", _status(rid)
     assert [u[0] for u in uploads] == ids
-    assert {u[1] for u in uploads} == {"unlisted"}  # calibration mode overrides "public"
+    assert {u[1] for u in uploads} == {"private"}  # calibration mode overrides "public"
     with session() as s:
         assert all(s.get(Video, i).approved for i in ids)

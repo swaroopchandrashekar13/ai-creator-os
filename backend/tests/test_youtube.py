@@ -27,6 +27,8 @@ def mp4(tmp_path):
 @pytest.fixture(autouse=True)
 def no_sleep(monkeypatch):
     monkeypatch.setattr(client.time, "sleep", lambda s: None)
+    # the channel check before every upload; tests below set a blocked channel themselves
+    monkeypatch.setattr(client, "channel_info", lambda yt=None: {"id": "UC1", "title": "The Unseen Years", "handle": "@unseenyearsstories"})
 
 
 def ok_upload(vid="yt123", transient=0):
@@ -76,8 +78,26 @@ def test_scheduled_body_is_private_with_publish_at():
     body = client.build_body(META, "public", when)
     assert body["status"]["privacyStatus"] == "private"
     assert body["status"]["publishAt"] == "2027-01-05T09:30:00Z"
-    assert body["status"]["containsSyntheticMedia"] is True
-    assert body["status"]["selfDeclaredMadeForKids"] is False
+    # made-for-kids and the altered-content answer are the owner's: unset unless answered
+    assert "containsSyntheticMedia" not in body["status"] and "selfDeclaredMadeForKids" not in body["status"]
+    answered = client.build_body({**META, "made_for_kids": False, "altered_content": True}, "private", None)["status"]
+    assert answered["selfDeclaredMadeForKids"] is False and answered["containsSyntheticMedia"] is True
+
+
+def test_never_uploads_to_a_blocked_channel(mp4, monkeypatch):
+    monkeypatch.setattr(client, "channel_info", lambda yt=None: {"id": "UCff", "title": "Fatal Flaws", "handle": "@FatalFlawsDocs"})
+    with pytest.raises(client.BlockedChannel):
+        client.upload_video("vid-3", mp4, META, "private", yt=yt_with([]))  # any upload call would fail the mock
+    with session() as s:
+        assert s.query(Publication).filter_by(video_id="vid-3").one().status == "failed"
+
+
+def test_default_privacy_is_private():
+    from creator_os.agents.distribution import PublishIn
+    from creator_os.config import Settings
+
+    assert PublishIn(video_ids=[]).privacy == "private"
+    assert Settings().calibration_privacy == "private"
 
 
 def _video(approved=True, qa=True, comp=True, kind="long", path="/tmp/x.mp4"):
@@ -93,7 +113,7 @@ def test_publisher_forces_calibration_privacy(monkeypatch):
     monkeypatch.setattr(client, "upload_video", lambda vid, path, meta, privacy, publish_at=None, **kw: calls.append(privacy) or {"youtube_video_id": "y"})
     vid = _video()
     out = YouTubePublishingAgent().run({"video_ids": [vid], "privacy": "public", "approved_by_owner": True}, "r")
-    assert calls == ["unlisted"] and out.results[0]["privacy"] == "unlisted"
+    assert calls == ["private"] and out.results[0]["privacy"] == "private"
 
 
 def test_publisher_requires_owner_approval_and_checks(monkeypatch):
@@ -137,6 +157,7 @@ def test_oauth_flow_round_trip(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Flow, "fetch_token", fake_fetch)
     monkeypatch.setattr(client, "channel_info", lambda yt=None: {"id": "UC1", "title": "Mine"})
+    monkeypatch.setattr(client, "youtube", lambda creds=None: None)
     info = client.finish_authorization(f"http://localhost:8000/api/youtube/oauth/callback?state={state}&code=abc")
     assert info["title"] == "Mine" and seen["state"] == state
     stored = secrets_store.get(client.TOKEN_NAME)

@@ -20,7 +20,7 @@ const PRIVACY = { public: 'Public: anyone can find it', unlisted: 'Unlisted: onl
 
 function Approval({ run, videos, connected, settings, uploaded, onDone }) {
   const [choice, setPrivacy] = useState(null)
-  const privacy = choice || (settings?.public_publishing_enabled ? 'public' : 'unlisted')
+  const privacy = choice || (settings?.public_publishing_enabled ? 'public' : 'private')
   const [publishAt, setPublishAt] = useState('')
   const [busy, setBusy] = useState(false)
   const mine = videos.filter((v) => v.run_id === run.id).sort((a, b) => (b.kind === 'long') - (a.kind === 'long'))

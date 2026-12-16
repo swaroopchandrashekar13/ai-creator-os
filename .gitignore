@@ -11,3 +11,4 @@ __pycache__/
 
 # sample videos are shared separately, never committed
 samples/
+*.egg-info/
