@@ -6,13 +6,14 @@ status:
   planned  - interface reserved; implementation is a later phase"""
 from __future__ import annotations
 
+from .opening import OpeningAgent
 from .content import ContentQualityAgent, FactCheckingAgent, ResearchAgent, ScriptwritingAgent, StoryboardAgent, TopicDiscoveryAgent
 from .distribution import AnalyticsAgent, ComplianceAgent, GrowthOptimizationAgent, SEOAgent, VideoQAAgent, YouTubePublishingAgent
 from .production import (ImageGenerationAgent, ShortsGenerationAgent, ThumbnailGenerationAgent, VideoEditingAgent,
                          VideoGenerationAgent, VoiceGenerationAgent)
 
 ACTIVE = [TopicDiscoveryAgent, ResearchAgent, FactCheckingAgent, ScriptwritingAgent, StoryboardAgent, ContentQualityAgent,
-          ImageGenerationAgent, VideoGenerationAgent, VoiceGenerationAgent, VideoEditingAgent, ShortsGenerationAgent,
+          ImageGenerationAgent, OpeningAgent, VideoGenerationAgent, VoiceGenerationAgent, VideoEditingAgent, ShortsGenerationAgent,
           ThumbnailGenerationAgent, SEOAgent, VideoQAAgent, ComplianceAgent]
 PARTIAL = [YouTubePublishingAgent, AnalyticsAgent, GrowthOptimizationAgent]
 PLANNED = [
@@ -23,7 +24,7 @@ PLANNED = [
     ("content_strategy", "Turn niche + competitor evidence into positioning, pillars and a publishing plan", "planned"),
 ]
 
-HELPERS = {"video_qa": "content_quality"}  # technical QA of rendered files is part of the spec's Content Quality agent
+HELPERS = {"video_qa": "content_quality", "opening": "video_generation"}  # technical QA of rendered files is part of the spec's Content Quality agent
 
 AGENTS = (
     [{**a.describe(), "status": "active", **({"part_of": HELPERS[a.name]} if a.name in HELPERS else {})} for a in ACTIVE]

@@ -1,5 +1,31 @@
 # Development log
 
+## 2026-12-17: animated openings (HyperFrames) and Shorts that hold viewers
+
+The channel's own analytics: Shorts bring ~90% of views but are watched for 14 of ~50 seconds (30%); long videos get
+almost none. A scan of the niche's breakouts from the last 120 days (YouTube data) showed small channels winning with one
+striking question, Shorts that open on the action, and long videos of 10 to 19 minutes.
+
+### Built
+- `agents/opening.py`: the first narrated scene (the hook) is animated with HyperFrames
+  (heygen-com/hyperframes, Apache-2.0, pinned with CREATOR_OS_HYPERFRAMES_VERSION). The model writes one composition timed
+  to the recorded sentences from the verified facts; HyperFrames' check and the app's own (known numbers only, no media,
+  no website names) feed fixes back up to three times; the CLI renders it locally and it replaces that scene. Usage
+  reports to HeyGen are off. Any failure keeps the scene's motion graphics. CREATOR_OS_OPENING=off turns it off.
+- Shorts: a question as the title, a hook of at most 14 words that starts in the striking moment, 1-3 short lines,
+  20-35 seconds, a payoff that loops back. The first frame shows the drawing mid-action under the question, not a fade
+  from black.
+- Shorts link their full video: the link goes in the description (the full video is uploaded first) and in a comment from
+  the channel after the uploads. The API can't pin comments.
+- Sound: effects synthesised from noise and sine waves (impact, whoosh, rumble, crack, tick), timed from each scene's own
+  events, at most five a scene; Shorts get a beat that builds to a hit on the payoff and an impact on the first frame.
+  All original, so nothing for Content ID to claim. Trending songs were ruled out for that reason.
+- Every mix ends in a limiter: the drum hit and an impact together pushed a Short over QA's -0.5 dBFS true peak.
+- First full run (The Vajont Dam Disaster) passed with the opening, the new Shorts, sound and thumbnail, and was uploaded.
+
+### Fixed
+- The opening's output path was relative, so the CLI wrote it inside its project folder.
+
 ## 2026-12-16: a visual director that draws the subject
 
 Researched topics came out as text cards: their facts carry no visual, so rules read one from the narration. Frames

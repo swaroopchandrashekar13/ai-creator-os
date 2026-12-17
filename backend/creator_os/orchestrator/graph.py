@@ -61,6 +61,7 @@ class State(TypedDict, total=False):
     voice: dict
     keyframes: dict
     ai_clips: dict
+    opening: dict
     clips: dict
     edit: dict
     shorts: dict
@@ -236,10 +237,27 @@ def _ai(s: State) -> dict:
     return a if a.get("enabled") else {}
 
 
+@node("opening")
+def n_opening(s: State):
+    """The hook scene animated with HyperFrames. Never fails the run: any problem keeps the scene's motion graphics."""
+    try:
+        from ..agents.opening import OpeningAgent
+
+        out = OpeningAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
+                                  "verified_path": s["fact_check"]["verified_path"]}, R(s))
+        return {"opening": out.model_dump()}
+    except (Paused, Cancelled):
+        raise
+    except Exception as e:  # noqa: BLE001
+        log.warning("opening step failed; the scene keeps its motion graphics", extra={"data": {"run_id": R(s), "error": str(e)[:300]}})
+        return {"opening": {"enabled": True, "clips": {}, "notes": [f"opening failed: {type(e).__name__}: {str(e)[:300]}"]}}
+
+
 @node("render_scenes")
 def n_clips(s: State):
     ai = _ai(s)
     out = production.VideoGenerationAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
+                                                 "opening": (s.get("opening") or {}).get("clips", {}),
                                                  "ai_clips": {k: v for k, v in ai.get("clips", {}).items() if not k.startswith("short")},
                                                  "overlay": get_settings().video_gen_overlay}, R(s))
     return {"clips": out.model_dump()}
@@ -248,7 +266,7 @@ def n_clips(s: State):
 @node("edit_video")
 def n_edit(s: State):
     out = production.VideoEditingAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
-                                              "clips": s["clips"]["clips"]}, R(s))
+                                              "clips": s["clips"]["clips"], "opened": list((s.get("opening") or {}).get("clips", {}))}, R(s))
     return {"edit": out.model_dump()}
 
 
@@ -370,13 +388,13 @@ def build_graph(checkpointer=None):
     g = StateGraph(State)
     for name, fn in [("discover_topic", n_discover), ("research", n_research), ("fact_check", n_factcheck), ("write_script", n_script),
                      ("storyboard", n_storyboard), ("quality_gate", n_quality), ("quality_failed", n_quality_failed), ("voice", n_voice),
-                     ("keyframes", n_keyframes), ("ai_clips", n_ai_clips), ("render_scenes", n_clips), ("edit_video", n_edit), ("shorts", n_shorts),
+                     ("keyframes", n_keyframes), ("ai_clips", n_ai_clips), ("opening", n_opening), ("render_scenes", n_clips), ("edit_video", n_edit), ("shorts", n_shorts),
                      ("thumbnails", n_thumbs), ("seo", n_seo), ("register_videos", n_register), ("video_qa", n_qa),
                      ("compliance", n_compliance), ("await_approval", n_approval), ("publish", n_publish)]:
         g.add_node(name, fn)
     g.add_edge(START, "discover_topic")
     for a, b in [("discover_topic", "research"), ("research", "fact_check"), ("fact_check", "write_script"), ("write_script", "storyboard"),
-                 ("storyboard", "quality_gate"), ("voice", "keyframes"), ("keyframes", "ai_clips"), ("ai_clips", "render_scenes"), ("render_scenes", "edit_video"),
+                 ("storyboard", "quality_gate"), ("voice", "keyframes"), ("keyframes", "ai_clips"), ("ai_clips", "opening"), ("opening", "render_scenes"), ("render_scenes", "edit_video"),
                  ("edit_video", "shorts"), ("shorts", "thumbnails"), ("thumbnails", "seo"), ("seo", "register_videos"),
                  ("register_videos", "video_qa"), ("video_qa", "compliance"), ("compliance", "await_approval"), ("publish", END)]:
         g.add_edge(a, b)

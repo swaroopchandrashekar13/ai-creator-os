@@ -260,11 +260,16 @@ Facts (id: claim):
 {facts}
 {feedback}
 Return ONLY JSON: {{"title": "...", "sections": [{{"id": "...", "title": "...", "beats": [{{"fact_ids": ["f1"], "text": "spoken narration"}}]}}],
-"shorts": [{{"title": "...", "hook": "...", "fact_ids": ["f1","f2"], "payoff": "..."}}]}}
+"shorts": [{{"title": "...?", "hook": "...", "fact_ids": ["f1"], "lines": ["..."], "payoff": "..."}}]}}
 Rules: the first two sentences state the consequence and name the specific flaw the title promises (viewers decide in the
 first seconds whether the video delivers what the title and thumbnail promised); no greeting, channel intro or "in this video";
 plain spoken English; every beat must be supported by the cited fact ids; no claims beyond the facts; no padding: length follows
-the material; end with what changed afterwards because of this failure; 3 shorts ideas that stand alone.
+the material; end with what changed afterwards because of this failure.
+3 Shorts, each 20-35 seconds spoken (55-85 words in all) and standing alone: "title" is the one question a viewer would ask
+about the most striking moment (under 50 characters, ends with "?"); "hook" is one sentence of at most 14 words that drops the
+viewer into that moment as it happens (no "did you know", no greeting); "lines" are 1-3 short spoken sentences carrying 1-2 of
+the facts; "payoff" answers the question in one sentence whose last words lead straight back into the hook, so the Short
+loops. Prefer moments with a person under pressure: a warning ignored, an order given, a decision made.
 Never name Wikipedia, a website or "sources" in the narration: name who found something out (the inquiry, the accident board,
 the engineers) or just state it; where figures differ, give one range in a single sentence. Each beat describes something a
 viewer could see: a place, a part, a movement, a moment."""
@@ -289,7 +294,7 @@ class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
                       "sections": [{"id": sec.get("id") or slugify(sec["title"]), "title": sec["title"],
                                     "beats": [{"fact_ids": b["fact_ids"], "text": b["text"].strip()} for b in sec["beats"]]}
                                    for sec in p.provided["sections"]],
-                      "shorts": [{k: sh.get(k) for k in ("title", "hook", "fact_ids", "payoff")} for sh in p.provided.get("shorts") or []]}
+                      "shorts": [{k: sh.get(k) for k in ("title", "hook", "fact_ids", "lines", "payoff")} for sh in p.provided.get("shorts") or []]}
             provider = "chat_assistant"
             self.note_call(provider=provider)
         elif llm.available():
@@ -360,7 +365,8 @@ CHAT_SCRIPT_RULES = [
     "End with what changed afterwards because of this failure (the lesson), in one or two sentences.",
     "No near-duplicate sentences, and do not reuse wording from earlier videos.",
     "Never name Wikipedia or another website in the narration; name who found something out (the inquiry, the engineers) or just state it.",
-    "At least 2 Shorts ideas (3 is better), each standalone with a hook, a payoff and 1-4 fact_ids.",
+    "At least 2 Shorts ideas (3 is better), each standalone: a question as title, a hook of at most 14 words that starts in the "
+    "striking moment, 1-3 short 'lines', a payoff that answers and loops back to the hook; 20-35 seconds; 1-2 fact_ids.",
     "Vary the material: beats with numbers become charts, multi-sentence beats become text reveals, so mix them.",
 ]
 
@@ -368,7 +374,7 @@ CHAT_SCRIPT_SCHEMA = {
     "title": "video title idea",
     "sections": [{"id": "section-id", "title": "Section title",
                   "beats": [{"fact_ids": ["f1"], "text": "Spoken narration for this beat."}]}],
-    "shorts": [{"title": "Short title", "hook": "First line", "fact_ids": ["f1", "f2"], "payoff": "Closing line"}],
+    "shorts": [{"title": "Short title as a question?", "hook": "First line", "fact_ids": ["f1"], "lines": ["Spoken line."], "payoff": "Closing line"}],
 }
 
 

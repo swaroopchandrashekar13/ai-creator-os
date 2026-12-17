@@ -224,6 +224,16 @@ def upload_video(video_id: str, path: str, meta: dict, privacy: str, publish_at:
     return {"youtube_video_id": yid, "deduplicated": False, **extras}
 
 
+def post_comment(video_id: str, text: str, yt=None) -> str:
+    """A top-level comment from the channel. Best effort: the API can't pin it, and a failure never fails the upload."""
+    try:
+        r = (yt or youtube()).commentThreads().insert(part="snippet", body={"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text}}}}).execute()
+        return f"posted {r['id']}"
+    except Exception as e:  # noqa: BLE001
+        log.warning("comment not posted", extra={"data": {"video": video_id, "error": str(e)[:300]}})
+        return f"failed: {str(e)[:200]}"
+
+
 def find_recent_upload(yt, title: str, limit: int = 25) -> str | None:
     """Return the id of a recent upload on the authorised channel with exactly this title."""
     try:

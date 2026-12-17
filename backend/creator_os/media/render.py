@@ -130,19 +130,29 @@ def build_narration_track(segments: list[dict], total: float, out: Path) -> Path
     return out
 
 
-def mix_and_mux(video: Path, narration: Path, music: Path | None, out: Path, music_db: float = -20.0) -> Path:
-    """Duck music under narration, normalise to -14 LUFS (YouTube's reference), mux."""
+def mix_and_mux(video: Path, narration: Path, music: Path | None, out: Path, music_db: float = -20.0,
+                sfx: Path | None = None, sfx_db: float = -9.0) -> Path:
+    """Duck music under narration, add sound effects (not ducked, but under the voice), normalise to -14 LUFS
+    (YouTube's reference), mux."""
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), "-i", str(narration)]
-    if music:
+    if music and sfx:
+        cmd += ["-i", str(music), "-i", str(sfx)]
+        filt = (
+            f"[2:a]aresample=48000,volume={music_db}dB[m];[3:a]aresample=48000,volume={sfx_db}dB[s];"
+            "[1:a]asplit=2[v1][v2];"
+            "[m][v2]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];"
+            "[v1][duck][s]amix=inputs=3:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.79:attack=1:release=50:level=disabled[a]"
+        )
+    elif music:
         cmd += ["-i", str(music)]
         filt = (
             f"[2:a]aresample=48000,volume={music_db}dB[m];"
             "[1:a]asplit=2[v1][v2];"
             "[m][v2]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];"
-            "[v1][duck]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+            "[v1][duck]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.79:attack=1:release=50:level=disabled[a]"
         )
     else:
-        filt = "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+        filt = "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.79:attack=1:release=50:level=disabled[a]"
     run(cmd + ["-filter_complex", filt, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(out)])
     return out
 

@@ -108,6 +108,11 @@ class Settings(BaseSettings):
     video_gen_default_profile: str = "budget"  # budget | fast | standard | high | budget_wan, or one of your own
     video_gen_profiles: dict[str, dict] = Field(default_factory=dict)  # overrides/additions to the built-in profiles
     video_gen_start_from: str = "auto"  # auto | keyframe | text
+    # --- animated openings (HyperFrames; see agents/opening.py) ------------------------------------------
+    opening: str = "hyperframes"  # hyperframes: animate the first narrated scene | off
+    hyperframes_version: str = "0.10.46"  # pinned: a new release is tried on purpose, not by surprise
+    opening_max_seconds: float = 40.0  # a longer first scene keeps its motion graphics
+    opening_attempts: int = 3  # write, check, fix
     video_gen_overlay: str = "auto"  # auto (graphics over footage for data scenes) | always | never
     video_gen_style: str = ("cinematic documentary footage, natural light, realistic period detail, steady camera, "
                             "no text, no captions, no logos, no watermark")

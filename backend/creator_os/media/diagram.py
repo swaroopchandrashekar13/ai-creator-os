@@ -176,6 +176,8 @@ def clean(spec) -> dict | None:
     for k in ("join_prev", "join_next"):
         if spec.get(k) is True:
             out[k] = True
+    if isinstance(spec.get("t_shift"), (int, float)) and 0 < spec["t_shift"] <= 1:
+        out["t_shift"] = float(spec["t_shift"])
     return out
 
 
@@ -601,6 +603,8 @@ def layout_labels(els: list[dict], view: tuple, px: float, scale: float, reserve
 
 def scene_diagram(img: Image.Image, spec: dict, t: float, dur: float, ctx, oa: float, labels: bool = True, view: tuple | None = None) -> None:
     th, s = ctx.theme, ctx.s
+    if shift := spec.get("t_shift"):  # start part-way into the scene's action (a Short's first frame)
+        t, dur = t + shift * dur, dur * (1 + shift)
     if any("enter" not in e for e in spec.get("elements") or []):  # hand-written: fill in what `clean` would
         spec.update(clean(spec) or {"elements": []})
     els = spec.get("elements") or []

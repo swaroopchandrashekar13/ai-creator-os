@@ -43,6 +43,9 @@ DISCLOSURE_AI = ("Narrated with an AI voice (Kokoro, open-source). Visuals inclu
                  "Script researched and fact-checked against the sources listed above.")
 
 
+FULL_VIDEO = "From our full video: "  # the publisher adds the link once the full video is on YouTube
+
+
 PACKAGING_RULES = """Rules (they follow docs/GROWTH_STRATEGY.md):
 - title: 45-68 characters, in the form "<specific hook>: The <name people search for>". The hook names the flaw or its
   consequence in 3-8 plain words; the name is the event, place or thing. This is the format of the niche's best-performing
@@ -55,7 +58,8 @@ PACKAGING_RULES = """Rules (they follow docs/GROWTH_STRATEGY.md):
   (e.g. structural engineering), "engineering failure".
 - hashtags: exactly 2 specific hashtags, CamelCase, no spaces (e.g. "#HyattRegency", "#StructuralEngineering").
 - thumbnail_text: 2 to 4 words, at most 22 characters, naming the flaw or the stake (e.g. "DOUBLE THE LOAD"). It must be true.
-- shorts_titles: one per Short listed, each under 55 characters: a hook the Short pays off, in plain words."""
+- shorts_titles: one per Short listed, each under 50 characters: the question the Short answers, ending with "?", in plain words
+  (e.g. "Why Did a Dam Swallow Two Bulldozers?"). Questions about one striking moment get watched to the end."""
 
 
 def _channel_profile() -> tuple[str, str]:
@@ -187,7 +191,7 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
             hook_title = _clean_title(short_titles[i] if i < len(short_titles) else sh["title"], sh["title"], "")
             st = f"{_trim(hook_title, 55)} #Shorts"[:100]
             short_tags = " ".join(["#Shorts", *tagline[:2]])
-            sd = f"{sh['hook']}\n\nFrom our full video: {title}\n\nSources\n{sources}\n\n{disclosure}\n\n{short_tags}"
+            sd = f"{sh['hook']}\n\n{FULL_VIDEO}{title}\n\nSources\n{sources}\n\n{disclosure}\n\n{short_tags}"
             shorts.append({"title": st, "description": sd, "tags": tags[:10] + ["shorts"], "category_id": 27, "contains_synthetic_media": True})
         if p.storyboard_path:
             from .production import render_thumbnail_variants
@@ -410,12 +414,40 @@ class YouTubePublishingAgent(Agent[PublishIn, PublishOut]):
                 if not (v.qa.get("passed") and v.compliance.get("passed")):
                     raise NonRetryable(f"Video {vid} has not passed QA and compliance")
                 meta, path, thumb, caps, kind = dict(v.metadata_), v.path, v.thumbnail_path, v.captions_path, v.kind
+            if kind == "short":
+                meta = _link_full_video(vid, meta)
             res = yt.upload_video(vid, path, meta, privacy, p.publish_at if privacy == p.privacy else None, thumbnail=thumb,
                                   captions=caps if kind == "long" else None)
             with session() as s:
                 s.get(Video, vid).status = "uploaded"
-            results.append({"video_id": vid, "privacy": privacy, **res})
+            results.append({"video_id": vid, "privacy": privacy, "kind": kind, **res})
+        for r in results:  # after every upload, so a comment problem can't hold one up
+            if r["kind"] == "short" and not r.get("deduplicated") and (link := _full_video_url(r["video_id"])):
+                r["comment"] = yt.post_comment(r["youtube_video_id"], f"The full story: {link}")
         return PublishOut(results=results)
+
+
+def _full_video_url(short_id: str) -> str | None:
+    """The YouTube link of a Short's full video, once that is uploaded."""
+    with session() as s:
+        v = s.get(Video, short_id)
+        pub = s.query(Publication).filter_by(video_id=v.parent_id, status="uploaded").first() if v and v.parent_id else None
+        return f"https://youtu.be/{pub.youtube_video_id}" if pub and pub.youtube_video_id else None
+
+
+def _link_full_video(short_id: str, meta: dict) -> dict:
+    """Shorts and long videos are recommended separately, so each Short sends its viewers on to its full video:
+    the description gets the link (the full video is uploaded first)."""
+    link = _full_video_url(short_id)
+    desc = meta.get("description", "")
+    if not link or link in desc:
+        return meta
+    line = next((x for x in desc.split("\n") if x.startswith(FULL_VIDEO)), None)
+    new = desc.replace(line, f"{line}\n{link}", 1) if line else f"{desc}\n\nFull video: {link}"
+    with session() as s:
+        v = s.get(Video, short_id)
+        v.metadata_ = {**v.metadata_, "description": new}
+    return {**meta, "description": new}
 
 
 # =========================================================================== Analytics
