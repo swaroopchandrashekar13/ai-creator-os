@@ -131,7 +131,8 @@ def n_discover(s: State):
 @node("research")
 def n_research(s: State):
     t = s["topic"]
-    out = content.ResearchAgent().run({"topic_id": t["topic_id"], "slug": t["slug"], "title": t["title"], "angle": t["angle"]}, R(s))
+    out = content.ResearchAgent().run({"topic_id": t["topic_id"], "slug": t["slug"], "title": t["title"], "angle": t["angle"],
+                                       "channel": s.get("params", {}).get("channel") or {}}, R(s))
     return {"research": out.model_dump()}
 
 
@@ -164,13 +165,14 @@ def n_script(s: State):
             raise AwaitingScript("write_script")  # nothing submitted yet for this attempt
         provided = saved["script"]
     out = content.ScriptwritingAgent().run({"topic_id": s["topic"]["topic_id"], "verified_path": s["fact_check"]["verified_path"], "feedback": fb,
-                                            "provided": provided}, R(s))
+                                            "provided": provided, "channel": s.get("params", {}).get("channel") or {}}, R(s))
     return {"script": out.model_dump()}
 
 
 @node("storyboard")
 def n_storyboard(s: State):
-    out = content.StoryboardAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"]}, R(s))
+    out = content.StoryboardAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
+                                         "draw": not script_only(s)}, R(s))
     return {"storyboard": out.model_dump()}
 
 
@@ -183,9 +185,15 @@ def n_quality(s: State):
     return {"quality": out.model_dump(), "quality_attempts": s.get("quality_attempts", 0) + 1, "estimate": est}
 
 
+def script_only(s: State) -> bool:
+    """A run with params.stop_after == "script" is for the studio (yt-automation): it ends with a checked script
+    and storyboard, and the studio makes and uploads the video."""
+    return s.get("params", {}).get("stop_after") == "script"
+
+
 def route_quality(s: State) -> str:
     if s["quality"]["passed"]:
-        return "voice"
+        return "script_ready" if script_only(s) else "voice"
     if s.get("quality_attempts", 0) < 2 and s["script"]["provider"] != "offline_composer":
         return "write_script"
     return "quality_failed"
@@ -194,6 +202,14 @@ def route_quality(s: State) -> str:
 @node("quality_failed")
 def n_quality_failed(s: State):
     raise RuntimeError("Script rejected by Content Quality: " + "; ".join(s["quality"]["issues"]))
+
+
+@node("script_ready")
+def n_script_ready(s: State):
+    """The end of a script-only run. Its topic counts as made, so no channel gets the same story twice."""
+    with session() as db:
+        db.get(Topic, s["topic"]["topic_id"]).status = "produced"
+    return {}
 
 
 @node("voice")
@@ -387,7 +403,7 @@ def n_publish(s: State):
 def build_graph(checkpointer=None):
     g = StateGraph(State)
     for name, fn in [("discover_topic", n_discover), ("research", n_research), ("fact_check", n_factcheck), ("write_script", n_script),
-                     ("storyboard", n_storyboard), ("quality_gate", n_quality), ("quality_failed", n_quality_failed), ("voice", n_voice),
+                     ("storyboard", n_storyboard), ("quality_gate", n_quality), ("quality_failed", n_quality_failed), ("script_ready", n_script_ready), ("voice", n_voice),
                      ("keyframes", n_keyframes), ("ai_clips", n_ai_clips), ("opening", n_opening), ("render_scenes", n_clips), ("edit_video", n_edit), ("shorts", n_shorts),
                      ("thumbnails", n_thumbs), ("seo", n_seo), ("register_videos", n_register), ("video_qa", n_qa),
                      ("compliance", n_compliance), ("await_approval", n_approval), ("publish", n_publish)]:
@@ -398,8 +414,9 @@ def build_graph(checkpointer=None):
                  ("edit_video", "shorts"), ("shorts", "thumbnails"), ("thumbnails", "seo"), ("seo", "register_videos"),
                  ("register_videos", "video_qa"), ("video_qa", "compliance"), ("compliance", "await_approval"), ("publish", END)]:
         g.add_edge(a, b)
-    g.add_conditional_edges("quality_gate", route_quality, ["voice", "write_script", "quality_failed"])
+    g.add_conditional_edges("quality_gate", route_quality, ["voice", "write_script", "quality_failed", "script_ready"])
     g.add_edge("quality_failed", END)
+    g.add_edge("script_ready", END)
     g.add_conditional_edges("await_approval", route_approval, ["publish", END])
     return g.compile(checkpointer=checkpointer)
 

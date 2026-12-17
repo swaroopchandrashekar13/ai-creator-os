@@ -59,6 +59,16 @@ def _short(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
+def _headline(text: str, n: int = 70) -> str:
+    """On-screen words for a sentence that has no picture: whole if it's short, else up to its last natural break.
+    Only when there is none does it end in "…"."""
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(text) <= n:
+        return text
+    stops = [m.start() for m in re.finditer(r"[,;:](?=\s)|\s[–—-](?=\s)", text[: n + 1]) if len(text[: m.start()].split()) >= 4]
+    return text[: stops[-1]].strip() if stops else _short(text, n)
+
+
 def _num(v) -> str:
     if isinstance(v, float) and v.is_integer():
         v = int(v)
@@ -117,7 +127,7 @@ def scene_from_visual(vis: dict | None, narration: str, has_sources: bool) -> di
         sc = {"kind": "chapter", "label": f"Part {vis.get('number', '')}".strip(), "title": _short(vis.get("title"), 50)}
     if not sc or (sc["kind"] in SOURCE_KINDS and not has_sources):
         headline = vis.get("headline") or vis.get("title") or (re.split(r"(?<=[.!?])\s", narration.strip())[0] if narration else "")
-        sc = {"kind": "text", "text": _short(headline, 70)}
+        sc = {"kind": "text", "text": _headline(headline)}
     return sc
 
 

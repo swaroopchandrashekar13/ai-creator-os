@@ -99,6 +99,9 @@ class Settings(BaseSettings):
     calibration_uploads: int = 3  # first N videos are forced to private/unlisted
     calibration_privacy: str = "private"
     public_publishing_enabled: bool = False
+    # True: every upload is Private with nothing scheduled, whatever an approval or a setting asks for. The studio
+    # workspace (yt-automation's scripts/setup.ps1) turns it on; videos are made public by hand in YouTube Studio.
+    private_only: bool = False
 
     # --- MCP server (Claude Desktop) -----------------------------------------
     mcp_api_url: str = "http://127.0.0.1:8000"  # the running AI Creator OS server the MCP tools talk to

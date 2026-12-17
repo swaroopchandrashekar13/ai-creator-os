@@ -36,6 +36,25 @@ CLI equivalents: `python -m creator_os.cli run [--topic slug]`, `status [run_id]
 - Any clip that fails, times out or would pass a spending cap uses motion graphics; the approval card
   lists how many clips fell back and why. Watch AI scenes closely before approving.
 
+## Script-only runs (for the studio)
+
+The studio's queue (yt-automation, PRODUCTION.md) uses Creator OS for research, fact-checking and the script only:
+
+```
+POST /api/runs  {"topic_title": "...", "topic_angle": "...", "stop_after": "script", "client_ref": "studio-12-...",
+                 "channel": {"name": "Hard Light", "handle": "@HardLightStories", "about": "...", "tone": "...",
+                             "opening": "...", "structure": "...", "ending": "...", "research": "...",
+                             "words": {"min": 600, "max": 975}}}
+```
+
+- `stop_after: "script"` ends the run once the quality check passes. No voice, video or upload step runs, and the topic counts as made.
+- `channel` replaces this app's own script instructions with that channel's. Runs without it are unchanged.
+- `client_ref` makes the request safe to repeat: the same reference returns the run that already exists.
+- Fatal Flaws is refused as a channel here.
+
+`CREATOR_OS_PRIVATE_ONLY=true` makes every upload from this app Private with nothing scheduled, whatever an approval
+asks for. The studio's setup script turns it on in the `.env` it writes; it's off by default.
+
 ## Budget pauses
 
 A run paused with "Budget guard: …" needs either a cheaper provider chain or a

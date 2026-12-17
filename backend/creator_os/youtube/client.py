@@ -161,6 +161,8 @@ def build_body(meta: dict, privacy: str, publish_at: datetime | None) -> dict:
     """Made-for-kids and the altered-content answer are the owner's decisions: they are sent
     only when the video's metadata carries an explicit true/false answer (made_for_kids,
     altered_content). Otherwise they stay unset and YouTube Studio asks before publishing."""
+    if get_settings().private_only:
+        privacy, publish_at = "private", None
     status = {"privacyStatus": privacy, "embeddable": True, "license": "youtube"}
     if isinstance(meta.get("made_for_kids"), bool):
         status["selfDeclaredMadeForKids"] = meta["made_for_kids"]
@@ -204,6 +206,8 @@ def upload_video(video_id: str, path: str, meta: dict, privacy: str, publish_at:
     """Idempotent upload of one produced video."""
     from googleapiclient.http import MediaFileUpload
 
+    if get_settings().private_only:
+        privacy, publish_at = "private", None
     key = f"upload:{video_id}"
     with session() as s:
         pub = s.query(Publication).filter_by(idempotency_key=key).one_or_none()

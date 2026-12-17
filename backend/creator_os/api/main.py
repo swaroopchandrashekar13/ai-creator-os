@@ -123,9 +123,44 @@ def list_runs(limit: int = 50):
         return [_run_dict(r) for r in s.query(Run).order_by(Run.created_at.desc()).limit(limit)]
 
 
+CHANNEL_TEXT = ("slug", "name", "handle", "about", "tone", "opening", "structure", "ending", "research")
+
+
+def _studio_channel(raw) -> dict:
+    """The studio channel a run writes for: its name, script brief and length. Only known fields are kept."""
+    from ..youtube.client import is_blocked
+
+    if not isinstance(raw, dict) or not str(raw.get("name") or "").strip():
+        raise HTTPException(400, "channel must be an object with at least a name")
+    if is_blocked(raw.get("handle")):
+        raise HTTPException(400, f"{raw['handle']} is a channel this system must never touch")
+    out = {k: " ".join(str(raw[k]).split())[:1200] for k in CHANNEL_TEXT if raw.get(k)}
+    if raw.get("words"):
+        try:
+            lo, hi = int(raw["words"]["min"]), int(raw["words"]["max"])
+        except (TypeError, KeyError, ValueError) as e:
+            raise HTTPException(400, "channel.words needs whole numbers min and max") from e
+        if not 250 <= lo <= hi <= 6000:
+            raise HTTPException(400, "channel.words: min must be at least 250 and max at most 6000")
+        out["words"] = {"min": lo, "max": hi}
+    return out
+
+
 @app.post("/api/runs")
 def start_run(body: dict = Body(default={})):
     params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts", "script_source", "topic_title", "topic_angle") if body.get(k)}
+    if body.get("client_ref"):  # the studio's queue: asking twice for the same story returns the run it already has
+        ref = params["client_ref"] = str(body["client_ref"])[:100]
+        with session() as s:
+            for r in s.query(Run).filter(Run.status != "cancelled").order_by(Run.created_at.desc()):
+                if (r.params or {}).get("client_ref") == ref:
+                    return {"run_id": r.id, "existing": True}
+    if body.get("stop_after"):
+        if body["stop_after"] != "script":
+            raise HTTPException(400, "stop_after must be 'script' or omitted")
+        params["stop_after"] = "script"
+    if body.get("channel"):
+        params["channel"] = _studio_channel(body["channel"])
     if params.get("script_source") not in (None, "chat"):
         raise HTTPException(400, "script_source must be 'chat' or omitted")
     for k, n in (("topic_title", 150), ("topic_angle", 300)):

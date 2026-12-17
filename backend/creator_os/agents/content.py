@@ -125,6 +125,7 @@ class ResearchIn(BaseModel):
     slug: str
     title: str
     angle: str = ""
+    channel: dict = Field(default_factory=dict)  # the studio channel this story is for (see channel_brief)
 
 
 class ResearchOut(BaseModel):
@@ -150,7 +151,7 @@ class ResearchAgent(Agent[ResearchIn, ResearchOut]):
             try:
                 # Claude Code / Codex on your plan, the chat assistant, or Gemini: whichever can search the web.
                 # Seed packs come with narration/visual hints; live research does not.
-                dossier = research_providers.live_research(p.title, p.angle)
+                dossier = research_providers.live_research(p.title, p.angle, (p.channel.get("research") or "").strip())
             except Exception as e:
                 raise NonRetryable(f"No research provider could research '{p.title}': {e}") from e
         self.note_call(provider=dossier.get("_provider"))
@@ -242,6 +243,7 @@ class ScriptIn(BaseModel):
     verified_path: str
     feedback: list[str] = Field(default_factory=list)
     provided: dict | None = None  # a script written in a chat assistant (Claude Desktop via MCP)
+    channel: dict = Field(default_factory=dict)  # the studio channel this story is for; empty = this app's own channel
 
 
 class ScriptOut(BaseModel):
@@ -275,6 +277,41 @@ the engineers) or just state it; where figures differ, give one range in a singl
 viewer could see: a place, a part, a movement, a moment."""
 
 
+CHANNEL_SCRIPT_PROMPT = """Write an original YouTube documentary script for the channel {name} from ONLY these verified facts.
+Title idea: {title}
+Angle: {angle}
+Sections from the research: {sections}
+Facts (id: claim):
+{facts}
+{feedback}
+What this channel is: {about}
+How it sounds: {tone}
+How it opens: {opening}
+How it is built: {structure}
+How it ends: {ending}
+Length: {min_words} to {max_words} words of narration in all. If the facts can't fill that without padding, write less.
+Return ONLY JSON: {{"title": "...", "sections": [{{"id": "...", "title": "...", "beats": [{{"fact_ids": ["f1"], "text": "spoken narration"}}]}}],
+"shorts": [{{"title": "...?", "hook": "...", "fact_ids": ["f1"], "lines": ["..."], "payoff": "..."}}]}}
+Rules: at least 3 sections. Follow the opening, structure and ending above: they are what makes this channel different from others.
+No greeting, channel intro or "in this video". Plain spoken English, at most 28 words a sentence on average. Every beat is supported
+by the fact ids it cites; no claims, feelings, motives or quotes beyond the facts. Real people are described only by what is
+documented. No padding and no near-duplicate sentences. The first beat contains a number, a question, or is under 45 words.
+"title" is accurate and specific, under 70 characters, with no hype.
+Shorts: 2 or 3, each 20-35 seconds spoken and standing alone: a question as title, a hook of at most 14 words, 1-3 short lines, a payoff.
+Never name Wikipedia, a website or "sources" in the narration. Where figures differ, give one range in a single sentence."""
+
+CHANNEL_DEFAULTS = {"about": "short documentaries", "tone": "clear and factual", "opening": "on the most concrete moment of the story",
+                    "structure": "in the order things happened", "ending": "on what changed afterwards"}
+
+
+def channel_prompt(channel: dict, **kw) -> str:
+    """The script prompt for a studio channel. Each channel's profile supplies its own voice, opening, shape and ending."""
+    words_ = channel.get("words") or {}
+    brief = {k: (channel.get(k) or v) for k, v in CHANNEL_DEFAULTS.items()}
+    return CHANNEL_SCRIPT_PROMPT.format(name=channel.get("name", ""), min_words=int(words_.get("min") or 600),
+                                        max_words=int(words_.get("max") or 1100), **brief, **kw)
+
+
 class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
     name = "scriptwriter"
     responsibility = "Turn verified facts into an original, well-structured narration script and Shorts ideas."
@@ -298,7 +335,8 @@ class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
             provider = "chat_assistant"
             self.note_call(provider=provider)
         elif llm.available():
-            prompt = SCRIPT_PROMPT.format(
+            ask = (lambda **kw: channel_prompt(p.channel, **kw)) if p.channel else SCRIPT_PROMPT.format
+            prompt = ask(
                 title=d.get("title"), angle=d.get("angle"), sections=[s["title"] for s in d.get("sections", [])],
                 facts="\n".join(f'{f["id"]}: {f["claim"]}' for f in d["facts"]),
                 feedback=("Fix these issues from the quality review: " + "; ".join(p.feedback)) if p.feedback else "")
@@ -451,6 +489,7 @@ def check_chat_script(script, verified: dict) -> list[str]:
 class StoryboardIn(BaseModel):
     script_path: str
     verified_path: str
+    draw: bool = True  # False for script-only runs: the studio draws its own scenes, so no drawing calls are spent
 
 
 class StoryboardOut(BaseModel):
@@ -496,7 +535,7 @@ class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
                                "fact_ids": beat.get("fact_ids", []), "visual": vis, "min_duration": 3.0})
                 sections.append(sec["title"])
         llm = LLMChain()
-        if llm.available():
+        if p.draw and llm.available():
             try:
                 drawn, notes = direct(script.get("title") or "", scenes, list(facts.values()), llm, self.note_call)
             except Exception as e:  # noqa: BLE001 - without the director the beats are still read for what they can show

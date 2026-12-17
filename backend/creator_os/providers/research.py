@@ -77,12 +77,16 @@ def gemini_grounded(title: str, angle: str) -> dict:
     return dossier
 
 
-def live_research(title: str, angle: str) -> dict:
-    """Research with the first provider in the chain that can search the web."""
+def live_research(title: str, angle: str, channel_note: str = "") -> dict:
+    """Research with the first provider in the chain that can search the web.
+    channel_note: what a studio channel needs from the facts (its profile's script.research)."""
     chain = LLMChain()
     if not chain.available(grounded=True):
         raise ProviderUnavailable("No LLM provider that can search the web is set up (Claude Code, Codex, a connected chat assistant or Gemini).")
-    res = chain.generate(RESEARCH_PROMPT.format(title=title, angle=angle or "(choose the clearest angle)"), complexity="smart",
+    prompt = RESEARCH_PROMPT.format(title=title, angle=angle or "(choose the clearest angle)")
+    if channel_note:
+        prompt += f"\nWhat this channel needs most: {channel_note}"
+    res = chain.generate(prompt, complexity="smart",
                          grounded=True, json_mode=True)
     dossier = res.json()
     if not isinstance(dossier, dict) or not dossier.get("facts"):
