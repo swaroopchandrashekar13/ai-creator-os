@@ -138,6 +138,24 @@ class Worker:
             s.flush()
             return r.id
 
+    @staticmethod
+    def requeue_after_limits(now=None) -> list[str]:
+        """Runs paused by a plan's usage limit go back in the queue once their reset time has passed."""
+        from datetime import datetime
+
+        now = now or utcnow().replace(tzinfo=None)
+        out = []
+        with session() as s:
+            for r in s.query(Run).filter(Run.status == "paused"):
+                p = r.params or {}
+                if p.get("_resume_after") and datetime.fromisoformat(p["_resume_after"]) <= now:
+                    r.status, r.error, r.control = "queued", None, ""
+                    r.params = {**{k: v for k, v in p.items() if k != "_resume_after"}, "_resume": True}
+                    out.append(r.id)
+        if out:
+            log.info("resuming runs after a usage limit", extra={"data": {"runs": out}})
+        return out
+
     def _next(self):
         with session() as s:
             r = s.query(Run).filter(Run.status == "queued").order_by(Run.created_at).first()
@@ -153,6 +171,12 @@ class Worker:
         while not self._stop.is_set():
             run_id, resume = self._next()
             if not run_id:
+                if time.monotonic() - getattr(self, "_limits_checked", 0) > 60:
+                    self._limits_checked = time.monotonic()
+                    try:
+                        self.requeue_after_limits()
+                    except Exception as e:  # noqa: BLE001 - never stop the worker
+                        log.warning("usage-limit check failed", extra={"data": {"error": str(e)[:300]}})
                 time.sleep(2)
                 continue
             self.current = run_id

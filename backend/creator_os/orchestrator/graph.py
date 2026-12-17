@@ -487,6 +487,17 @@ def execute(run_id: str, resume: Any = None, fresh: bool = False) -> dict:
             r.status, r.error = "paused", f"Budget guard: {e}"
         return {"run_id": run_id, "status": "paused", "error": str(e)}
     except Exception as e:
+        from ..usage_limit import is_usage_limit, resume_after
+
+        if is_usage_limit(str(e)):  # the plan's limit: wait for the reset and carry on, instead of failing
+            when = resume_after(str(e))
+            log.warning("run paused until the plan's usage limit resets", extra={"data": {"run_id": run_id, "resume_after": when.isoformat()}})
+            with session() as s:
+                r = s.get(Run, run_id)
+                r.status, r.updated_at = "paused", utcnow()
+                r.error = f"Usage limit reached; it resumes by itself after {when.isoformat(timespec='minutes')} UTC. ({str(e)[:300]})"
+                r.params = {**(r.params or {}), "_resume_after": when.isoformat()}
+            return {"run_id": run_id, "status": "paused", "error": str(e)}
         log.exception("run failed")
         with session() as s:
             r = s.get(Run, run_id)

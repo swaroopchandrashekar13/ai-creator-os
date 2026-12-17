@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-17: a plan's usage limit pauses a run instead of failing it
+
+Two runs failed at research with "You've hit your 5-hour limit · resets 12:30pm (Asia/Kolkata)" and needed a manual
+restart. `usage_limit.py` recognises the message and reads the reset time (with its time zone); the orchestrator pauses
+the run with `_resume_after` (reset + 5 minutes, or an hour when no time is named), and the idle worker puts it back in the
+queue after that, so it carries on from the step it was on.
+
 ## 2026-12-17: titles for strangers, and series playlists
 
 - Long titles: 35-60 characters in one of two forms, "<name> <year>: <hook>" or one specific question that names the
