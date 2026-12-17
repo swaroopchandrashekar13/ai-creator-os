@@ -244,13 +244,18 @@ def offline_tags(script: dict) -> list[str]:
     return [t for t in tags if " " in t or not any(t in other.split() for other in tags if other != t)][:15]
 
 
+def _tag_cost(t: str) -> int:
+    """What a tag counts toward YouTube's 500 characters: it puts quotes around a tag with a space, plus a separator."""
+    return len(t) + (2 if " " in t else 0) + 1
+
+
 def _fit_tags(tags: list[str], limit: int = 480) -> list[str]:
     out, n = [], 0
     for t in tags:
         t = t.strip()
-        if t and len(t) <= 60 and n + len(t) + 1 <= limit:
+        if t and len(t) <= 60 and n + _tag_cost(t) <= limit:
             out.append(t)
-            n += len(t) + 1
+            n += _tag_cost(t)
     return out
 
 

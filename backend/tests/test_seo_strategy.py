@@ -149,3 +149,12 @@ def test_refresh_refuses_approved_or_unfinished_runs(waiting_run):
         s.get(Video, long_id).approved = True
     assert c.post(f"/api/runs/{rid}/refresh-seo", headers=H).status_code == 409
     assert c.post("/api/runs/run_missing/refresh-seo", headers=H).status_code == 404
+
+
+def test_tags_fit_youtubes_count_with_quotes():
+    """Sayano-Shushenskaya's 17 long tags were 480 by plain length but 509 the way YouTube counts them, and the upload was refused."""
+    from creator_os.agents.distribution import _fit_tags, _tag_cost
+
+    tags = ["the sayano-shushenskaya turbine disaster explained"] * 3 + [f"sayano-shushenskaya turbine failure {i}" for i in range(20)]
+    kept = _fit_tags(tags)
+    assert sum(_tag_cost(t) for t in kept) <= 480 < 500
