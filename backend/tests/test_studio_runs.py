@@ -25,7 +25,8 @@ def c():
 
 
 def test_a_script_only_run_stops_before_any_video_work(c, tmp_path):
-    rid = c.post("/api/runs", json={"topic_slug": "mars-climate-orbiter-units", "stop_after": "script", "channel": HARD}, headers=H).json()["run_id"]
+    channel = {**HARD, "words": {"min": 300, "max": 900}}  # the sample pack makes a short script
+    rid = c.post("/api/runs", json={"topic_slug": "mars-climate-orbiter-units", "stop_after": "script", "channel": channel}, headers=H).json()["run_id"]
     assert orch.execute(rid, fresh=True)["status"] == "completed"
     with session() as s:
         agents = {a.agent for a in s.query(AgentRun).filter_by(run_id=rid)}
@@ -229,3 +230,13 @@ def test_research_for_a_channel_explains_first_hand_sources(monkeypatch):
             research.live_research("T", "A", note)
     assert "a minute-by-minute timeline" in prompts[0] and "first-hand" in prompts[0] and "first-hand" not in prompts[1]
     assert "news" not in content.RELIABLE  # the bar itself hasn't moved
+
+
+def test_a_script_far_below_the_channels_length_is_not_accepted(c):
+    assert orch.least_words({"params": {}}) == 250 and orch.least_words({"params": {"channel": {"words": {"min": 600}}}}) == 450
+    long = {**HARD, "words": {"min": 2000, "max": 3000}}
+    rid = c.post("/api/runs", json={"topic_slug": "mars-climate-orbiter-units", "stop_after": "script", "channel": long}, headers=H).json()["run_id"]
+    assert orch.execute(rid, fresh=True)["status"] == "failed"
+    with session() as s:
+        assert "script too short" in s.get(Run, rid).error and "at least 1500" in s.get(Run, rid).error
+        assert s.query(Topic).filter_by(run_id=rid).one().status != "produced"     # so it can be researched again

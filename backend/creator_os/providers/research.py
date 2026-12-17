@@ -69,6 +69,7 @@ Sources for a story about people. Label "reliability" by what the source is, not
   (a contract, log, filing, court record, or a newspaper reporting it as it happened). An interview in a newspaper is primary for what the person says.
 - "official": an inquiry, a government or company record. "academic": a scholarly book or paper. "reference": a museum, archive, encyclopedia or biography.
 - "news": a later article retelling the story without first-hand material. Never label one higher than it is.
+Cover the whole story, above all what the person did or decided at the key moment, why, and how it turned out: find the best source for those first.
 Claims that rest only on "news" will be thrown out, so find the first-hand, official, academic or reference source behind each fact and cite it,
 and cite two independent sources for numbers, dates and times. When only the person's own account supports something, say so in the claim ("By his own account, ...")."""
 

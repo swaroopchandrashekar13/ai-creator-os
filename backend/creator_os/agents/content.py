@@ -295,7 +295,8 @@ Return ONLY JSON: {{"title": "...", "sections": [{{"id": "...", "title": "...", 
 Rules: at least 3 sections. Follow the opening, structure and ending above: they are what makes this channel different from others.
 No greeting, channel intro or "in this video". Plain spoken English, at most 28 words a sentence on average. Every beat is supported
 by the fact ids it cites; no claims, feelings, motives or quotes beyond the facts. Real people are described only by what is
-documented. No padding and no near-duplicate sentences. The first beat contains a number, a question, or is under 45 words.
+documented. No padding and no near-duplicate sentences. Tell the whole story: say plainly what the person did or decided and how it turned out,
+and answer whatever the opening and the title make the viewer ask. The first beat contains a number, a question, or is under 45 words.
 "title" is accurate and specific, under 70 characters, with no hype. Section titles are at most 40 characters and are read aloud.
 Shorts: 2 or 3, each 20-35 seconds spoken and standing alone: a question as title, a hook of at most 14 words, 1-3 short lines, a payoff.
 Never name Wikipedia, a website or "sources" in the narration. Where figures differ, give one range in a single sentence."""
@@ -578,6 +579,7 @@ class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
 class QualityIn(BaseModel):
     script_path: str
     storyboard_path: str
+    min_words: int = 250  # a studio channel asks for more (see orchestrator.graph.least_words)
 
 
 class QualityOut(BaseModel):
@@ -604,8 +606,8 @@ class ContentQualityAgent(Agent[QualityIn, QualityOut]):
         issues = []
         if len(script["sections"]) < 3:
             issues.append("fewer than 3 sections")
-        if wc < 250:
-            issues.append(f"script too short for long-form ({wc} words)")
+        if wc < p.min_words:
+            issues.append(f"script too short for long-form ({wc} words)" + (f"; this channel needs at least {p.min_words}" if p.min_words > 250 else ""))
         if any(not b.get("fact_ids") for b in beats):
             issues.append("a beat is not tied to a verified fact")
         if SOURCE_NAMES.search(text):

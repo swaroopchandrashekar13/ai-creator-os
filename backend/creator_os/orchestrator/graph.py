@@ -178,7 +178,8 @@ def n_storyboard(s: State):
 
 @node("quality_gate")
 def n_quality(s: State):
-    out = content.ContentQualityAgent().run({"script_path": s["script"]["script_path"], "storyboard_path": s["storyboard"]["storyboard_path"]}, R(s))
+    out = content.ContentQualityAgent().run({"script_path": s["script"]["script_path"], "storyboard_path": s["storyboard"]["storyboard_path"],
+                                            "min_words": least_words(s)}, R(s))
     est = costs.estimate_video_cost(s["script"]["word_count"], n_shorts=2)
     if est["total_usd"] > 0:
         costs.check_paid_call(est["total_usd"])  # pauses the run (BudgetExceeded) if the budget can't cover it
@@ -189,6 +190,12 @@ def script_only(s: State) -> bool:
     """A run with params.stop_after == "script" is for the studio (yt-automation): it ends with a checked script
     and storyboard, and the studio makes and uploads the video."""
     return s.get("params", {}).get("stop_after") == "script"
+
+
+def least_words(s: State) -> int:
+    """A studio channel's script may fall a quarter short of its shortest length, no more: less than that is thin research."""
+    words = (s.get("params", {}).get("channel") or {}).get("words") or {}
+    return max(250, int(words.get("min", 0) * 0.75))
 
 
 def route_quality(s: State) -> str:
