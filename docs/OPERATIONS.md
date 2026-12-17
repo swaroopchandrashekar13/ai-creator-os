@@ -48,6 +48,8 @@ POST /api/runs  {"topic_title": "...", "topic_angle": "...", "stop_after": "scri
 ```
 
 - `stop_after: "script"` ends the run once the quality check passes. No voice, video or upload step runs, and the topic counts as made.
+- The run also chooses the words on screen for each line (`agents/onscreen.py`, one or two model calls; numbers are checked against the facts)
+  and keeps the script's first Short as its own piece.
 - `channel` replaces this app's own script instructions with that channel's. Runs without it are unchanged.
 - `client_ref` makes the request safe to repeat: the same reference returns the run that already exists.
 - Fatal Flaws is refused as a channel here.

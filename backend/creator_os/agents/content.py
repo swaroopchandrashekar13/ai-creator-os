@@ -296,7 +296,7 @@ Rules: at least 3 sections. Follow the opening, structure and ending above: they
 No greeting, channel intro or "in this video". Plain spoken English, at most 28 words a sentence on average. Every beat is supported
 by the fact ids it cites; no claims, feelings, motives or quotes beyond the facts. Real people are described only by what is
 documented. No padding and no near-duplicate sentences. The first beat contains a number, a question, or is under 45 words.
-"title" is accurate and specific, under 70 characters, with no hype.
+"title" is accurate and specific, under 70 characters, with no hype. Section titles are at most 40 characters and are read aloud.
 Shorts: 2 or 3, each 20-35 seconds spoken and standing alone: a question as title, a hook of at most 14 words, 1-3 short lines, a payoff.
 Never name Wikipedia, a website or "sources" in the narration. Where figures differ, give one range in a single sentence."""
 
@@ -535,6 +535,8 @@ class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
                                "fact_ids": beat.get("fact_ids", []), "visual": vis, "min_duration": 3.0})
                 sections.append(sec["title"])
         llm = LLMChain()
+        if not p.draw and llm.available():
+            return self._for_studio(p, run_id, script, facts, scenes, llm)
         if p.draw and llm.available():
             try:
                 drawn, notes = direct(script.get("title") or "", scenes, list(facts.values()), llm, self.note_call)
@@ -548,6 +550,27 @@ class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
         for sc, spec in zip(scenes, specs):
             sc["visual"] = spec
         path = save_json(run_dir(run_id) / "storyboard" / "storyboard.json", {"title": script.get("title"), "scenes": scenes})
+        return StoryboardOut(storyboard_path=path, scenes=len(scenes))
+
+
+    def _for_studio(self, p: StoryboardIn, run_id: str, script: dict, facts: dict, scenes: list[dict], llm) -> StoryboardOut:
+        """The studio's scenes for every line, and the Short as the script wrote it: its own hook, lines and payoff."""
+        from . import onscreen
+
+        shorts = [sh for sh in script.get("shorts") or [] if sh.get("hook") and sh.get("payoff")]
+        short = shorts[0] if shorts else {}
+        told = [t for t in [short.get("hook"), *(short.get("lines") or []), short.get("payoff")] if str(t or "").strip()]
+        cited = [f for f in short.get("fact_ids") or [] if f in facts]
+        lines = [{"id": f"short_{i}", "section": "The Short", "text": t.strip(), "fact_ids": cited} for i, t in enumerate(told)] if cited else []
+        beats = [sc for sc in scenes if sc["kind"] == "narration"]
+        shown, notes = onscreen.plan(script.get("title") or "", [*beats, *lines], facts, llm, self.note_call)
+        if notes:
+            self.log.warning("on-screen words replaced by a line of the script", extra={"data": {"notes": notes}})
+        for sc in [*beats, *lines]:
+            own = shown.get(sc["id"])
+            sc["visual"] = {"type": f"studio_{own['kind']}", "scene": own} if own else {"type": "text_reveal", "headline": sentences(sc["text"])[0]}
+        path = save_json(run_dir(run_id) / "storyboard" / "storyboard.json",
+                         {"title": script.get("title"), "scenes": scenes, "for_studio": True, "short": {"title": short.get("title", ""), "scenes": lines}})
         return StoryboardOut(storyboard_path=path, scenes=len(scenes))
 
 

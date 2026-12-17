@@ -59,13 +59,13 @@ def _short(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
-def _headline(text: str, n: int = 70) -> str:
+def _headline(text: str, n: int = 70, words: int = 4) -> str:
     """On-screen words for a sentence that has no picture: whole if it's short, else up to its last natural break.
     Only when there is none does it end in "…"."""
     text = re.sub(r"\s+", " ", str(text or "")).strip()
     if len(text) <= n:
         return text
-    stops = [m.start() for m in re.finditer(r"[,;:](?=\s)|\s[–—-](?=\s)", text[: n + 1]) if len(text[: m.start()].split()) >= 4]
+    stops = [m.start() for m in re.finditer(r"[,;:](?=\s)|\s[–—-](?=\s)", text[: n + 1]) if len(text[: m.start()].split()) >= words]
     return text[: stops[-1]].strip() if stops else _short(text, n)
 
 
@@ -124,7 +124,11 @@ def scene_from_visual(vis: dict | None, narration: str, has_sources: bool) -> di
         elif vis.get("headline"):
             sc = {"kind": "text", "text": _short(vis.get("headline"), 70)}
     elif t == "chapter":
-        sc = {"kind": "chapter", "label": f"Part {vis.get('number', '')}".strip(), "title": _short(vis.get("title"), 50)}
+        name = str(vis.get("title") or "")   # "Why it looked good: a board, an order and 30 days" becomes "Why it looked good"
+        sc = {"kind": "chapter", "label": f"Part {vis.get('number', '')}".strip(), "title": _headline(re.sub(r"(?<=\w{3}):\s.*", "", name) if len(name) > 50 else name, 50, 2)}
+    elif str(t).startswith("studio_") and isinstance(vis.get("scene"), dict):  # chosen for the studio (agents/onscreen.py)
+        sc = {k: v for k, v in vis["scene"].items() if v not in ("", None)}
+        vis = {}
     if not sc or (sc["kind"] in SOURCE_KINDS and not has_sources):
         headline = vis.get("headline") or vis.get("title") or (re.split(r"(?<=[.!?])\s", narration.strip())[0] if narration else "")
         sc = {"kind": "text", "text": _headline(headline)}
@@ -200,8 +204,22 @@ def build_story(source: str | Path, channel: str, story_id: str | None = None, c
     if not any(s.get("fact") for s in scenes):
         raise ExportError("Nothing sourced was left to make a story from.")
 
-    # the Short: the beats behind the first Shorts plan, else the studio picks
-    plans = (got.get("script") or {}).get("shorts") or d.get("shorts") or []
+    # the Short: written as one (hook, lines, payoff) when the run was for the studio; else the beats behind the first
+    # Shorts plan, else the studio picks
+    board = got.get("storyboard") or {}
+    short_only = []
+    for sc in (board.get("short") or {}).get("scenes") or []:
+        fids = [f for f in sc.get("fact_ids") or [] if f in facts]
+        said = set(re.findall(r"\d[\d,.]*\d|\d", sc["text"])) | {w for w in re.findall(r"[a-z]{4,}", sc["text"].lower())}
+        # the Short lists its facts once for all its lines: credit each line to the facts it's closest to
+        near = sorted(fids, key=lambda f: -len(said & (set(re.findall(r"\d[\d,.]*\d|\d", facts[f]["claim"])) | set(re.findall(r"[a-z]{4,}", facts[f]["claim"].lower())))))
+        sources, _ = cited(near[:2])
+        if not sources:
+            short_only = []  # a line without a source: leave the whole Short to the studio
+            break
+        short_only.append({**scene_from_visual(sc.get("visual"), sc["text"], True), "narration": sc["text"], "fact": True, "sources": sources,
+                           "short_only": True})
+    plans = [] if short_only else (got.get("script") or {}).get("shorts") or d.get("shorts") or []
     if plans:
         want = set(plans[0].get("fact_ids") or plans[0].get("facts") or [])
         marked = 0
@@ -216,11 +234,13 @@ def build_story(source: str | Path, channel: str, story_id: str | None = None, c
         sc.pop("_fids", None)
 
     title = (got.get("script") or {}).get("title") or d.get("title") or d.get("working_title") or "Untitled"
-    if not any(s["kind"] == "title" for s in scenes[:3]):
+    if not board.get("for_studio") and not any(s["kind"] == "title" for s in scenes[:3]):
         scenes.insert(0, {"kind": "title", "title": _short(title, 60), "subtitle": "", "narration": "",
                           **({"short": True} if any(s.get("short") for s in scenes) else {})})
     ending = (f"This is {channel_name}. " if channel_name else "") + "Every fact in this video is listed, with its source, in the description."
     scenes.append({"kind": "end", "narration": ending, **({"short": True} if any(s.get("short") for s in scenes) else {})})
+    if short_only:
+        scenes += [*short_only, {"kind": "end", "short_only": True, "narration": f"The full story is on {channel_name}." if channel_name else ""}]
 
     used = []
     for s in scenes:
@@ -246,6 +266,7 @@ def build_story(source: str | Path, channel: str, story_id: str | None = None, c
         "id": sid,
         "channel": channel,
         "title": title[:100],
+        **({"short_title": board["short"]["title"][:90]} if short_only and board["short"].get("title") else {}),
         "summary": _short(d.get("summary") or d.get("angle") or "", 400),
         "ai_disclosure": True,
         "tags": [str(t) for t in (d.get("tags") or [])][:15],
