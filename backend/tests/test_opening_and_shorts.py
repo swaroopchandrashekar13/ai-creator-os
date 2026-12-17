@@ -209,3 +209,51 @@ def test_loud_hits_stay_under_the_peak_limit(tmp_path):
     out = render.mix_and_mux(v, voice, music.generate(tmp_path / "m.wav", 7, mood="drive", hit_at=3), tmp_path / "o.mp4",
                              sfx=sfx.build_track([(0.0, "impact", 1.0), (3.0, "impact", 1.0)], 7, tmp_path / "s.wav"), sfx_db=0)
     assert render.loudness(out)["true_peak_dbfs"] <= -0.5
+
+
+# --------------------------------------------------------------------------- playlists
+def test_videos_go_to_their_series_once():
+    from creator_os.youtube import playlists
+
+    assert playlists.series_for("Teton Dam 1976: The Core That Washed Away")[0] == "Dam Failures"
+    assert playlists.series_for("82 Seconds That Doomed Columbia: The Foam Strike shuttle")[0] == "Space Disasters"
+    assert playlists.series_for("Ronan Point 1968: One Gas Blast Took a Whole Corner tower block")[0] == "Building Collapses"
+    assert playlists.series_for("The Map That Stopped an Epidemic")[0] == "Engineering Investigations"
+
+    calls = []
+
+    class Req:
+        def __init__(self, out):
+            self.out = out
+
+        def execute(self):
+            return self.out
+
+    class YT:
+        def playlists(self):
+            yt = self
+
+            class P:
+                def list(self, **k):
+                    calls.append("list")
+                    return Req({"items": []})
+
+                def list_next(self, req, res):
+                    return None
+
+                def insert(self, **k):
+                    calls.append(("make", k["body"]["snippet"]["title"]))
+                    return Req({"id": "PL1"})
+            return P()
+
+        def playlistItems(self):
+            class I:
+                def insert(self, **k):
+                    calls.append(("add", k["body"]["snippet"]["resourceId"]["videoId"]))
+                    return Req({})
+            return I()
+
+    assert playlists.add_to_series("v1", "Teton Dam", yt=YT()) == "added to Dam Failures"
+    assert playlists.add_to_series("v2", "Vajont Dam", yt=YT()) == "added to Dam Failures"
+    assert playlists.add_to_series("v1", "Teton Dam", yt=YT()) == "already in Dam Failures"
+    assert calls == ["list", ("make", "Dam Failures"), ("add", "v1"), ("add", "v2")]  # made once, each video once

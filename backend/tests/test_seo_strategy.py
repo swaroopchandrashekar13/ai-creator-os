@@ -47,7 +47,7 @@ def _fake_llm(monkeypatch, payload: dict) -> list:
 def test_offline_packaging_follows_the_strategy(tmp_path, brand):
     out = SEOAgent().run(_inputs(tmp_path), "run_seo_offline")
     long = out.long
-    assert long["title"] == f"{SCRIPT['title']} | Fatal Flaws" and len(long["title"]) <= 80 and not SENSATIONAL.search(long["title"])
+    assert long["title"] == SCRIPT["title"] and len(long["title"]) <= 70 and not SENSATIONAL.search(long["title"])
     desc = long["description"]
     assert desc.startswith(SCRIPT["angle"]) and "\n\nChapters\n0:00 The day" in desc and "\n\nSources\n- NBS report" in desc
     assert f"Fatal Flaws: {NICHE}. Sources are linked above." in desc and "AI voice" in desc
@@ -67,8 +67,8 @@ def test_llm_packaging_is_checked_before_use(tmp_path, monkeypatch, brand):
         "tags": ["hyatt regency collapse", "Hyatt Regency Collapse"], "hashtags": ["#hyatt regency", "Structural Engineering!", "#Third"],
         "thumbnail_text": "ONE ROD CHANGE KILLED EVERYONE THAT DAY", "shorts_titles": ["The drawing change nobody rechecked", "x " * 60]})
     out = SEOAgent().run(_inputs(tmp_path), "run_seo_llm")
-    assert "<specific hook>: The <name people search for>" in prompts[0] and "thumbnail_text" in prompts[0] and "Fatal Flaws" in prompts[0]
-    assert out.long["title"] == f"{SCRIPT['title']} | Fatal Flaws"  # clickbait from the model is not used
+    assert "<name people search for> <year>: <specific hook>" in prompts[0] and "One specific question" in prompts[0] and "thumbnail_text" in prompts[0] and "Fatal Flaws" in prompts[0]
+    assert out.long["title"] == SCRIPT["title"]  # clickbait from the model is not used
     assert out.long["description"].startswith("Two walkways fell in 1981. You'll see why.")
     assert out.long["hashtags"] == ["#HyattRegency", "#StructuralEngineering", "#FatalFlaws"]  # 3 at most, the brand last
     assert out.long["tags"].count("hyatt regency collapse") == 1
@@ -84,7 +84,7 @@ def test_good_llm_packaging_is_kept(tmp_path, monkeypatch, brand):
     drawn = []
     monkeypatch.setattr(production, "render_thumbnail_variants", lambda rid, headline, sb, record_assets=True: drawn.append((headline, sb, record_assets)))
     out = SEOAgent().run(_inputs(tmp_path, storyboard_path="sb.json"), "run_seo_good")
-    assert out.long["title"] == "One Rod Change Doubled the Load: The Hyatt Regency Collapse | Fatal Flaws"
+    assert out.long["title"] == "One Rod Change Doubled the Load: The Hyatt Regency Collapse"
     assert out.long["thumbnail_text"] == "DOUBLE THE LOAD" and drawn == [("DOUBLE THE LOAD", "sb.json", False)]
     assert out.shorts[0]["title"] == "The Rod Change That Doubled the Load #Shorts"  # no model title: the script's one
 
@@ -137,7 +137,7 @@ def test_refresh_repackages_a_waiting_run(waiting_run):
     assert body["hashtags"][-1] == "#FatalFlaws" and set(body["videos"]) == {long_id, short_id}
     assert all(v["compliance_passed"] for v in body["videos"].values()) and checked == [long_id, short_id]
     with session() as s:
-        assert s.get(Video, long_id).metadata_["title"] == f"{SCRIPT['title']} | Fatal Flaws"
+        assert s.get(Video, long_id).metadata_["title"] == SCRIPT["title"]  # no ' | Fatal Flaws' ending (CREATOR_OS_SEO_BRAND_SUFFIX)
         assert s.get(Video, long_id).metadata_["description"].endswith("#FatalFlaws")
         assert s.get(Video, short_id).metadata_["title"].endswith("#Shorts")
 

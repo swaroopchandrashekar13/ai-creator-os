@@ -1,5 +1,10 @@
 # Growth strategy: getting Fatal Flaws videos found
 
+> **Update 2026-12-17.** The channel's first week: Shorts brought ~90% of views but were watched 14 of ~50 seconds; full
+> videos got almost none. A scan of the niche's breakouts (last 120 days) showed small channels winning with a name and
+> year up front or one specific question, Shorts that open on the action, and full videos of 10-19 minutes. Titles now
+> follow those two forms without the " | Fatal Flaws" ending (see DEVLOG). The "hook: name" form below remains allowed.
+
 This is a plan to test, not a promise. YouTube doesn't publish how it weighs its signals, and no title,
 thumbnail or tag guarantees views or beats another channel. The plan below is built from real data
 (peer channels' public numbers, pulled through the YouTube Data API on 2026-12-14) plus published research,

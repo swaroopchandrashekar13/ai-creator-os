@@ -60,7 +60,8 @@ class Settings(BaseSettings):
 
     # --- packaging (SEO; see docs/GROWTH_STRATEGY.md) ---------------------------
     seo_competitor_check: bool = True  # look up what already ranks for the topic (1 YouTube search, 100 quota units, cached 14 days)
-    seo_brand_suffix: bool = True  # end titles with " | <channel name>" when it fits in 80 characters, like the niche's series channels
+    series_playlists: bool = True  # put each public full video in its series playlist (youtube/playlists.py)
+    seo_brand_suffix: bool = False  # " | <channel name>" at the end of titles; off: it pushed the subject past where search (60) and phones (40) cut titles
 
     # --- media providers ---------------------------------------------------
     tts_chain: str = "kokoro,espeak"

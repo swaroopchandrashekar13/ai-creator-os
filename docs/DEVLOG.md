@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-12-17: titles for strangers, and series playlists
+
+- Long titles: 35-60 characters in one of two forms, "<name> <year>: <hook>" or one specific question that names the
+  subject (the form of the niche's breakout videos from small channels). The " | Fatal Flaws" ending is off by default
+  (CREATOR_OS_SEO_BRAND_SUFFIX): the channel name shows under every title, and the ending pushed the subject past where
+  search (about 60 characters) and phones (about 40) cut titles. The yt-package linter scored the old titles 44/100.
+- youtube/playlists.py: every public full video goes into its series playlist (Space Disasters, Dam Failures, Bridge
+  Collapses, Aviation Disasters, Building Collapses, Deadly Machines and Software, Engineering Investigations), made on the
+  channel when first needed. Ids and added videos are kept in settings, so nothing is added twice. Best effort after the
+  uploads. The 20 public full videos were backfilled.
+
 ## 2026-12-17: animated openings (HyperFrames) and Shorts that hold viewers
 
 The channel's own analytics: Shorts bring ~90% of views but are watched for 14 of ~50 seconds (30%); long videos get

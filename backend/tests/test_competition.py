@@ -123,7 +123,7 @@ def test_seo_prompt_uses_competitors_and_peer_examples(tmp_path, monkeypatch):
     assert '"Ego in Engineering: The Quebec Bridge Collapse" (Big Docs, 2,000,000 views)' in prompts[0]
     assert "never reuse their wording" in prompts[0]
     assert "Joints Stuffed With Newspaper: The Ronan Point Disaster" in prompts[0] and "for the format only" in prompts[0]
-    assert out.long["title"] == "The Weight Nobody Recalculated: The Quebec Bridge Collapse | Fatal Flaws"
+    assert out.long["title"] == "The Weight Nobody Recalculated: The Quebec Bridge Collapse"
     assert out.long["competing_titles"][0] == "Ego in Engineering: The Quebec Bridge Collapse"
 
 

@@ -47,11 +47,14 @@ FULL_VIDEO = "From our full video: "  # the publisher adds the link once the ful
 
 
 PACKAGING_RULES = """Rules (they follow docs/GROWTH_STRATEGY.md):
-- title: 45-68 characters, in the form "<specific hook>: The <name people search for>". The hook names the flaw or its
-  consequence in 3-8 plain words; the name is the event, place or thing. This is the format of the niche's best-performing
-  videos, e.g. "Joints Stuffed With Newspaper: The Ronan Point Disaster", "Ego in Engineering: The Quebec Bridge Collapse",
-  "One Rod Change Doubled the Load: The Hyatt Regency Collapse". Plain words, at most one acronym in capitals, no emoji,
-  no clickbait, nothing the video doesn't show, and clearly different from the competing titles listed.
+- title: 35-60 characters (search cuts the rest; phones show about 40), written for someone who has never seen the
+  channel, in one of two forms:
+  1. "<name people search for> <year>: <specific hook>", e.g. "Teton Dam 1976: The Core That Washed Away From Inside",
+     "Ronan Point 1968: One Gas Blast Took a Whole Corner". The hook names the flaw or its consequence in 3-8 plain words.
+  2. One specific question about the striking moment that names the subject, e.g. "Why Did Teton Dam Fail the First Time
+     It Filled?", "Why Did the Soviet Shuttle Only Fly Once?". Small channels' breakout videos in this niche use this form.
+  A number, a year or a name early beats any adjective. Plain words, at most one acronym in capitals, no emoji, no
+  clickbait, nothing the video doesn't show, and clearly different from the competing titles listed.
 - summary: exactly 2 sentences. The first (under 150 characters, it shows in search results) says what happened and names
   the flaw, using the words people search for. The second says what the viewer will understand by the end.
 - tags: 10-15 search phrases: the event's name and common variants, "<event> explained", the place and year, the field
@@ -175,8 +178,8 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         brand_tag = _hashtag(brand)
         tagline = [h for h in dict.fromkeys(tagline + ([brand_tag] if brand_tag else [])) if h][:3]
         thumb_text = _thumbnail_text(thumb_raw, title, topic)
-        if get_settings().seo_brand_suffix:
-            title = _with_brand(title, brand)
+        if get_settings().seo_brand_suffix:  # off by default: the channel's name already shows under every title, and
+            title = _with_brand(title, brand)  # " | <channel>" pushed the subject past where search and phones cut titles off
         chapters = self._chapters(p.chapters, p.duration_s)
         sources = "\n".join(f"- {s['title']} ({s.get('publisher', '')}): {s['url']}" for s in script.get("sources", []))
         disclosure = DISCLOSURE_AI if p.ai_visuals else DISCLOSURE
@@ -421,9 +424,16 @@ class YouTubePublishingAgent(Agent[PublishIn, PublishOut]):
             with session() as s:
                 s.get(Video, vid).status = "uploaded"
             results.append({"video_id": vid, "privacy": privacy, "kind": kind, **res})
-        for r in results:  # after every upload, so a comment problem can't hold one up
+        for r in results:  # after every upload, so a comment or playlist problem can't hold one up
             if r["kind"] == "short" and not r.get("deduplicated") and (link := _full_video_url(r["video_id"])):
                 r["comment"] = yt.post_comment(r["youtube_video_id"], f"The full story: {link}")
+            elif r["kind"] == "long" and privacy == "public" and get_settings().series_playlists:
+                from ..youtube.playlists import add_to_series
+
+                with session() as s:
+                    v = s.get(Video, r["video_id"])
+                    text = f"{(v.metadata_ or {}).get('title', '')} {' '.join((v.metadata_ or {}).get('tags', []))}"
+                r["playlist"] = add_to_series(r["youtube_video_id"], text)
         return PublishOut(results=results)
 
 
