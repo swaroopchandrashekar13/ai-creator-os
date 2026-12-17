@@ -326,7 +326,7 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 job = {"W": st.short_width, "H": st.short_height, "fps": st.fps, "duration": round(end - start, 3), "theme": theme, "section": "",
                        "progress": (start / total, end / total), "seed": 2, "spec": spec, "t_offset": start, "words": words,
                        "out": str(sdir / f"clip_{li:02d}.mp4")}
-                name = "hook" if li == 0 else "payoff" if li == len(lines) - 1 else f"fact:{ids[li - 1]}"
+                name = "hook" if li == 0 else "payoff" if li == len(lines) - 1 else f"fact:{body_ids[li - 1]}"
                 _attach_ai(job, p.ai_clips.get(f"short{k + 1}:{name}"), p.overlay, sdir / f"ai_{li:02d}.mp4", self)
                 jobs.append(job)
                 t0 = end
