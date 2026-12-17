@@ -255,7 +255,7 @@ def n_edit(s: State):
 @node("shorts")
 def n_shorts(s: State):
     out = production.ShortsGenerationAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
-                                                  "count": s.get("params", {}).get("shorts", 2),
+                                                  "count": s.get("params", {}).get("shorts", 2), "storyboard_path": s["storyboard"]["storyboard_path"],
                                                   "ai_clips": {k: v for k, v in _ai(s).get("clips", {}).items() if k.startswith("short")},
                                                   "overlay": get_settings().video_gen_overlay}, R(s))
     return {"shorts": out.model_dump()}
@@ -331,6 +331,13 @@ def n_compliance(s: State):
     return {"compliance": {"passed": ok, "results": results}}
 
 
+def _free_topic(run_id: str) -> None:
+    """A rejected video never reached viewers, so its topic may be made again."""
+    with session() as db:
+        for t in db.query(Topic).filter_by(run_id=run_id, status="produced"):
+            t.status = "candidate"
+
+
 @node("await_approval")
 def n_approval(s: State):
     with session() as db:
@@ -338,6 +345,7 @@ def n_approval(s: State):
         r.status = "awaiting_approval"
     decision = interrupt({"message": "Review the video, Shorts and metadata, then approve upload.", "videos": s["videos"]})
     if not decision or not decision.get("approved"):
+        _free_topic(R(s))
         return {"approval": {"approved": False}}
     with session() as db:
         for vid in decision.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]:
@@ -430,7 +438,8 @@ def execute(run_id: str, resume: Any = None, fresh: bool = False) -> dict:
         with session() as s:
             r = s.get(Run, run_id)
             if not snap.next and snap.values.get("approval", {}).get("approved") is False:
-                status = "completed"
+                status = "cancelled"  # rejected: its script doesn't count as published material
+                r.current_step = "rejected"
             r.status, r.updated_at = status, utcnow()
             if status == "completed":
                 r.current_step = "done"

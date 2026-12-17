@@ -55,7 +55,10 @@ Return ONLY JSON with this shape:
   "sources":[{{"id":"s1","title":"...","url":"https://...","publisher":"...","reliability":"official|academic|reference|news|primary"}}],
   "facts":[{{"id":"f1","section":"<section id>","claim":"one checkable factual sentence","sources":["s1"]}}]}}
 Rules: 14-24 facts. Every fact must cite at least one source you actually found.
-Prefer official, academic and reference sources. Never invent statistics. If sources disagree, say so in the claim."""
+Prefer official, academic and reference sources. Never invent statistics.
+Cite the original report or the official page itself, not a news copy or an encyclopedia entry about it; use an encyclopedia only to find them.
+If sources disagree, give the range in the claim. Don't name websites or encyclopedias in a claim.
+Include the physical facts a viewer needs to picture it: what the thing looked like, its size and parts, what broke first and what moved."""
 
 
 def gemini_grounded(title: str, angle: str) -> dict:

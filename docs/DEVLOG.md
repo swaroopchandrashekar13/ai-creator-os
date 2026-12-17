@@ -1,5 +1,30 @@
 # Development log
 
+## 2026-12-16: a visual director that draws the subject
+
+Researched topics came out as text cards: their facts carry no visual, so rules read one from the narration. Frames
+of three finished videos showed almost no pictures, sentences cut at 60 to 120 characters, and a timeline that put
+February 2003 before October 2002.
+
+### Built
+- `media/diagram.py`: a new `diagram` scene. A list of elements on a 1600x900 canvas (shapes in textured materials,
+  water that rises, growing cracks, flowing particles, bursts, building fronts whose cells fall, people for scale,
+  labels that never cover each other), each with its own entry, movement and exit. Wide, tall and thumbnail views.
+- `agents/director.py`: the language model plans every beat, then draws 3 to 5 sets, three at a time. Beats on one set
+  share the drawing, so the viewer watches something happen to it. No extra cost on a Claude or ChatGPT plan.
+- Nothing it returns is trusted: specs must render, numbers must be in the script or facts, text must be complete.
+  Beats it can't serve fall back to the rules in `visuals.py`.
+- Shorts and thumbnails reuse the drawings.
+
+### Fixed
+- Dates without a year are placed only when the script makes the year clear; whole sentences on title cards.
+- Shorts cut facts at 120 characters and spoke a beat twice when two of its facts were used.
+- The narration may not name Wikipedia or a website (script prompt, chat-script check and quality gate).
+- Rejecting a video marked its topic as produced for good. It now frees the topic, and the run ends as cancelled.
+
+### Limits
+- Drawings are simplified and not to scale, and a model can place a part wrongly: watch each video before approving.
+
 ## 2026-12-16: dashboard usability
 
 - Runs, uploads and compliance reports show video titles instead of ids (`title` on runs; `title`, `kind`, `run_id`

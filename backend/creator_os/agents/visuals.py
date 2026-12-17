@@ -78,6 +78,8 @@ NEXT_STEP = re.compile(r"^(?:then|next|finally|after that|afterwards|as a result
                        r"|minutes later|hours later|days later)\b,?\s*", re.I)
 LIST_COLON = re.compile(r"^(?P<head>[^:]{3,80}):\s+(?P<items>.+)$")
 LIST_VERB = re.compile(r"^(?P<head>.{3,60}?)\s+(?:are|were|include|includes|included|including)\s+(?P<items>.+)$")
+# "Four people were killed, according to one account, and ..." is a sentence, not a list of things
+NOT_AN_ITEM = re.compile(r"(?:[a-z]\w*ed|according|said|told|found|built|made|held|left|lost|\w+ (?:is|are|was|were|has|have|had))\b")
 LEAD_FILLER = re.compile(r"^(?:(?:and|but|yet|also|however|meanwhile|this is|that is|these are|there (?:is|was|are|were))\b[\s,]*)+", re.I)
 PARTICLES = {"off", "up", "down", "out", "away", "back"}  # may end a phrase: "lifted off", "blew up"
 CUT_WORDS = set("in on at to for with from by into of after before during because when while and but that which who where so than since until as or".split())
@@ -469,6 +471,12 @@ def _event_label(r: Reading, mo: Moment, limit: int) -> str:
     return _shorten(_clean(s), limit)
 
 
+def _weak_label(s: str) -> bool:
+    """A label that says nothing without its sentence: one word, or a pronoun for a subject."""
+    w = s.lower().split()
+    return len(w) < 2 or w[0] in ("that", "this", "it", "they", "he", "she", "which", "there", "these", "those") or (len(w) == 2 and w[1] == "time")
+
+
 # --------------------------------------------------------------------------- candidate visuals
 class Chronology:
     """Every dated moment in the script, so a beat with one date can show where it falls among the others."""
@@ -477,16 +485,26 @@ class Chronology:
         self.readings = readings
         self.events: dict[str, dict[tuple, tuple[int, Moment]]] = {"date": {}, "clock": {}}
         last_year = None
+        self._dated = [mo for r in readings for mo in r.moments if mo.group == "date" and mo.year and mo.month and mo.day]
         for i, r in enumerate(readings):
             for mo in r.moments:
                 if mo.group == "date":
                     if mo.year:
                         last_year = mo.year
-                    elif last_year:  # "31 Aug" after "1854" earlier in the script
-                        mo.year = last_year
+                    elif year := self._year_of(mo, last_year):  # "31 Aug" after "1854" earlier in the script
+                        mo.year = year
                     else:
                         continue
                 self.events[mo.group].setdefault(mo.key(), (i, mo))
+
+    def _year_of(self, mo: Moment, last_year: int | None) -> int | None:
+        """The year of a date given without one, or None when the script leaves it open. A wrong guess puts
+        an event on the wrong side of the others (Columbia's "February 1" after a mention of October 2002)."""
+        same = {d.year for d in self._dated if (d.month, d.day) == (mo.month, mo.day)}
+        if len(same) == 1:
+            return same.pop()
+        years = {d.year for d in self._dated}
+        return last_year if not years or years == {last_year} else None
 
     def timeline(self, i: int) -> tuple[float, dict] | None:
         r = self.readings[i]
@@ -500,6 +518,8 @@ class Chronology:
             start = max(0, min(at - 1, len(evs) - n))
             limit = {2: 70, 3: 48}.get(n, 36)
             events = [{"date": m.display(), "label": _event_label(self.readings[j], m, limit)} for _, (j, m) in evs[start:start + n]]
+            if any(_weak_label(e["label"]) for e in events):
+                continue  # "That started", "Eastern time": nothing a viewer could make sense of
             own = len({m.key() for m in r.moments if m.group == mo.group})
             return (0.85 if own >= 2 else 0.76), {"type": "timeline", "events": events, "highlight": at - start}
         return None
@@ -646,7 +666,7 @@ def _list_reveal(r: Reading) -> dict | None:
             if not m:
                 continue
             items = _split_items(m["items"])
-            if 3 <= len(items) <= 5 and all(1 <= len(x.split()) <= 9 for x in items):
+            if 3 <= len(items) <= 5 and all(1 <= len(x.split()) <= 9 and not NOT_AN_ITEM.match(x) for x in items):
                 return {"type": "text_reveal", "headline": _shorten(_clean(m["head"]), 60), "lines": [_clean(x) for x in items[:4]]}
     return None
 
@@ -656,7 +676,7 @@ def _statement(r: Reading, section: str) -> tuple[float, dict] | None:
     if not r.sents:
         return (0.2, {"type": "title", "title": section, "subtitle": ""}) if section.strip() else None
     first = _clean(r.sentence(0))
-    if len(first) <= 70:
+    if len(first) <= 110:  # the title card fits four lines, so a sentence is shown whole rather than cut
         return (0.34 if len(r.sents) == 1 else 0.22), {"type": "title", "title": first, "subtitle": ""}
 
     def undated_words(a: int, b: int) -> int:
@@ -664,7 +684,7 @@ def _statement(r: Reading, section: str) -> tuple[float, dict] | None:
 
     heads = [_clean(r.text[a:b]) for a, b in _clauses(r, 0) if undated_words(a, b) >= 3]  # skip a bare "In December 1982"
     head = heads[0] if heads else ""
-    return 0.2, {"type": "title", "title": head if 3 <= len(head.split()) and len(head) <= 70 else _shorten(first, 60), "subtitle": ""}
+    return 0.2, {"type": "title", "title": section.strip() or (head if 3 <= len(head.split()) and len(head) <= 110 else _shorten(first, 110)), "subtitle": ""}
 
 
 def _reveal(r: Reading, section: str) -> tuple[float, dict] | None:
@@ -677,10 +697,9 @@ def _reveal(r: Reading, section: str) -> tuple[float, dict] | None:
     elif len(sents) >= 2:
         headline, lines = section, sents[:3]
     else:
-        clauses = [_clean(r.text[a:b]) for a, b in _clauses(r, 0)]
-        headline, lines = section, [c for c in clauses if len(c.split()) >= 3][:3] or sents
+        headline, lines = section, sents  # one sentence stays whole: its clauses make no sense as bullets ("At its peak")
     return (0.3 if len(sents) >= 2 else 0.26), {"type": "text_reveal", "headline": headline or _shorten(sents[0], 50),
-                                                "lines": [_shorten(x, 110) for x in lines]}
+                                                "lines": [_shorten(x, 190 if len(lines) == 1 else 110) for x in lines]}
 
 
 def candidates(r: Reading, section: str, chrono: Chronology | None = None, index: int = 0) -> list[tuple[float, dict]]:

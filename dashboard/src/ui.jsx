@@ -47,7 +47,7 @@ const STEPS = [['discover_topic', 'Choosing the topic'], ['research', 'Researchi
   ['ai_clips', 'Preparing AI clips'], ['render_scenes', 'Rendering scenes'], ['edit_video', 'Editing the video'], ['shorts', 'Making the Shorts'],
   ['thumbnails', 'Making thumbnails'], ['seo', 'Writing title and description'], ['register_videos', 'Saving the videos'], ['video_qa', 'Checking video quality'],
   ['compliance', 'Checking compliance'], ['await_approval', 'Ready for your review'], ['publish', 'Uploading to YouTube']]
-export const stepLabel = (s) => (STEPS.find(([k]) => k === s)?.[1]) || { done: 'Finished', quality_failed: 'Stopped at the quality check' }[s] || (s ? s.replaceAll('_', ' ') : 'Waiting to start')
+export const stepLabel = (s) => (STEPS.find(([k]) => k === s)?.[1]) || { done: 'Finished', rejected: 'Rejected by you', quality_failed: 'Stopped at the quality check' }[s] || (s ? s.replaceAll('_', ' ') : 'Waiting to start')
 
 export function Progress({ run }) {
   const i = STEPS.findIndex(([k]) => k === run.current_step)

@@ -2,6 +2,7 @@
 clips), video editing (assembly + mix + captions), Shorts and thumbnails."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -250,6 +251,7 @@ class ShortsIn(BaseModel):
     max_seconds: float = 58.0
     ai_clips: dict[str, list[str]] = Field(default_factory=dict)  # "short<k>:hook|fact:<id>|payoff" -> AI clips
     overlay: str = "auto"
+    storyboard_path: str | None = None  # its drawings are reused, cropped for the tall frame
 
 
 class ShortsOut(BaseModel):
@@ -272,11 +274,16 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
         facts = {f["id"]: f for f in load_json(p.verified_path)["facts"]}
         beats = {fid: b["text"] for s in script["sections"] for b in s["beats"] for fid in b.get("fact_ids", [])}
         theme = _theme_dict(_brand())
+        board = [sc for sc in load_json(p.storyboard_path)["scenes"] if sc["kind"] == "narration"] if p.storyboard_path else []
         made, rejected = [], []
         for k, plan in enumerate(script.get("shorts", [])):
             if len(made) >= p.count:
                 break
-            ids = [f for f in plan["fact_ids"] if f in facts]
+            ids, said = [], set()
+            for f in plan["fact_ids"]:  # two facts told in one beat would speak that beat twice
+                if f in facts and (beats.get(f) or f) not in said:
+                    ids.append(f)
+                    said.add(beats.get(f) or f)
             if not plan.get("hook") or not plan.get("payoff") or not ids:
                 rejected.append({"title": plan.get("title"), "reason": "missing hook, payoff or verified facts (not standalone)"})
                 continue
@@ -292,7 +299,7 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 rejected.append({"title": plan["title"], "reason": f"too long ({vo['duration']:.0f}s) even with one fact"})
                 continue
             # one visual per narration line, timed to its sentences
-            line_specs = [{"type": "title", "title": plan["title"], "subtitle": ""}] + [facts[f].get("visual") or {"type": "quote", "text": facts[f]["claim"][:120], "attribution": ""} for f in ids] + [{"type": "text_reveal", "headline": plan["payoff"].split(".")[0][:60], "lines": []}]
+            line_specs = short_visuals(plan, ids, facts, beats, board)
             sent_counts = [len(sentences(x)) for x in lines]
             idx, jobs, t0 = 0, [], 0.0
             total = vo["duration"] + 0.8
@@ -325,6 +332,31 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
         if len(made) < min(2, p.count):
             raise NonRetryable(f"Only {len(made)} Shorts met the standalone-value bar: {rejected}")
         return ShortsOut(shorts=made, rejected=rejected)
+
+
+def short_visuals(plan: dict, ids: list[str], facts: dict, beats: dict, board: list[dict]) -> list[dict]:
+    """One visual per spoken line: hook, each fact, payoff. The storyboard's picture of the same beat comes
+    first; the hook and the payoff take drawings the Short doesn't use otherwise."""
+    def card(text: str) -> dict:
+        first = (sentences(text) or [text])[0].strip()
+        return {"type": "title", "title": text.strip() if len(text) <= 110 else first, "subtitle": ""}  # whole sentences, never cut
+
+    by_text = {sc["text"]: sc["visual"] for sc in board}
+    body = []
+    for f in ids:
+        spec = facts[f].get("visual") or by_text.get(beats.get(f, ""))
+        body.append({k: v for k, v in spec.items() if k not in ("join_prev", "join_next", "title" if spec["type"] == "diagram" else "")} if spec else card(beats.get(f) or facts[f]["claim"]))
+    drawings = [sc["visual"] for sc in board if sc["visual"]["type"] == "diagram"]
+    used = [by_text.get(beats.get(f, "")) for f in ids]
+    free = [d for d in drawings if d not in used]
+    strip = lambda d: {k: v for k, v in d.items() if k not in ("join_prev", "join_next", "title")}  # noqa: E731
+    stems = lambda s: {w[:6] for w in re.findall(r"[a-z]{4,}", s.lower())}  # noqa: E731  ("bulldozers" meets "bulldozer")
+    texts = {id(sc["visual"]): stems(sc["text"]) for sc in board}
+    near = lambda s, ds: max(ds, key=lambda d: len(stems(s) & texts[id(d)]), default=None)  # noqa: E731  (the drawing whose beat is closest)
+    hook = near(f"{plan['title']} {plan['hook']}", free)
+    end = near(plan["payoff"], [d for d in free if d is not hook])
+    title = re.sub(r"\s*#\w+", "", plan["title"]).strip()
+    return [{**strip(hook), "title": title} if hook else card(title), *body, strip(end) if end else card(plan["payoff"])]
 
 
 # =========================================================================== Thumbnails
@@ -361,7 +393,11 @@ def render_thumbnail_variants(run_id: str, headline: str, storyboard_path: str, 
     by_type: dict[str, dict] = {}
     for sc in sb["scenes"]:
         by_type.setdefault(sc["visual"]["type"], sc["visual"])
-    visual_scenes = [by_type[t] for t in pref if t in by_type]
+    drawings: dict = {}
+    for i, sc in enumerate(sb["scenes"]):
+        if sc["visual"]["type"] == "diagram":
+            drawings.setdefault(sc["visual"].get("set", i), sc["visual"])
+    visual_scenes = list(drawings.values()) + [by_type[t] for t in pref if t in by_type and t != "diagram"]  # one per set, first scene of each
     if not visual_scenes:
         raise NonRetryable("No suitable hero visual for a thumbnail")
     out = []

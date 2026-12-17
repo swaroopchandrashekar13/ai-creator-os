@@ -675,8 +675,17 @@ SCENES = {
     "orbit": scene_orbit,
 }
 
+
+def scene_diagram(img, spec, t, dur, ctx, oa):
+    from .diagram import scene_diagram as draw  # it builds on this module's helpers
+
+    draw(img, spec, t, dur, ctx, oa)
+
+
+SCENES["diagram"] = scene_diagram
+
 # Bold shapes that read at thumbnail size, best first; a storyboard needs one for its thumbnails.
-THUMBNAIL_HEROES = ("dot_map", "orbit", "wave", "big_stat", "flow")
+THUMBNAIL_HEROES = ("diagram", "dot_map", "orbit", "wave", "big_stat", "flow")
 
 
 def _is_text(v) -> bool:
@@ -739,6 +748,10 @@ def spec_problems(spec) -> list[str]:
         out.append("quote needs a 'text'")
     elif t == "orbit" and not all(_is_num(spec[k]) for k in ("planned_km", "actual_km", "survivable_km") if k in spec):
         out.append("orbit distances must be numbers")
+    elif t == "diagram":
+        from .diagram import problems
+
+        out += problems(spec)
     return out
 
 
@@ -783,6 +796,9 @@ def draw_captions(img: Image.Image, words: list[tuple[str, float, float]], t: fl
     f = font("black", int(78 * s))
     text_words = [w[0] for w in active]
     total = f.getlength(" ".join(text_words))
+    if total > ctx.W * 0.92:  # four long words: smaller letters rather than words off the edge
+        f = font("black", int(78 * s * ctx.W * 0.92 / total))
+        total = f.getlength(" ".join(text_words))
     x = (ctx.W - total) / 2
     y = int(ctx.H * 0.74)
     for (w, st, en) in active:
@@ -799,11 +815,25 @@ def render_thumbnail(path, headline: str, spec: dict, theme: Theme, size=(1280, 
     W, H = size
     ctx = Ctx(W=W, H=H, theme=theme, seed=5)
     img = background_frame(ctx, 0.0)
+    picture = spec.get("type") == "diagram"
+    if picture:  # the drawing fills the frame, with its subject in the right half
+        from .diagram import CH, CW, scene_diagram as draw
+
+        fx, fy = spec.get("focus") or (CW / 2, CH / 2)
+        w = 1180.0
+        h = w * CH / CW
+        flip = fx < w * 0.55  # the subject is on the left, where the headline goes: mirror the drawing (it has no text here)
+        fx = CW - fx if flip else fx
+        x = max(0.0, min(CW - w, fx - w * 0.68))
+        pic = Image.new("RGBA", (W, H))
+        draw(pic, {**spec, "join_prev": True}, 30.0, 60.0, ctx, 1.0, labels=False,
+             view=(CW - w - x if flip else x, max(0.0, min(CH - h, fy - h / 2)), w, h))
+        img.alpha_composite(pic.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip else pic)
     f, lines = fit_font(headline.upper(), "black", int(W * 0.52), 3, 118, 48)
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     text_right = 48 + max(probe.textlength(line, font=f) for line in lines)
     fn = SCENES.get(spec.get("type"))
-    if fn and spec.get("type") not in ("title", "chapter", "text_reveal", "quote"):
+    if fn and spec.get("type") not in ("title", "chapter", "text_reveal", "quote", "diagram"):
         x0 = int(text_right + W * 0.03)
         bw, bh = W - x0 - int(W * 0.02), int(H * 0.8)
         if bw > W * 0.25:
@@ -817,8 +847,9 @@ def render_thumbnail(path, headline: str, spec: dict, theme: Theme, size=(1280, 
             img.alpha_composite(hero, (x0, int(H * 0.1)))
     scrim = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(scrim)
-    for i in range(int(text_right)):
-        sd.line([(i, 0), (i, H)], fill=(5, 8, 18, int(200 * (1 - i / text_right) ** 0.7)))
+    reach = text_right * (1.25 if picture else 1.0)
+    for i in range(min(W, int(reach))):
+        sd.line([(i, 0), (i, H)], fill=(5, 8, 18, int((235 if picture else 200) * (1 - i / reach) ** (0.5 if picture else 0.7))))
     img.alpha_composite(scrim)
     d = ImageDraw.Draw(img)
     y = H // 2 - len(lines) * int(f.size * 1.02) // 2

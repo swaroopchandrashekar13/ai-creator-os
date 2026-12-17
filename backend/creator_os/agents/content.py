@@ -14,6 +14,8 @@ from ..providers import research as research_providers
 from ..providers.llm import LLMChain
 from .base import Agent, NonRetryable
 from .common import WPM, content_hash, jaccard, load_json, run_dir, save_json, sentences, shingles, slugify, words
+from .director import SOURCE_NAMES, direct
+from .director import SYSTEM as DIRECTOR_PROMPT
 from .visuals import infer_visual, plan_visuals  # noqa: F401  (infer_visual: one beat on its own)
 
 RELIABLE = {"official", "academic", "primary", "peer-reviewed", "reference"}
@@ -262,7 +264,10 @@ Return ONLY JSON: {{"title": "...", "sections": [{{"id": "...", "title": "...", 
 Rules: the first two sentences state the consequence and name the specific flaw the title promises (viewers decide in the
 first seconds whether the video delivers what the title and thumbnail promised); no greeting, channel intro or "in this video";
 plain spoken English; every beat must be supported by the cited fact ids; no claims beyond the facts; no padding: length follows
-the material; end with what changed afterwards because of this failure; 3 shorts ideas that stand alone."""
+the material; end with what changed afterwards because of this failure; 3 shorts ideas that stand alone.
+Never name Wikipedia, a website or "sources" in the narration: name who found something out (the inquiry, the accident board,
+the engineers) or just state it; where figures differ, give one range in a single sentence. Each beat describes something a
+viewer could see: a place, a part, a movement, a moment."""
 
 
 class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
@@ -354,6 +359,7 @@ CHAT_SCRIPT_RULES = [
     "consequence and names the flaw the title promises; no greeting, channel intro or 'in this video'.",
     "End with what changed afterwards because of this failure (the lesson), in one or two sentences.",
     "No near-duplicate sentences, and do not reuse wording from earlier videos.",
+    "Never name Wikipedia or another website in the narration; name who found something out (the inquiry, the engineers) or just state it.",
     "At least 2 Shorts ideas (3 is better), each standalone with a hook, a payoff and 1-4 fact_ids.",
     "Vary the material: beats with numbers become charts, multi-sentence beats become text reveals, so mix them.",
 ]
@@ -414,6 +420,8 @@ def check_chat_script(script, verified: dict) -> list[str]:
     if len(secs) < 3:
         errors.append(f"needs at least 3 sections (has {len(secs)})")
     text = " ".join(texts)
+    if SOURCE_NAMES.search(text):
+        errors.append("the narration names Wikipedia or a website; name who found it out, or just state the fact")
     wc, n_sents = len(words(text)), max(1, len(sentences(text)))
     if wc < 250:
         errors.append(f"narration too short: {wc} words, needs at least 250")
@@ -447,9 +455,10 @@ class StoryboardOut(BaseModel):
 class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
     name = "storyboard"
     responsibility = "Convert the script into individual visual scenes with timing intent."
-    system_prompt = "Choose a visual for each beat that explains, not decorates: data as charts, sequences as flows, dates as timelines."
+    system_prompt = DIRECTOR_PROMPT
     input_model, output_model = StoryboardIn, StoryboardOut
     permissions = frozenset({"llm"})
+    timeout_s = 2400  # the director makes one planning call, then one per drawing, three at a time
 
     def _usable(self, spec, where: str) -> dict | None:
         if not spec:
@@ -480,6 +489,16 @@ class StoryboardAgent(Agent[StoryboardIn, StoryboardOut]):
                 scenes.append({"id": f"s{si}_{bi}", "section": sec["title"] if si > 0 else "", "kind": "narration", "text": beat["text"],
                                "fact_ids": beat.get("fact_ids", []), "visual": vis, "min_duration": 3.0})
                 sections.append(sec["title"])
+        llm = LLMChain()
+        if llm.available():
+            try:
+                drawn, notes = direct(script.get("title") or "", scenes, list(facts.values()), llm, self.note_call)
+            except Exception as e:  # noqa: BLE001 - without the director the beats are still read for what they can show
+                drawn, notes = {}, [f"visual director failed: {type(e).__name__}: {str(e)[:200]}"]
+            if notes:
+                self.log.warning("visual director notes", extra={"data": {"notes": notes}})
+            for sc in scenes:
+                sc["visual"] = sc["visual"] or self._usable(drawn.get(sc["id"]), f"directed {sc['id']}")
         specs = plan_visuals([{"text": sc["text"], "section": title, "visual": sc["visual"]} for sc, title in zip(scenes, sections)])
         for sc, spec in zip(scenes, specs):
             sc["visual"] = spec
@@ -521,6 +540,8 @@ class ContentQualityAgent(Agent[QualityIn, QualityOut]):
             issues.append(f"script too short for long-form ({wc} words)")
         if any(not b.get("fact_ids") for b in beats):
             issues.append("a beat is not tied to a verified fact")
+        if SOURCE_NAMES.search(text):
+            issues.append("the narration names Wikipedia or a website; name who found it out, or just state the fact")
         avg_len = wc / max(1, len(sents))
         if avg_len > 28:
             issues.append(f"sentences too long for narration (avg {avg_len:.1f} words)")
@@ -547,7 +568,8 @@ class ContentQualityAgent(Agent[QualityIn, QualityOut]):
         max_sim = max([jaccard(mine, shingles(" ".join(b["text"] for sec in c.get("sections", []) for b in sec["beats"]), 5)) for c in prior] + [0.0])
         if max_sim > 0.3:
             issues.append(f"too similar to an earlier script (overlap {max_sim:.2f})")
-        visual_types = {sc["visual"]["type"] for sc in sb["scenes"]}
+        # every set the director drew is a different picture, so each counts as its own kind of scene
+        visual_types = {f"diagram:{sc['visual']['set']}" if sc["visual"].get("set") else sc["visual"]["type"] for sc in sb["scenes"]}
         if len(visual_types) < 4:
             issues.append("visual variety too low (fewer than 4 scene types)")
         score = round(max(0.0, 1.0 - 0.2 * len(issues)), 2)

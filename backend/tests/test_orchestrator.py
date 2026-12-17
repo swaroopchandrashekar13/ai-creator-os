@@ -3,9 +3,10 @@ milestone pipeline (small render size, espeak voice) up to and through approval.
 from pathlib import Path
 
 import pytest
+from langgraph.checkpoint.memory import InMemorySaver
 
 from creator_os import costs
-from creator_os.db import AgentRun, Publication, Run, Video, session
+from creator_os.db import AgentRun, Publication, Run, Topic, Video, session
 from creator_os.orchestrator import graph as orch
 from creator_os.youtube import client
 
@@ -64,6 +65,28 @@ def test_budget_guard_auto_pauses(monkeypatch):
 def test_route_approval():
     assert orch.route_approval({"approval": {"approved": False}}) == orch.END
     assert orch.route_approval({"approval": {"approved": True}}) == "publish"
+
+
+def test_rejecting_frees_the_topic(monkeypatch):
+    """A rejected video was never published: its topic can be made again and its script isn't 'earlier material'."""
+    from langgraph.graph import START, StateGraph
+
+    rid = orch.create_run({"topic_title": "A Bridge"})
+    with session() as s:
+        s.add(Topic(slug="a-bridge", title="A Bridge", status="produced", run_id=rid))
+    g = StateGraph(orch.State)
+    g.add_node("await_approval", orch.n_approval)
+    g.add_edge(START, "await_approval")
+    g.add_conditional_edges("await_approval", orch.route_approval, {orch.END: orch.END, "publish": orch.END})
+    app = g.compile(checkpointer=InMemorySaver())
+    monkeypatch.setattr(orch, "graph", lambda: app)
+    with session() as s:
+        s.get(Run, rid).params = {}
+    app.invoke({"run_id": rid, "params": {}, "videos": {"long": "v", "shorts": []}}, orch._config(rid))
+    assert orch.execute(rid, resume={"approved": False})["status"] == "cancelled"
+    assert _status(rid)[:2] == ("cancelled", "rejected")
+    with session() as s:
+        assert s.query(Topic).filter_by(slug="a-bridge").one().status == "candidate"
 
 
 @pytest.mark.slow
