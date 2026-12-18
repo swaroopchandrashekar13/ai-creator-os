@@ -15,6 +15,9 @@ class Settings(BaseSettings):
 
     # --- storage -----------------------------------------------------------
     data_dir: Path = Path("./data")
+    # The studio (yt-automation) checkout that renders and uploads exported stories.
+    # Default: a folder named yt-automation next to this repository.
+    studio_dir: Path = Path(__file__).resolve().parents[3] / "yt-automation"
     database_url: str = ""  # default: sqlite file inside data_dir
     storage_backend: str = "local"  # local | s3
     s3_bucket: str = ""
@@ -94,8 +97,17 @@ class Settings(BaseSettings):
     youtube_redirect_uri: str = "http://localhost:8000/api/youtube/oauth/callback"
     youtube_api_key: SecretStr = SecretStr("")  # optional, read-only research calls
     calibration_uploads: int = 3  # first N videos are forced to private/unlisted
-    calibration_privacy: str = "unlisted"
+    calibration_privacy: str = "private"
     public_publishing_enabled: bool = False
+    # True: every upload is Private with nothing scheduled, whatever an approval or a setting asks for. The studio
+    # workspace (yt-automation's scripts/setup.ps1) turns it on; videos are made public by hand in YouTube Studio.
+    private_only: bool = False
+    # Channels this app must never upload to, by @handle, comma separated. Empty: no channel is refused here. (The studio
+    # keeps its own list: its channels never upload to Fatal Flaws.)
+    blocked_handles: str = ""
+    # False: every upload says "not made for kids" and declares synthetic media (how Fatal Flaws has always uploaded).
+    # True: both are left for the owner to answer in YouTube Studio, unless a video's metadata answers them.
+    owner_answers: bool = False
 
     # --- MCP server (Claude Desktop) -----------------------------------------
     mcp_api_url: str = "http://127.0.0.1:8000"  # the running AI Creator OS server the MCP tools talk to

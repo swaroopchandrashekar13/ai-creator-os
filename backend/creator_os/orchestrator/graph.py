@@ -98,12 +98,21 @@ def _stop_if_requested(state: State) -> None:
         _gate(state, "")
 
 
+# Steps that use every core. Only one such job runs at a time in a process (see heavy.py).
+HEAVY_STEPS = {"voice", "keyframes", "opening", "render_scenes", "edit_video", "shorts", "thumbnails", "video_qa"}
+
+
 def node(step: str):
     def deco(fn):
         def wrapped(state: State) -> dict:
             _gate(state, step)
             log.info("step started", extra={"data": {"step": step, "run_id": state["run_id"]}})
             try:
+                if step in HEAVY_STEPS:
+                    from ..heavy import heavy
+
+                    with heavy("creator-os", f"{step} for {state['run_id']}"):
+                        return fn(state)
                 return fn(state)
             except (Paused, Cancelled, AwaitingScript, AwaitingGPU):
                 raise
@@ -131,7 +140,8 @@ def n_discover(s: State):
 @node("research")
 def n_research(s: State):
     t = s["topic"]
-    out = content.ResearchAgent().run({"topic_id": t["topic_id"], "slug": t["slug"], "title": t["title"], "angle": t["angle"]}, R(s))
+    out = content.ResearchAgent().run({"topic_id": t["topic_id"], "slug": t["slug"], "title": t["title"], "angle": t["angle"],
+                                       "channel": s.get("params", {}).get("channel") or {}}, R(s))
     return {"research": out.model_dump()}
 
 
@@ -164,28 +174,42 @@ def n_script(s: State):
             raise AwaitingScript("write_script")  # nothing submitted yet for this attempt
         provided = saved["script"]
     out = content.ScriptwritingAgent().run({"topic_id": s["topic"]["topic_id"], "verified_path": s["fact_check"]["verified_path"], "feedback": fb,
-                                            "provided": provided}, R(s))
+                                            "provided": provided, "channel": s.get("params", {}).get("channel") or {}}, R(s))
     return {"script": out.model_dump()}
 
 
 @node("storyboard")
 def n_storyboard(s: State):
-    out = content.StoryboardAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"]}, R(s))
+    out = content.StoryboardAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
+                                         "draw": not script_only(s)}, R(s))
     return {"storyboard": out.model_dump()}
 
 
 @node("quality_gate")
 def n_quality(s: State):
-    out = content.ContentQualityAgent().run({"script_path": s["script"]["script_path"], "storyboard_path": s["storyboard"]["storyboard_path"]}, R(s))
+    out = content.ContentQualityAgent().run({"script_path": s["script"]["script_path"], "storyboard_path": s["storyboard"]["storyboard_path"],
+                                            "min_words": least_words(s)}, R(s))
     est = costs.estimate_video_cost(s["script"]["word_count"], n_shorts=2)
     if est["total_usd"] > 0:
         costs.check_paid_call(est["total_usd"])  # pauses the run (BudgetExceeded) if the budget can't cover it
     return {"quality": out.model_dump(), "quality_attempts": s.get("quality_attempts", 0) + 1, "estimate": est}
 
 
+def script_only(s: State) -> bool:
+    """A run with params.stop_after == "script" is for the studio (yt-automation): it ends with a checked script
+    and storyboard, and the studio makes and uploads the video."""
+    return s.get("params", {}).get("stop_after") == "script"
+
+
+def least_words(s: State) -> int:
+    """A studio channel's script may fall a quarter short of its shortest length, no more: less than that is thin research."""
+    words = (s.get("params", {}).get("channel") or {}).get("words") or {}
+    return max(250, int(words.get("min", 0) * 0.75))
+
+
 def route_quality(s: State) -> str:
     if s["quality"]["passed"]:
-        return "voice"
+        return "script_ready" if script_only(s) else "voice"
     if s.get("quality_attempts", 0) < 2 and s["script"]["provider"] != "offline_composer":
         return "write_script"
     return "quality_failed"
@@ -194,6 +218,14 @@ def route_quality(s: State) -> str:
 @node("quality_failed")
 def n_quality_failed(s: State):
     raise RuntimeError("Script rejected by Content Quality: " + "; ".join(s["quality"]["issues"]))
+
+
+@node("script_ready")
+def n_script_ready(s: State):
+    """The end of a script-only run. Its topic counts as made, so no channel gets the same story twice."""
+    with session() as db:
+        db.get(Topic, s["topic"]["topic_id"]).status = "produced"
+    return {}
 
 
 @node("voice")
@@ -379,7 +411,7 @@ def route_approval(s: State) -> str:
 def n_publish(s: State):
     a = s["approval"]
     ids = a.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]
-    out = distribution.YouTubePublishingAgent().run({"video_ids": ids, "privacy": a.get("privacy", "unlisted"), "publish_at": a.get("publish_at"),
+    out = distribution.YouTubePublishingAgent().run({"video_ids": ids, "privacy": a.get("privacy", "private"), "publish_at": a.get("publish_at"),
                                                      "approved_by_owner": True}, R(s))
     return {"publish": out.model_dump()}
 
@@ -387,7 +419,7 @@ def n_publish(s: State):
 def build_graph(checkpointer=None):
     g = StateGraph(State)
     for name, fn in [("discover_topic", n_discover), ("research", n_research), ("fact_check", n_factcheck), ("write_script", n_script),
-                     ("storyboard", n_storyboard), ("quality_gate", n_quality), ("quality_failed", n_quality_failed), ("voice", n_voice),
+                     ("storyboard", n_storyboard), ("quality_gate", n_quality), ("quality_failed", n_quality_failed), ("script_ready", n_script_ready), ("voice", n_voice),
                      ("keyframes", n_keyframes), ("ai_clips", n_ai_clips), ("opening", n_opening), ("render_scenes", n_clips), ("edit_video", n_edit), ("shorts", n_shorts),
                      ("thumbnails", n_thumbs), ("seo", n_seo), ("register_videos", n_register), ("video_qa", n_qa),
                      ("compliance", n_compliance), ("await_approval", n_approval), ("publish", n_publish)]:
@@ -398,8 +430,9 @@ def build_graph(checkpointer=None):
                  ("edit_video", "shorts"), ("shorts", "thumbnails"), ("thumbnails", "seo"), ("seo", "register_videos"),
                  ("register_videos", "video_qa"), ("video_qa", "compliance"), ("compliance", "await_approval"), ("publish", END)]:
         g.add_edge(a, b)
-    g.add_conditional_edges("quality_gate", route_quality, ["voice", "write_script", "quality_failed"])
+    g.add_conditional_edges("quality_gate", route_quality, ["voice", "write_script", "quality_failed", "script_ready"])
     g.add_edge("quality_failed", END)
+    g.add_edge("script_ready", END)
     g.add_conditional_edges("await_approval", route_approval, ["publish", END])
     return g.compile(checkpointer=checkpointer)
 

@@ -61,6 +61,19 @@ If sources disagree, give the range in the claim. Don't name websites or encyclo
 Include the physical facts a viewer needs to picture it: what the thing looked like, its size and parts, what broke first and what moved."""
 
 
+# For stories about people (studio channels). The fact-checker doesn't accept a claim that rests on news reports alone, and
+# an interview with the person is a first-hand source, not a news report.
+PEOPLE_SOURCES = """
+Sources for a story about people. Label "reliability" by what the source is, not by who published it:
+- "primary": first-hand. The person's own words (an interview with them, a memoir, a letter, testimony) or a document made at the time
+  (a contract, log, filing, court record, or a newspaper reporting it as it happened). An interview in a newspaper is primary for what the person says.
+- "official": an inquiry, a government or company record. "academic": a scholarly book or paper. "reference": a museum, archive, encyclopedia or biography.
+- "news": a later article retelling the story without first-hand material. Never label one higher than it is.
+Cover the whole story, above all what the person did or decided at the key moment, why, and how it turned out: find the best source for those first.
+Claims that rest only on "news" will be thrown out, so find the first-hand, official, academic or reference source behind each fact and cite it,
+and cite two independent sources for numbers, dates and times. When only the person's own account supports something, say so in the claim ("By his own account, ...")."""
+
+
 def gemini_grounded(title: str, angle: str) -> dict:
     g = GeminiProvider()
     if not g.available():
@@ -77,12 +90,16 @@ def gemini_grounded(title: str, angle: str) -> dict:
     return dossier
 
 
-def live_research(title: str, angle: str) -> dict:
-    """Research with the first provider in the chain that can search the web."""
+def live_research(title: str, angle: str, channel_note: str = "") -> dict:
+    """Research with the first provider in the chain that can search the web.
+    channel_note: what a studio channel needs from the facts (its profile's script.research)."""
     chain = LLMChain()
     if not chain.available(grounded=True):
         raise ProviderUnavailable("No LLM provider that can search the web is set up (Claude Code, Codex, a connected chat assistant or Gemini).")
-    res = chain.generate(RESEARCH_PROMPT.format(title=title, angle=angle or "(choose the clearest angle)"), complexity="smart",
+    prompt = RESEARCH_PROMPT.format(title=title, angle=angle or "(choose the clearest angle)")
+    if channel_note:
+        prompt += f"\nWhat this channel needs most: {channel_note}\n{PEOPLE_SOURCES}"
+    res = chain.generate(prompt, complexity="smart",
                          grounded=True, json_mode=True)
     dossier = res.json()
     if not isinstance(dossier, dict) or not dossier.get("facts"):

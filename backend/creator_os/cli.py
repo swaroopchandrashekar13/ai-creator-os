@@ -3,14 +3,14 @@
   init                      create the database and a default channel
   run [--topic SLUG]        run the production pipeline until it needs approval
   resume RUN_ID             continue a paused or failed run from its last checkpoint
-  approve RUN_ID [--privacy unlisted|private] [--publish-at ISO]
+  approve RUN_ID [--privacy private|unlisted] (default private) [--publish-at ISO]
                             approve the run's videos and upload them
   reject RUN_ID             finish the run without uploading
   status [RUN_ID]           show runs / one run
   agents                    list agents with their schemas and permissions
   youtube-auth-url          print the OAuth consent URL (web flow)
   analytics                 collect analytics for uploaded videos
-  upload-sample FOLDER [--privacy unlisted|private] [--yes]
+  upload-sample FOLDER [--privacy private|unlisted] [--yes]
                             upload a finished sample folder (long form + Shorts)
   llm-check [--provider NAME] [--web]
                             show the LLM chain and send one tiny test prompt through
@@ -26,6 +26,10 @@
                             run and deletes it when the clips are done; the others
                             create a RunPod Serverless endpoint. Makes one test clip
                             and writes the setup into .env (asks before it spends)
+  export-story SOURCE --channel SLUG [--id ID] [--out PATH]
+                            write a run (id or folder) or research pack as a studio
+                            story.yaml for one of the studio's channels; render and
+                            upload it with: python -m studio make ID (yt-automation)
   gpu-status                the AI video endpoints and GPU machines on your RunPod account
   gpu-teardown [--profile NAME] [--yes]
                             remove a profile's RunPod endpoint or GPU machine
@@ -34,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from .db import Channel, Run, init_db, session
 from .logging_setup import setup_logging
@@ -52,7 +57,7 @@ def main(argv=None):
     sub.add_parser("resume").add_argument("run_id")
     a = sub.add_parser("approve")
     a.add_argument("run_id")
-    a.add_argument("--privacy", default="unlisted", choices=["unlisted", "private", "public"])
+    a.add_argument("--privacy", default="private", choices=["unlisted", "private", "public"])
     a.add_argument("--publish-at")
     sub.add_parser("reject").add_argument("run_id")
     sub.add_parser("status").add_argument("run_id", nargs="?")
@@ -61,7 +66,7 @@ def main(argv=None):
     sub.add_parser("analytics")
     us = sub.add_parser("upload-sample")
     us.add_argument("folder")
-    us.add_argument("--privacy", default="unlisted", choices=["unlisted", "private"])
+    us.add_argument("--privacy", default="private", choices=["unlisted", "private"])
     us.add_argument("--yes", action="store_true", help="skip the confirmation question")
     lc = sub.add_parser("llm-check")
     lc.add_argument("--provider", default="", help="test only this provider (claude_code, codex, gemini, ...)")
@@ -84,6 +89,11 @@ def main(argv=None):
     g.add_argument("--max-usd-per-video", type=float, help="GPU spending cap per video")
     g.add_argument("--gpu-monthly-budget", type=float, help="GPU spending cap per month")
     g.add_argument("--env-file", default=".env")
+    ex = sub.add_parser("export-story", help="write a run or research pack as a studio story.yaml")
+    ex.add_argument("source", help="run id, run folder (data/media/<run>) or research pack .json")
+    ex.add_argument("--channel", required=True, help="studio channel slug, e.g. the-unseen-years")
+    ex.add_argument("--id", default="", help="story id (default: from the topic)")
+    ex.add_argument("--out", default="", help="file or folder to write to (default: the studio's projects folder)")
     sub.add_parser("gpu-status")
     gt = sub.add_parser("gpu-teardown")
     gt.add_argument("--profile")
@@ -144,6 +154,8 @@ def main(argv=None):
         topic_check(args.queries, args.refresh)
     elif args.cmd == "peer-research":
         peer_research(args.handle)
+    elif args.cmd == "export-story":
+        export_story(args)
     elif args.cmd in ("gpu-setup", "gpu-status", "gpu-teardown"):
         from . import gpu_setup
 
@@ -160,6 +172,32 @@ def main(argv=None):
                 gpu_setup.teardown(args.profile, yes=args.yes, env_file=args.env_file)
         except (gpu_setup.SetupError, ValueError) as e:
             raise SystemExit(str(e))
+
+
+def export_story(args) -> None:
+    from .config import get_settings
+    from .studio_export import ExportError, export, studio_channel
+
+    st = get_settings()
+    try:
+        name = ""
+        if st.studio_dir.exists():
+            name = studio_channel(st.studio_dir, args.channel).get("name", "")
+        elif not args.out:
+            raise ExportError(f"The studio isn't at {st.studio_dir}. Set CREATOR_OS_STUDIO_DIR, or give --out.")
+        out = Path(args.out) if args.out else st.studio_dir / "projects"
+        path = export(args.source, args.channel, out, args.id or None, name, data_dir=st.data_dir)
+    except ExportError as e:
+        raise SystemExit(f"Not exported: {e}")
+    import yaml
+
+    sid = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("id", path.parent.name)
+    print(f"Wrote {path}")
+    if path.name != "story.yaml" or path.parent.parent.resolve() != (st.studio_dir / "projects").resolve():
+        print(f"Copy it to the studio as projects/{sid}/story.yaml, then:")
+    else:
+        print("Read it, then render and upload as Private from the studio:")
+    print(f"  python -m studio make {sid}")
 
 
 def topic_check(queries: list[str], refresh: bool = False) -> None:

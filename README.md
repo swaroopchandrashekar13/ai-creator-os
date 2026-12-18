@@ -29,6 +29,18 @@ cd ../backend && uvicorn creator_os.api.main:app --port 8000
 
 Or with Docker: `docker compose up --build` (see docs/SETUP.md).
 
+## With the studio (yt-automation)
+
+On Windows, both repos share one VS Code workspace and one Python environment:
+clone yt-automation next to this folder and follow its `WINDOWS.md`. Creator OS
+researches and fact-checks; the studio renders in each channel's style and uploads
+as Private. `python -m creator_os.cli export-story <run id | run folder | pack.json>
+--channel the-unseen-years` writes a studio `story.yaml` (only verified, sourced
+facts; dropped claims are listed at the top). The studio's production queue does this by itself: it starts
+script-only runs over the API, each with its channel's own script brief (see docs/OPERATIONS.md). Uploads from either repo default to
+**private**, Fatal Flaws (@fatalflawsdocs) is blocked in the upload code, and
+made-for-kids and the altered-content answer are left unset unless you answer them.
+
 Command line: `python -m creator_os.cli run`, `status`, `approve <run_id>`, `reject <run_id>`, `agents`, `upload-sample <folder>` (see docs/OPERATIONS.md).
 
 **Your Claude or ChatGPT plan, no API key:** the pipeline's LLM steps run through Claude Code (`claude -p`) or the

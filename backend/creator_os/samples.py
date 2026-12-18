@@ -94,7 +94,7 @@ def approve(video_ids: list[str]) -> None:
             s.get(Video, vid).approved = True
 
 
-def upload_sample(folder: str | Path, privacy: str = "unlisted", confirm=input, out=print) -> list[dict]:
+def upload_sample(folder: str | Path, privacy: str = "private", confirm=input, out=print) -> list[dict]:
     """Check the folder, show what will be uploaded, ask for a yes, then upload."""
     from .agents.distribution import YouTubePublishingAgent
     from .youtube import client as yt

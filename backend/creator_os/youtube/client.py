@@ -38,6 +38,27 @@ class NotConnected(RuntimeError):
     pass
 
 
+class BlockedChannel(RuntimeError):
+    """The signed-in channel is one this system must never upload to or change."""
+
+
+def _norm(handle: str | None) -> str:
+    return str(handle or "").strip().lstrip("@").lower()
+
+
+def is_blocked(handle: str | None) -> bool:
+    """A channel this app must never upload to: CREATOR_OS_BLOCKED_HANDLES (compared without "@", any case)."""
+    return bool(_norm(handle)) and _norm(handle) in {_norm(h) for h in get_settings().blocked_handles.split(",") if h.strip()}
+
+
+def guard_channel(yt) -> dict:
+    """The channel this token uploads to; raises BlockedChannel for a blocked one (1 quota unit)."""
+    info = channel_info(yt)
+    if is_blocked(info.get("handle")):
+        raise BlockedChannel(f"{info.get('handle')} is a channel this system must never upload to. Nothing was uploaded.")
+    return info
+
+
 # ----------------------------------------------------------------------------- OAuth
 def _flow(state: str | None = None):
     from google_auth_oauthlib.flow import Flow
@@ -71,10 +92,15 @@ def finish_authorization(authorization_response_url: str) -> dict:
         flow.code_verifier = saved["code_verifier"]
     flow.fetch_token(authorization_response=authorization_response_url)
     c = flow.credentials
+    info = channel_info(youtube(c))
+    if is_blocked(info.get("handle")):
+        secrets_store.delete("youtube_oauth_state")
+        raise BlockedChannel(f"{info.get('handle')} is a channel this system must never touch; its sign-in was not saved. "
+                             "Connect again and pick another channel.")
     secrets_store.put(TOKEN_NAME, {"token": c.token, "refresh_token": c.refresh_token, "token_uri": c.token_uri,
                                    "client_id": c.client_id, "client_secret": c.client_secret, "scopes": list(c.scopes or SCOPES)})
     secrets_store.delete("youtube_oauth_state")
-    return channel_info()
+    return info
 
 
 def credentials():
@@ -126,14 +152,25 @@ def channel_info(yt=None) -> dict:
     if not items:
         return {}
     it = items[0]
-    return {"id": it["id"], "title": it["snippet"]["title"], "statistics": it.get("statistics", {}),
+    return {"id": it["id"], "title": it["snippet"]["title"], "handle": it["snippet"].get("customUrl", ""),
+            "statistics": it.get("statistics", {}),
             "uploads_playlist": it.get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads")}
 
 
 # ----------------------------------------------------------------------------- uploads
 def build_body(meta: dict, privacy: str, publish_at: datetime | None) -> dict:
-    status = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False,
-              "containsSyntheticMedia": bool(meta.get("contains_synthetic_media", True)), "embeddable": True, "license": "youtube"}
+    """Made-for-kids and the altered-content answer are the owner's decisions: they are sent
+    only when the video's metadata carries an explicit true/false answer (made_for_kids,
+    altered_content). Otherwise they stay unset and YouTube Studio asks before publishing."""
+    if get_settings().private_only:
+        privacy, publish_at = "private", None
+    status = {"privacyStatus": privacy, "embeddable": True, "license": "youtube"}
+    if not get_settings().owner_answers:  # how this app has always uploaded
+        status.update(selfDeclaredMadeForKids=False, containsSyntheticMedia=bool(meta.get("contains_synthetic_media", True)))
+    if isinstance(meta.get("made_for_kids"), bool):
+        status["selfDeclaredMadeForKids"] = meta["made_for_kids"]
+    if isinstance(meta.get("altered_content"), bool):
+        status["containsSyntheticMedia"] = meta["altered_content"]
     if publish_at:
         # scheduled publishing requires privacyStatus=private + publishAt
         status["privacyStatus"] = "private"
@@ -172,6 +209,8 @@ def upload_video(video_id: str, path: str, meta: dict, privacy: str, publish_at:
     """Idempotent upload of one produced video."""
     from googleapiclient.http import MediaFileUpload
 
+    if get_settings().private_only:
+        privacy, publish_at = "private", None
     key = f"upload:{video_id}"
     with session() as s:
         pub = s.query(Publication).filter_by(idempotency_key=key).one_or_none()
@@ -184,6 +223,13 @@ def upload_video(video_id: str, path: str, meta: dict, privacy: str, publish_at:
             s.add(pub)
         pub.status, pub.attempts, pub.updated_at = "uploading", (pub.attempts or 0) + 1, utcnow()
     yt = yt or youtube()
+    try:
+        guard_channel(yt)
+    except Exception as e:
+        with session() as s:
+            pub = s.query(Publication).filter_by(idempotency_key=key).one()
+            pub.status, pub.error = "failed", str(e)[:2000]
+        raise
     if interrupted:
         # A previous attempt died mid-upload. YouTube may have finished processing it,
         # so look for it on the channel before uploading a second copy.
