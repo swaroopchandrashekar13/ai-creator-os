@@ -37,9 +37,11 @@ researches and fact-checks; the studio renders in each channel's style and uploa
 as Private. `python -m creator_os.cli export-story <run id | run folder | pack.json>
 --channel the-unseen-years` writes a studio `story.yaml` (only verified, sourced
 facts; dropped claims are listed at the top). The studio's production queue does this by itself: it starts
-script-only runs over the API, each with its channel's own script brief (see docs/OPERATIONS.md). Uploads from either repo default to
-**private**, Fatal Flaws (@fatalflawsdocs) is blocked in the upload code, and
-made-for-kids and the altered-content answer are left unset unless you answer them.
+script-only runs over the API, each with its channel's own script brief (see docs/OPERATIONS.md). The studio
+uploads its three channels as **private** only, and the studio's code blocks Fatal Flaws (@fatalflawsdocs).
+Fatal Flaws itself is made and uploaded here, in Creator OS, with its own approval step and publishing settings
+(`CREATOR_OS_PRIVATE_ONLY` and `CREATOR_OS_BLOCKED_HANDLES` are off unless you set them). A studio script run can
+never be for Fatal Flaws, and it stops at the script, so Creator OS never uploads a studio channel's video.
 
 Command line: `python -m creator_os.cli run`, `status`, `approve <run_id>`, `reject <run_id>`, `agents`, `upload-sample <folder>` (see docs/OPERATIONS.md).
 

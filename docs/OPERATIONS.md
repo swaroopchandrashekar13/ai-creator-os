@@ -55,7 +55,8 @@ POST /api/runs  {"topic_title": "...", "topic_angle": "...", "stop_after": "scri
 - Fatal Flaws is refused as a channel here.
 
 `CREATOR_OS_PRIVATE_ONLY=true` makes every upload from this app Private with nothing scheduled, whatever an approval
-asks for. The studio's setup script turns it on in the `.env` it writes; it's off by default.
+asks for. It's off by default, and the studio's setup script leaves it off, because Fatal Flaws is uploaded from
+here with its own publishing settings. The studio's own uploads are always Private, whatever this says.
 
 ## Budget pauses
 

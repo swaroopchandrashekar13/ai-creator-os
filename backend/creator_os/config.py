@@ -99,8 +99,8 @@ class Settings(BaseSettings):
     calibration_uploads: int = 3  # first N videos are forced to private/unlisted
     calibration_privacy: str = "private"
     public_publishing_enabled: bool = False
-    # True: every upload is Private with nothing scheduled, whatever an approval or a setting asks for. The studio
-    # workspace (yt-automation's scripts/setup.ps1) turns it on; videos are made public by hand in YouTube Studio.
+    # True: every upload is Private with nothing scheduled, whatever an approval or a setting asks for. Off by default,
+    # and the studio's setup leaves it off: Fatal Flaws uploads from here as it always has. (Studio uploads are Private.)
     private_only: bool = False
     # Channels this app must never upload to, by @handle, comma separated. Empty: no channel is refused here. (The studio
     # keeps its own list: its channels never upload to Fatal Flaws.)
