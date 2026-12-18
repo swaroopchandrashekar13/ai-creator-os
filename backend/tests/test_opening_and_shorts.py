@@ -257,3 +257,27 @@ def test_videos_go_to_their_series_once():
     assert playlists.add_to_series("v2", "Vajont Dam", yt=YT()) == "added to Dam Failures"
     assert playlists.add_to_series("v1", "Teton Dam", yt=YT()) == "already in Dam Failures"
     assert calls == ["list", ("make", "Dam Failures"), ("add", "v1"), ("add", "v2")]  # made once, each video once
+
+
+def test_a_short_with_more_lines_than_facts_is_built(tmp_path, monkeypatch):
+    """Malpasset's first Short had 3 spoken lines and 2 facts; the clip names ran off the end of the fact list."""
+    from creator_os.agents.common import sentences
+
+    def fake_voice(texts, out_dir, prefix, run_id):
+        t, parts = 0.0, []
+        for x in texts:
+            for s_ in sentences(x):
+                parts.append({"text": s_, "start": t, "end": t + 2})
+                t += 2.2
+        return {"wav": "x.wav", "duration": t, "sentences": parts, "provider": "fake"}
+
+    seen = []
+    monkeypatch.setattr(production, "synthesize_lines", fake_voice)
+    monkeypatch.setattr(production.render, "render_scenes", lambda jobs, workers=1: seen.append(len(jobs)) or (_ for _ in ()).throw(RuntimeError("stop")))
+    script = {"sections": [{"title": "S", "beats": [{"fact_ids": ["f1"], "text": "A."}, {"fact_ids": ["f2"], "text": "B."}]}],
+              "shorts": [{"title": "Why?", "hook": "It opens.", "fact_ids": ["f1", "f2"], "lines": ["One.", "Two.", "Three."], "payoff": "So."}]}
+    (tmp_path / "s.json").write_text(json.dumps(script))
+    (tmp_path / "v.json").write_text(json.dumps({"facts": [{"id": "f1", "claim": "x"}, {"id": "f2", "claim": "y"}]}))
+    with pytest.raises(RuntimeError, match="stop"):
+        production.ShortsGenerationAgent().execute(production.ShortsIn(script_path=str(tmp_path / "s.json"), verified_path=str(tmp_path / "v.json"), count=1), "run_lines")
+    assert seen == [5]  # hook, three lines, payoff
