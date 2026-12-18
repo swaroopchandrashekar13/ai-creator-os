@@ -42,12 +42,13 @@ class BlockedChannel(RuntimeError):
     """The signed-in channel is one this system must never upload to or change."""
 
 
-# Channels on the owner's Google account that must never be touched (compared without "@", any case).
-BLOCKED_HANDLES = {"fatalflawsdocs"}
+def _norm(handle: str | None) -> str:
+    return str(handle or "").strip().lstrip("@").lower()
 
 
 def is_blocked(handle: str | None) -> bool:
-    return str(handle or "").strip().lstrip("@").lower() in BLOCKED_HANDLES
+    """A channel this app must never upload to: CREATOR_OS_BLOCKED_HANDLES (compared without "@", any case)."""
+    return bool(_norm(handle)) and _norm(handle) in {_norm(h) for h in get_settings().blocked_handles.split(",") if h.strip()}
 
 
 def guard_channel(yt) -> dict:
@@ -164,6 +165,8 @@ def build_body(meta: dict, privacy: str, publish_at: datetime | None) -> dict:
     if get_settings().private_only:
         privacy, publish_at = "private", None
     status = {"privacyStatus": privacy, "embeddable": True, "license": "youtube"}
+    if not get_settings().owner_answers:  # how this app has always uploaded
+        status.update(selfDeclaredMadeForKids=False, containsSyntheticMedia=bool(meta.get("contains_synthetic_media", True)))
     if isinstance(meta.get("made_for_kids"), bool):
         status["selfDeclaredMadeForKids"] = meta["made_for_kids"]
     if isinstance(meta.get("altered_content"), bool):

@@ -240,3 +240,42 @@ def test_a_script_far_below_the_channels_length_is_not_accepted(c):
     with session() as s:
         assert "script too short" in s.get(Run, rid).error and "at least 1500" in s.get(Run, rid).error
         assert s.query(Topic).filter_by(run_id=rid).one().status != "produced"     # so it can be researched again
+
+
+# --- Fatal Flaws on the same app --------------------------------------------------------------
+def test_fatal_flaws_uploads_as_it_always_has_when_nothing_is_set(monkeypatch):
+    for k in ("CREATOR_OS_BLOCKED_HANDLES", "CREATOR_OS_OWNER_ANSWERS"):
+        monkeypatch.delenv(k)
+    reset_settings()
+    assert not client.is_blocked("@FatalFlawsDocs")
+    status = client.build_body({"title": "T", "description": "D"}, "public", None)["status"]
+    assert status == {"privacyStatus": "public", "embeddable": True, "license": "youtube", "selfDeclaredMadeForKids": False,
+                      "containsSyntheticMedia": True}
+
+
+def test_a_studio_channel_can_never_be_fatal_flaws_whatever_is_blocked(c, monkeypatch):
+    monkeypatch.setenv("CREATOR_OS_BLOCKED_HANDLES", "")
+    reset_settings()
+    r = c.post("/api/runs", json={"topic_title": "T", "channel": {"name": "Fatal Flaws", "handle": "@fatalflawsdocs"}}, headers=H)
+    assert r.status_code == 400
+
+
+def test_one_heavy_job_at_a_time(monkeypatch):
+    import threading
+    import time
+
+    from creator_os import heavy
+    order = []
+
+    def job(name):
+        with heavy.heavy(name):
+            order.append(f"{name} in")
+            time.sleep(0.2)
+            order.append(f"{name} out")
+    a = threading.Thread(target=job, args=("a",))
+    a.start()
+    time.sleep(0.05)
+    job("b")
+    a.join()
+    assert order == ["a in", "a out", "b in", "b out"] and not heavy.current
+    assert {"voice", "render_scenes", "edit_video", "shorts"} <= orch.HEAVY_STEPS and "research" not in orch.HEAVY_STEPS

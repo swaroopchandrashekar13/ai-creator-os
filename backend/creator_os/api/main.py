@@ -123,16 +123,15 @@ def list_runs(limit: int = 50):
         return [_run_dict(r) for r in s.query(Run).order_by(Run.created_at.desc()).limit(limit)]
 
 
+STUDIO_NEVER = {"fatalflawsdocs"}  # a studio channel brief may never be Fatal Flaws: its videos are made here, its own way
 CHANNEL_TEXT = ("slug", "name", "handle", "about", "tone", "opening", "structure", "ending", "research")
 
 
 def _studio_channel(raw) -> dict:
     """The studio channel a run writes for: its name, script brief and length. Only known fields are kept."""
-    from ..youtube.client import is_blocked
-
     if not isinstance(raw, dict) or not str(raw.get("name") or "").strip():
         raise HTTPException(400, "channel must be an object with at least a name")
-    if is_blocked(raw.get("handle")):
+    if str(raw.get("handle") or "").strip().lstrip("@").lower() in STUDIO_NEVER:
         raise HTTPException(400, f"{raw['handle']} is a channel this system must never touch")
     out = {k: " ".join(str(raw[k]).split())[:1200] for k in CHANNEL_TEXT if raw.get(k)}
     if raw.get("words"):

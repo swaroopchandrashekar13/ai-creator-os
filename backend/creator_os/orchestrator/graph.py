@@ -98,12 +98,21 @@ def _stop_if_requested(state: State) -> None:
         _gate(state, "")
 
 
+# Steps that use every core. Only one such job runs at a time in a process (see heavy.py).
+HEAVY_STEPS = {"voice", "keyframes", "opening", "render_scenes", "edit_video", "shorts", "thumbnails", "video_qa"}
+
+
 def node(step: str):
     def deco(fn):
         def wrapped(state: State) -> dict:
             _gate(state, step)
             log.info("step started", extra={"data": {"step": step, "run_id": state["run_id"]}})
             try:
+                if step in HEAVY_STEPS:
+                    from ..heavy import heavy
+
+                    with heavy("creator-os", f"{step} for {state['run_id']}"):
+                        return fn(state)
                 return fn(state)
             except (Paused, Cancelled, AwaitingScript, AwaitingGPU):
                 raise
