@@ -1,5 +1,23 @@
 # Development log
 
+## 2026-12-20: the engineer's cut and three-part Shorts series (growth strategy v2, Fatal Flaws)
+
+Fatal Flaws' Shorts brought about 99% of its ~6,500 views but almost no subscribers, and its 4-minute videos can't earn
+watch hours. Strategy v2 moves the channel to two 12-20 minute episodes a week, each cut into a three-part cliffhanger Shorts
+series, from 28 Dec 2026. See docs/ENGINEERS_CUT.md.
+
+- `episode.py`: the format, its six parts, the series rules, the release plan. `CREATOR_OS_EPISODE_FORMAT` (default
+  `engineers_cut`) is fixed on each run when it is created; studio runs (yt-automation) keep their own format.
+- Script: a six-part prompt (1,800-3,000 words) and a `series` of three Shorts; the app adds the sources part itself.
+  Quality: length, parts in order, a figure in the first 75 words, numbers in the mechanism, the viewer's question, and a
+  series that chains. Research asks for 40+ facts. Chat-written scripts get the same brief and checks.
+- Shorts: Part 2 and 3 open with "PART n OF 3" and the recap; every part ends on its question, then "Part n tomorrow" or
+  "The full story is linked below"; 36 s at most; a missing part stops the run rather than break the chain.
+- Packaging: part titles "Story, Part n/3: Question?", the series hashtag first, the order of the series as the comment to
+  pin, and `release_plan.md` in the run folder with the Related video links to set by hand, day by day.
+- QA: a rendered engineer's cut under 10 minutes fails.
+- `seed/knowledge/vajont-dam.json`: the first episode (Vajont), 43 facts, used by `tests/test_engineers_cut.py` end to end.
+
 ## 2026-12-17: a plan's usage limit pauses a run instead of failing it
 
 Two runs failed at research with "You've hit your 5-hour limit · resets 12:30pm (Asia/Kolkata)" and needed a manual

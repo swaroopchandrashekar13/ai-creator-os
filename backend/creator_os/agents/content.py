@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from .. import episode
 from ..db import ResearchSource, Script, Topic, session
 from ..media.graphics import spec_problems
 from ..providers import research as research_providers
@@ -126,6 +127,7 @@ class ResearchIn(BaseModel):
     title: str
     angle: str = ""
     channel: dict = Field(default_factory=dict)  # the studio channel this story is for (see channel_brief)
+    brief: str = ""  # what this episode format needs from the research (episode.RESEARCH_BRIEF for the engineer's cut)
 
 
 class ResearchOut(BaseModel):
@@ -151,7 +153,8 @@ class ResearchAgent(Agent[ResearchIn, ResearchOut]):
             try:
                 # Claude Code / Codex on your plan, the chat assistant, or Gemini: whichever can search the web.
                 # Seed packs come with narration/visual hints; live research does not.
-                dossier = research_providers.live_research(p.title, p.angle, (p.channel.get("research") or "").strip())
+                note = " ".join(x for x in ((p.channel.get("research") or "").strip(), p.brief.strip()) if x)
+                dossier = research_providers.live_research(p.title, p.angle, note)
             except Exception as e:
                 raise NonRetryable(f"No research provider could research '{p.title}': {e}") from e
         self.note_call(provider=dossier.get("_provider"))
@@ -244,6 +247,7 @@ class ScriptIn(BaseModel):
     feedback: list[str] = Field(default_factory=list)
     provided: dict | None = None  # a script written in a chat assistant (Claude Desktop via MCP)
     channel: dict = Field(default_factory=dict)  # the studio channel this story is for; empty = this app's own channel
+    episode_format: str = "classic"  # engineers_cut: six parts, 12-20 minutes, a three-part Shorts series (see episode.py)
 
 
 class ScriptOut(BaseModel):
@@ -301,8 +305,51 @@ and answer whatever the opening and the title make the viewer ask. The first bea
 Shorts: 2 or 3, each 20-35 seconds spoken and standing alone: a question as title, a hook of at most 14 words, 1-3 short lines, a payoff.
 Never name Wikipedia, a website or "sources" in the narration. Where figures differ, give one range in a single sentence."""
 
+ENGINEERS_CUT_PROMPT = """Write "the engineer's cut": an original 12-20 minute YouTube documentary script for Fatal Flaws, a channel
+for students, engineers and curious viewers who want depth, from ONLY these verified facts.
+Title idea: {title}
+Angle: {angle}
+Sections from the research: {sections}
+Facts (id: claim):
+{facts}
+{feedback}
+The wedge: show the one number or design decision that made the failure inevitable, then prove it. Most channels tell
+these stories as mood (timeline, drama, outcome); this one shows the mechanism.
+Build it in these parts, in this order. Give every section a "part" key; a part may take two sections (the warnings often do):
+{parts}
+Length: {min_words} to {max_words} words of narration in all (12-20 minutes at 150 words a minute). Use the facts fully: the
+mechanism needs its numbers worked through in plain words (a ratio, a margin, a speed, a comparison). If the facts can't fill
+{min_words} words without padding, write less: the quality review will send it back for more research rather than accept padding.
+Do not write the "sources" part: the app adds it from the source list.
+The "decide" section is short (60-150 words): put the viewer in the decision-maker's place at the key moment with what they
+knew then, ask "What would you have done?" in so many words, and invite an answer in the comments. Its title is "What would you have done?".
+Return ONLY JSON: {{"title": "...", "sections": [{{"id": "...", "part": "moment", "title": "...", "beats": [{{"fact_ids": ["f1"], "text": "spoken narration"}}]}}],
+"series": {{"story": "short name people know, e.g. Vajont Dam", "question": "the episode's what-would-you-have-done question",
+  "parts": [{{"title": "Story, Part 1/3: Question?", "recap": "", "hook": "...", "lines": ["..."], "cliffhanger": "...?", "fact_ids": ["f1"]}}]}}}}
+Narration rules: name the decisive number or decision in the first two sentences (the first 30 seconds); no greeting, channel
+intro or "in this video"; plain spoken English, at most 28 words a sentence on average; every beat supported by the fact ids
+it cites; no claims, feelings, motives or quotes beyond the facts; real people only as documented; no near-duplicate sentences.
+Section titles are at most 40 characters and are read aloud. "title" is accurate and specific, under 70 characters, no hype.
+Never name Wikipedia, a website or "sources" in the narration: name who found something out (the inquiry, the engineers) or
+just state it; where figures differ, give one range in a single sentence. Each beat describes something a viewer could see.
+The Shorts series: 3 parts (2 only if the story is thin) told in order, posted on three days in a row, each 25-35 seconds
+spoken (55-85 words in all, recap included). Part 1 = the decisive moment, teased: the number or decision without the why;
+its hook is the most surprising fact as a question, in the first second. Part 2 = the warnings: who saw it and how they were
+overruled. Part 3 = the last hours before the outcome. Parts 2 and 3 open with "recap": one short line that sums up the part
+before (e.g. "The dam held."). Each part gives one new fact, then stops on "cliffhanger": an open question, never the answer
+(ends with "?"). Part 3 stops before the mechanism and what changed, which only the full episode tells. "title" reads
+"Story, Part n/3: Question?" (story first, part second, question third, under 70 characters, no channel name); Part 1's
+question is the one most viewers would ask. "hook" is at most 16 words; "lines" are 2-4 short spoken sentences. The app adds
+"Part n tomorrow" and "The full story is linked below" itself."""
+
+
 CHANNEL_DEFAULTS = {"about": "short documentaries", "tone": "clear and factual", "opening": "on the most concrete moment of the story",
                     "structure": "in the order things happened", "ending": "on what changed afterwards"}
+
+
+def engineers_cut_prompt(**kw) -> str:
+    parts = "\n".join(f"- {k}: {what}" for k, what in episode.PARTS if k != "sources")
+    return ENGINEERS_CUT_PROMPT.format(parts=parts, min_words=episode.WORDS[0], max_words=episode.WORDS[1], **kw)
 
 
 def channel_prompt(channel: dict, **kw) -> str:
@@ -325,18 +372,20 @@ class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
         facts = {f["id"]: f for f in d["facts"]}
         llm = LLMChain()
         if p.provided is not None:
-            errors = check_chat_script(p.provided, d)
+            errors = check_chat_script(p.provided, d, episode.CLASSIC if p.channel else p.episode_format)
             if errors:
                 raise NonRetryable("Submitted script is invalid: " + "; ".join(errors))
             script = {"title": p.provided.get("title") or d.get("title"),
-                      "sections": [{"id": sec.get("id") or slugify(sec["title"]), "title": sec["title"],
+                      "sections": [{"id": sec.get("id") or slugify(sec["title"]), "title": sec["title"], "part": sec.get("part"),
                                     "beats": [{"fact_ids": b["fact_ids"], "text": b["text"].strip()} for b in sec["beats"]]}
                                    for sec in p.provided["sections"]],
-                      "shorts": [{k: sh.get(k) for k in ("title", "hook", "fact_ids", "lines", "payoff")} for sh in p.provided.get("shorts") or []]}
+                      "shorts": [{k: sh.get(k) for k in ("title", "hook", "fact_ids", "lines", "payoff")} for sh in p.provided.get("shorts") or []],
+                      "series": p.provided.get("series")}
             provider = "chat_assistant"
             self.note_call(provider=provider)
         elif llm.available():
-            ask = (lambda **kw: channel_prompt(p.channel, **kw)) if p.channel else SCRIPT_PROMPT.format
+            cut = p.episode_format == episode.ENGINEERS_CUT and not p.channel
+            ask = (lambda **kw: channel_prompt(p.channel, **kw)) if p.channel else engineers_cut_prompt if cut else SCRIPT_PROMPT.format
             prompt = ask(
                 title=d.get("title"), angle=d.get("angle"), sections=[s["title"] for s in d.get("sections", [])],
                 facts="\n".join(f'{f["id"]}: {f["claim"]}' for f in d["facts"]),
@@ -350,6 +399,8 @@ class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
         else:
             script = self._compose_offline(d)
             provider = "offline_composer"
+        if p.episode_format == episode.ENGINEERS_CUT and not p.channel:
+            script = engineers_cut(script, d)
         script["topic_title"] = d.get("title")
         script.setdefault("working_title", d.get("working_title", ""))
         script["angle"] = d.get("angle")
@@ -387,11 +438,52 @@ class ScriptwritingAgent(Agent[ScriptIn, ScriptOut]):
         for sec in d.get("sections", [{"id": k, "title": k.title()} for k in by_section]):
             beats = [{"fact_ids": [f["id"]], "text": f.get("narration") or f["claim"], "visual": f.get("visual")} for f in by_section.get(sec["id"], [])]
             if beats:
-                sections.append({"id": sec["id"], "title": sec["title"], "beats": beats})
+                sections.append({"id": sec["id"], "title": sec["title"], "beats": beats, **({"part": sec["part"]} if sec.get("part") else {})})
         verified_ids = {f["id"] for f in d["facts"]}
         shorts = [{"title": s["title"], "hook": s["hook"], "fact_ids": [x for x in s["facts"] if x in verified_ids], "payoff": s["payoff"]}
                   for s in d.get("shorts", [])]
-        return {"title": d.get("title"), "sections": sections, "shorts": [s for s in shorts if len(s["fact_ids"]) >= 1]}
+        return {"title": d.get("title"), "sections": sections, "shorts": [s for s in shorts if len(s["fact_ids"]) >= 1],
+                **({"series": d["series"]} if d.get("series") else {})}
+
+
+def engineers_cut(script: dict, verified: dict) -> dict:
+    """Shape a script as the engineer's cut: the series cleaned and made the run's Shorts, the "decide" section titled
+    as the question, and the sources part added from the verified source list (shown on screen as a list)."""
+    ids = {f["id"] for f in verified["facts"]}
+    script = {**script, "format": episode.ENGINEERS_CUT}
+    secs = [dict(sec) for sec in script.get("sections", []) if sec.get("part") != "sources"]
+    for sec in secs:
+        if sec.get("part") == "decide":
+            sec["title"] = episode.DECIDE_TITLE
+    secs.append(sources_section(verified))
+    script["sections"] = secs
+    series = episode.normalise_series(script.get("series"), ids, story=str(verified.get("series", {}).get("story") or ""))
+    script["series"] = series
+    if series:
+        script["shorts"] = episode.as_shorts(series)
+    return script
+
+
+def sources_section(verified: dict) -> dict:
+    """The sixth part: who the facts come from, said once and listed on screen. Its beat cites every fact it covers."""
+    used = {s for f in verified["facts"] for s in f.get("sources", [])}
+    srcs = [s for s in verified.get("sources", []) if s.get("id") in used] or verified.get("sources", [])
+    strong = [s for s in srcs if s.get("reliability") in {"official", "academic", "primary", "peer-reviewed"}] or srcs
+    names = list(dict.fromkeys(str(s.get("publisher") or "").strip() for s in strong if s.get("publisher")))
+    names = [n for n in names if not SOURCE_NAMES.search(n)][:3]
+    who = (", ".join(names[:-1]) + f" and {names[-1]}") if len(names) > 1 else (names[0] if names else "the records listed here")
+    text = (f"Everything in this film comes from published records, among them {who}. "
+            "Every source is on screen now, and linked in the description, so you can check each number yourself.")
+    lines = [episode_source_line(s) for s in srcs][:5]
+    return {"id": "sources", "part": "sources", "title": "Sources",
+            "beats": [{"fact_ids": [f["id"] for f in verified["facts"]][:12], "text": text, "kind": "sources",
+                       "visual": {"type": "text_reveal", "headline": "Sources", "lines": lines}}]}
+
+
+def episode_source_line(src: dict) -> str:
+    title, pub = str(src.get("title") or "").strip(), str(src.get("publisher") or "").strip()
+    line = f"{pub}: {title}" if pub and pub.lower() not in title.lower() else title or pub
+    return line if len(line) <= 70 else line[:67].rsplit(" ", 1)[0] + "..."
 
 
 # --------------------------------------------------------------------------- chat-written scripts
@@ -417,9 +509,30 @@ CHAT_SCRIPT_SCHEMA = {
 }
 
 
-def chat_script_brief(verified_path: str, feedback: list[str] | None = None, attempt: int = 0) -> dict:
+ENGINEERS_CUT_RULES = [
+    "This is the engineer's cut: 1,800 to 3,000 words of narration (12-20 minutes). Show the one number or decision that made the failure inevitable, then prove it.",
+    "Give every section a 'part' key and follow the parts in this order (a part may take two sections): "
+    + "; ".join(f"{k}: {what}" for k, what in episode.PARTS if k != "sources") + ". Don't write the 'sources' part: the app adds it.",
+    "Name the decisive number in the first two sentences; give the mechanism its numbers; the 'decide' section asks 'What would you have done?'.",
+    "Instead of 'shorts', write 'series': {story, question, parts: [3 parts (2 for a thin story), each {title 'Story, Part n/3: Question?', "
+    "recap (parts 2 and 3: one line summing up the part before), hook (at most 16 words), lines (2-4 short sentences), cliffhanger (an open question ending in '?'), fact_ids}]}. "
+    "Each part is 55-85 spoken words. Part 1: the decisive moment without the why; part 2: the warnings; part 3: the last hours, stopping before the explanation.",
+]
+
+
+def chat_script_brief(verified_path: str, feedback: list[str] | None = None, attempt: int = 0, episode_format: str = "classic") -> dict:
     """Everything a chat assistant needs to write the script for this run."""
     d = load_json(verified_path)
+    if episode_format == episode.ENGINEERS_CUT:
+        rules = [r for r in CHAT_SCRIPT_RULES if not r.startswith(("At least 3 sections", "At least 2 Shorts"))] + ENGINEERS_CUT_RULES
+        schema = {**{k: v for k, v in CHAT_SCRIPT_SCHEMA.items() if k != "shorts"},
+                  "sections": [{"id": "section-id", "part": "moment", "title": "Section title",
+                                "beats": [{"fact_ids": ["f1"], "text": "Spoken narration for this beat."}]}],
+                  "series": {"story": "Vajont Dam", "question": "What would you have done?",
+                             "parts": [{"title": "Vajont Dam, Part 1/3: Did the Vajont Dam Break?", "recap": "", "hook": "First line",
+                                        "lines": ["Spoken line."], "cliffhanger": "An open question?", "fact_ids": ["f1"]}]}}
+    else:
+        rules, schema = CHAT_SCRIPT_RULES, CHAT_SCRIPT_SCHEMA
     return {
         "topic": d.get("title"), "angle": d.get("angle"), "attempt": attempt,
         "feedback_from_quality_review": feedback or [],
@@ -427,12 +540,13 @@ def chat_script_brief(verified_path: str, feedback: list[str] | None = None, att
         "facts": [{"id": f["id"], "claim": f["claim"], "section": f.get("section"), "has_visual": bool(f.get("visual"))} for f in d["facts"]],
         "shorts_ideas_from_research": [{"title": s.get("title"), "hook": s.get("hook"), "fact_ids": s.get("facts", []), "payoff": s.get("payoff")}
                                        for s in d.get("shorts", [])],
-        "rules": CHAT_SCRIPT_RULES,
-        "script_format": CHAT_SCRIPT_SCHEMA,
+        "episode_format": episode_format,
+        "rules": rules,
+        "script_format": schema,
     }
 
 
-def check_chat_script(script, verified: dict) -> list[str]:
+def check_chat_script(script, verified: dict, episode_format: str = "classic") -> list[str]:
     """Structure plus the deterministic parts of the quality gate, so mistakes are
     reported back to the assistant before a quality attempt is used up."""
     if not isinstance(script, dict):
@@ -468,10 +582,20 @@ def check_chat_script(script, verified: dict) -> list[str]:
     if SOURCE_NAMES.search(text):
         errors.append("the narration names Wikipedia or a website; name who found it out, or just state the fact")
     wc, n_sents = len(words(text)), max(1, len(sentences(text)))
-    if wc < 250:
+    if wc < 250 and episode_format != episode.ENGINEERS_CUT:  # the engineer's cut checks its own length below
         errors.append(f"narration too short: {wc} words, needs at least 250")
     if wc / n_sents > 28:
         errors.append(f"sentences too long for narration: average {wc / n_sents:.1f} words, keep it at 28 or less")
+    if episode_format == episode.ENGINEERS_CUT:
+        if errors:
+            return errors
+        shaped = engineers_cut({"title": script.get("title"), "series": script.get("series"),
+                                "sections": [{"part": sec.get("part"), "title": sec["title"], "beats": sec["beats"]} for sec in secs]}, verified)
+        every = " ".join(b["text"] for sec in shaped["sections"] for b in sec["beats"])
+        all_words = len(words(every))
+        if all_words < episode.WORDS[0]:
+            errors.append(f"narration too short for the engineer's cut: {all_words} words, needs at least {episode.WORDS[0]}")
+        return errors + engineers_cut_issues(shaped, all_words)
     shorts = script.get("shorts") or []
     good = 0
     for k, sh in enumerate(shorts if isinstance(shorts, list) else [], 1):
@@ -580,6 +704,7 @@ class QualityIn(BaseModel):
     script_path: str
     storyboard_path: str
     min_words: int = 250  # a studio channel asks for more (see orchestrator.graph.least_words)
+    episode_format: str = "classic"  # engineers_cut adds the six-part, length and Shorts series checks (episode.py)
 
 
 class QualityOut(BaseModel):
@@ -610,6 +735,8 @@ class ContentQualityAgent(Agent[QualityIn, QualityOut]):
             issues.append(f"script too short for long-form ({wc} words)" + (f"; this channel needs at least {p.min_words}" if p.min_words > 250 else ""))
         if any(not b.get("fact_ids") for b in beats):
             issues.append("a beat is not tied to a verified fact")
+        if p.episode_format == episode.ENGINEERS_CUT:
+            issues += engineers_cut_issues(script, wc)
         if SOURCE_NAMES.search(text):
             issues.append("the narration names Wikipedia or a website; name who found it out, or just state the fact")
         avg_len = wc / max(1, len(sents))
@@ -646,4 +773,30 @@ class ContentQualityAgent(Agent[QualityIn, QualityOut]):
         return QualityOut(passed=not issues, score=score, issues=issues, metrics={
             "words": wc, "sentences": len(sents), "avg_sentence_words": round(avg_len, 1), "sections": len(script["sections"]),
             "scenes": len(sb["scenes"]), "visual_types": sorted(visual_types), "max_similarity_to_prior": round(max_sim, 3),
-            "planned_minutes": round(wc / WPM, 1)})
+            "planned_minutes": round(wc / WPM, 1), "format": p.episode_format})
+
+
+def engineers_cut_issues(script: dict, wc: int) -> list[str]:
+    """The engineer's cut's own checks: length, the six parts in order, the decisive number up front, a worked
+    mechanism, the viewer's question, and a Shorts series that chains."""
+    out = []
+    if wc > episode.MAX_WORDS_ALLOWED:
+        out.append(f"script too long for 12-20 minutes ({wc} words; at most {episode.MAX_WORDS_ALLOWED})")
+    order = [sec.get("part") for sec in script["sections"]]
+    seen = [k for i, k in enumerate(order) if k and (i == 0 or order[i - 1] != k)]
+    if seen != episode.PART_KEYS:
+        missing = [k for k in episode.PART_KEYS if k not in order]
+        out.append("sections must follow the six parts in order: " + ", ".join(episode.PART_KEYS)
+                   + (f" (missing: {', '.join(missing)})" if missing else f" (found: {', '.join(str(k) for k in seen)})"))
+    by_part: dict[str, str] = {}
+    for sec in script["sections"]:
+        by_part[sec.get("part") or ""] = by_part.get(sec.get("part") or "", "") + " " + " ".join(b["text"] for b in sec["beats"])
+    opening = " ".join(words(by_part.get("moment", ""))[:75])
+    if not re.search(r"\d", opening):
+        out.append("the decisive number isn't in the first 30 seconds (no figure in the first 75 words)")
+    if "mechanism" in by_part and not re.search(r"\d", by_part["mechanism"]):
+        out.append("the mechanism part has no numbers to work through")
+    if "decide" in by_part and "?" not in by_part["decide"]:
+        out.append("the 'what would you have done?' part asks the viewer nothing")
+    out += episode.series_problems(script.get("series"))
+    return out

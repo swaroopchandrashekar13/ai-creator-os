@@ -160,6 +160,11 @@ def start_run(body: dict = Body(default={})):
         params["stop_after"] = "script"
     if body.get("channel"):
         params["channel"] = _studio_channel(body["channel"])
+    if body.get("episode_format"):  # this app's own channel only; studio runs keep their channel's format
+        if body["episode_format"] not in ("engineers_cut", "classic"):
+            raise HTTPException(400, "episode_format must be 'engineers_cut' or 'classic'")
+        if not params.get("channel"):
+            params["episode_format"] = body["episode_format"]
     if params.get("script_source") not in (None, "chat"):
         raise HTTPException(400, "script_source must be 'chat' or omitted")
     for k, n in (("topic_title", 150), ("topic_angle", 300)):
@@ -235,7 +240,10 @@ def script_brief(run_id: str):
 
     v = _awaiting_script_state(run_id)
     feedback = v["quality"].get("issues", []) if v.get("quality") else []
-    return {"run_id": run_id, **chat_script_brief(v["fact_check"]["verified_path"], feedback, v.get("quality_attempts", 0))}
+    from ..episode import episode_format
+
+    return {"run_id": run_id, **chat_script_brief(v["fact_check"]["verified_path"], feedback, v.get("quality_attempts", 0),
+                                                  episode_format(v.get("params")))}
 
 
 @app.post("/api/runs/{run_id}/script")
@@ -247,7 +255,9 @@ def submit_script(run_id: str, body: dict = Body(...)):
 
     v = _awaiting_script_state(run_id)
     script = body.get("script")
-    errors = check_chat_script(script, load_json(v["fact_check"]["verified_path"]))
+    from ..episode import episode_format
+
+    errors = check_chat_script(script, load_json(v["fact_check"]["verified_path"]), episode_format(v.get("params")))
     if errors:
         return JSONResponse({"detail": "Script needs changes before it can be produced.", "errors": errors}, status_code=422)
     submit_chat_script(run_id, script, v.get("quality_attempts", 0))

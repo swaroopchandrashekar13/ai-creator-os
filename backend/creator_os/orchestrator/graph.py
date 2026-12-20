@@ -19,7 +19,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from .. import costs
+from .. import costs, episode
 from ..agents import content, distribution, production
 from ..agents.common import load_json, run_dir, save_json
 from ..config import get_settings
@@ -140,8 +140,9 @@ def n_discover(s: State):
 @node("research")
 def n_research(s: State):
     t = s["topic"]
+    p = s.get("params", {})
     out = content.ResearchAgent().run({"topic_id": t["topic_id"], "slug": t["slug"], "title": t["title"], "angle": t["angle"],
-                                       "channel": s.get("params", {}).get("channel") or {}}, R(s))
+                                       "channel": p.get("channel") or {}, "brief": episode.RESEARCH_BRIEF if episode.is_engineers_cut(p) else ""}, R(s))
     return {"research": out.model_dump()}
 
 
@@ -174,7 +175,8 @@ def n_script(s: State):
             raise AwaitingScript("write_script")  # nothing submitted yet for this attempt
         provided = saved["script"]
     out = content.ScriptwritingAgent().run({"topic_id": s["topic"]["topic_id"], "verified_path": s["fact_check"]["verified_path"], "feedback": fb,
-                                            "provided": provided, "channel": s.get("params", {}).get("channel") or {}}, R(s))
+                                            "provided": provided, "channel": s.get("params", {}).get("channel") or {},
+                                            "episode_format": episode.episode_format(s.get("params"))}, R(s))
     return {"script": out.model_dump()}
 
 
@@ -188,8 +190,8 @@ def n_storyboard(s: State):
 @node("quality_gate")
 def n_quality(s: State):
     out = content.ContentQualityAgent().run({"script_path": s["script"]["script_path"], "storyboard_path": s["storyboard"]["storyboard_path"],
-                                            "min_words": least_words(s)}, R(s))
-    est = costs.estimate_video_cost(s["script"]["word_count"], n_shorts=2)
+                                            "min_words": least_words(s), "episode_format": episode.episode_format(s.get("params"))}, R(s))
+    est = costs.estimate_video_cost(s["script"]["word_count"], n_shorts=shorts_count(s))
     if est["total_usd"] > 0:
         costs.check_paid_call(est["total_usd"])  # pauses the run (BudgetExceeded) if the budget can't cover it
     return {"quality": out.model_dump(), "quality_attempts": s.get("quality_attempts", 0) + 1, "estimate": est}
@@ -201,8 +203,16 @@ def script_only(s: State) -> bool:
     return s.get("params", {}).get("stop_after") == "script"
 
 
+def shorts_count(s: State) -> int:
+    """The engineer's cut makes its whole Shorts series (3 parts); other runs make the Shorts they asked for."""
+    return 3 if episode.is_engineers_cut(s.get("params")) else s.get("params", {}).get("shorts", 2)
+
+
 def least_words(s: State) -> int:
-    """A studio channel's script may fall a quarter short of its shortest length, no more: less than that is thin research."""
+    """A studio channel's script may fall a quarter short of its shortest length, no more: less than that is thin research.
+    The engineer's cut needs its full 12 minutes: that length is what earns watch hours."""
+    if episode.is_engineers_cut(s.get("params")):
+        return episode.WORDS[0]
     words = (s.get("params", {}).get("channel") or {}).get("words") or {}
     return max(250, int(words.get("min", 0) * 0.75))
 
@@ -255,7 +265,7 @@ def n_ai_clips(s: State):
         out = ai_video.AIVideoAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
                                            "script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
                                            "keyframes": s["keyframes"]["keyframes"], "profile": p.get("video_profile"),
-                                           "start_from": p.get("video_start_from"), "shorts": p.get("shorts", 2),
+                                           "start_from": p.get("video_start_from"), "shorts": shorts_count(s),
                                            "max_clips": p.get("max_ai_clips")}, R(s))
     except Exception as e:  # noqa: BLE001 - an AI-video problem must never break the run
         return {"ai_clips": _ai_fallback(s, f"AI video step failed, used motion graphics: {type(e).__name__}: {e}")}
@@ -305,7 +315,7 @@ def n_edit(s: State):
 @node("shorts")
 def n_shorts(s: State):
     out = production.ShortsGenerationAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
-                                                  "count": s.get("params", {}).get("shorts", 2), "storyboard_path": s["storyboard"]["storyboard_path"],
+                                                  "count": shorts_count(s), "storyboard_path": s["storyboard"]["storyboard_path"],
                                                   "ai_clips": {k: v for k, v in _ai(s).get("clips", {}).items() if k.startswith("short")},
                                                   "overlay": get_settings().video_gen_overlay}, R(s))
     return {"shorts": out.model_dump()}
@@ -359,7 +369,8 @@ def n_qa(s: State):
     with session() as db:
         vids = [(v.id, v.path, v.captions_path, v.kind) for v in db.query(Video).filter(Video.id.in_([s["videos"]["long"], *s["videos"]["shorts"]]))]
     for vid, path, caps, kind in vids:
-        out = distribution.VideoQAAgent().run({"video_path": path, "captions_path": caps, "kind": kind}, R(s))
+        least = episode.LONG_MIN_SECONDS if kind == "long" and episode.is_engineers_cut(s.get("params")) else 120
+        out = distribution.VideoQAAgent().run({"video_path": path, "captions_path": caps, "kind": kind, "min_duration_s": least}, R(s))
         results[vid] = out.model_dump()
         all_ok &= out.passed
         with session() as db:
@@ -452,10 +463,10 @@ def graph():
 
 
 def create_run(params: dict | None = None) -> str:
-    from ..config import apply_default_visuals
+    from ..config import apply_default_visuals, apply_episode_format
 
     with session() as s:
-        r = Run(params=apply_default_visuals(params or {}), status="queued")
+        r = Run(params=apply_episode_format(apply_default_visuals(params or {})), status="queued")
         s.add(r)
         s.flush()
         return r.id

@@ -66,6 +66,14 @@ class Settings(BaseSettings):
     series_playlists: bool = True  # put each public full video in its series playlist (youtube/playlists.py)
     seo_brand_suffix: bool = False  # " | <channel name>" at the end of titles; off: it pushed the subject past where search (60) and phones (40) cut titles
 
+    # --- episode format (this app's own channel, Fatal Flaws; see creator_os/episode.py) ----
+    # engineers_cut: 12-20 minute episodes in six parts, each with a three-part cliffhanger Shorts series (strategy v2).
+    # classic: the earlier 4-6 minute video with 2 standalone Shorts. Studio runs (yt-automation) keep their own format.
+    episode_format: str = "engineers_cut"
+    episode_days: str = "tue,fri"  # the fixed publishing days the release plan uses
+    episode_time: str = "20:30"  # 24-hour time on those days
+    episode_timezone: str = "Asia/Kolkata"
+
     # --- media providers ---------------------------------------------------
     tts_chain: str = "kokoro,espeak"
     kokoro_model_path: Path = Path("./models/kokoro.onnx")
@@ -214,6 +222,15 @@ def apply_default_visuals(params: dict) -> dict:
     if "visuals" not in params and default_visuals() == "ai_video":
         params = {**params, "visuals": "ai_video"}
     return params
+
+
+def apply_episode_format(params: dict) -> dict:
+    """Fix the run's episode format when it is created, so a run resumed after a settings change keeps its format.
+    Studio runs (params.channel) get none: they keep their channel's own format."""
+    if params.get("channel") or params.get("episode_format"):
+        return params
+    fmt = get_settings().episode_format
+    return {**params, "episode_format": fmt if fmt in ("engineers_cut", "classic") else "classic"}
 
 
 def reset_settings() -> None:
