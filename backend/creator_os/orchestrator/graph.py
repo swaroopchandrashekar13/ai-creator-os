@@ -408,6 +408,8 @@ def n_approval(s: State):
     if not decision or not decision.get("approved"):
         _free_topic(R(s))
         return {"approval": {"approved": False}}
+    if "studio_route" in (s.get("params") or {}):
+        raise ValueError("Portal runs need per-video approval")
     with session() as db:
         for vid in decision.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]:
             db.get(Video, vid).approved = True
@@ -420,6 +422,8 @@ def route_approval(s: State) -> str:
 
 @node("publish")
 def n_publish(s: State):
+    if "studio_route" in (s.get("params") or {}):
+        raise ValueError("Portal runs need per-video approval")
     a = s["approval"]
     ids = a.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]
     out = distribution.YouTubePublishingAgent().run({"video_ids": ids, "privacy": a.get("privacy", "private"), "publish_at": a.get("publish_at"),

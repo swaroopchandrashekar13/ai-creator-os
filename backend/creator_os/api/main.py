@@ -145,9 +145,22 @@ def _studio_channel(raw) -> dict:
     return out
 
 
+from .studio import router as studio_router  # noqa: E402
+
+app.include_router(studio_router)
+
+
 @app.post("/api/runs")
 def start_run(body: dict = Body(default={})):
+    return create_run(body)
+
+
+def create_run(body: dict, route: dict | None = None):
     params = {k: body.get(k) for k in ("topic_slug", "niche", "shorts", "script_source", "topic_title", "topic_angle") if body.get(k)}
+    if route is not None:
+        params.update(studio_route=route, visuals="motion_graphics")
+    elif str(body.get("client_ref", "")).startswith("portal-"):
+        raise HTTPException(400, "Reserved client reference")
     if body.get("client_ref"):  # the studio's queue: asking twice for the same story returns the run it already has
         ref = params["client_ref"] = str(body["client_ref"])[:100]
         with session() as s:
@@ -341,6 +354,8 @@ def approve(run_id: str, body: dict = Body(default={})):
         raise HTTPException(400, "Connect YouTube first (Settings).")
     with session() as s:
         r = s.get(Run, run_id)
+        if r and "studio_route" in (r.params or {}):
+            raise HTTPException(409, "Review and approve each video in the portal.")
         if not r or r.status != "awaiting_approval":
             raise HTTPException(400, "Run is not awaiting approval")
     decision = {"approved": True, "privacy": body.get("privacy", "private"), "publish_at": body.get("publish_at"), "video_ids": body.get("video_ids")}
