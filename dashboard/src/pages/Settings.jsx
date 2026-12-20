@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, getToken, setToken } from '../api'
 import { useApi } from '../hooks'
-import { Badge, Card, Err, fail, Fold, toast } from '../ui'
+import { Badge, Card, Err, fail, Fold, toast, When } from '../ui'
 
 const Status = ({ on }) => <Badge s={on ? 'active' : 'planned'} label={on ? 'ready' : 'not set up'} />
 
@@ -46,6 +46,42 @@ function GeminiSignIn({ flag }) {
       {test && !test.running && (test.ok
         ? <p className="ok">Works via {test.auth === 'oauth' ? 'Google sign-in' : 'API key'} ({test.model}): “{test.reply}”</p>
         : <p className="error">Test failed{test.auth ? ` via ${test.auth === 'oauth' ? 'Google sign-in' : 'API key'}` : ''}: {test.error}</p>)}
+    </Card>
+  )
+}
+
+function GrowthData({ flag }) {
+  const g = useApi('/api/growth/status', 15000)
+  const connect = () => api.post('/api/growth/connect').then((r) => { location.href = r.authorization_url }).catch(fail)
+  const collect = () => api.post('/api/growth/collect').then((r) => { toast(r.started ? 'Reading every connected channel now.' : r.detail); g.reload() }).catch(fail)
+  const disconnect = (c) => confirm(`Disconnect ${c.title} from growth data? Its read-only sign-in is revoked and deleted; numbers already collected stay.`)
+    && api.post(`/api/growth/channels/${c.channel_id}/disconnect`).then(g.reload).catch(fail)
+  const d = g.data
+  return (
+    <Card title="Growth data (read only)" right={<Status on={d?.channels?.length > 0} />}>
+      {flag.get('growth') === 'connected' && <p className="ok">Channel connected for growth data.</p>}
+      {flag.get('growth_error') && <p className="error">Growth sign-in failed ({flag.get('growth_error')}). Try again.</p>}
+      <p className="muted">
+        Each channel gets its own sign-in that can only view its videos, comments and analytics. It can't upload, edit, comment or
+        change a setting, and it is separate from the upload sign-in above. Connect each channel once; on Google's page pick the
+        channel's account. The daily analytics job (or Collect now) then reads views, watch time, subscribers, traffic sources,
+        retention, comments, impressions and click-through rate. See docs/GROWTH.md.
+        {d && !d.client_secrets_present && ' First add your OAuth client file (see docs/SETUP.md).'}
+      </p>
+      <Err error={g.error} />
+      {d?.channels?.length > 0 && (
+        <div className="scroll"><table><tbody>{d.channels.map((c) => (
+          <tr key={c.channel_id}>
+            <td>{c.title} <span className="muted">{c.handle}</span></td>
+            <td className="muted">{c.last_collected_at ? <>read <When t={c.last_collected_at} /></> : 'not read yet'} · {c.videos} videos · {c.snapshots} snapshots · {c.comments} comments · {c.reach_days ? `${c.reach_days} reach rows` : c.reach_report ? 'reach report set up, first files in a day or two' : 'no reach report yet'}
+              {c.last_result?.errors?.length > 0 && <span className="error"> · {c.last_result.errors.length} problem{c.last_result.errors.length > 1 ? 's' : ''}: {c.last_result.errors[0]}</span>}</td>
+            <td><button className="danger" onClick={() => disconnect(c)}>Disconnect</button></td>
+          </tr>))}</tbody></table></div>)}
+      <div className="row">
+        <button className="primary" onClick={connect}>Connect a channel</button>
+        {d?.channels?.length > 0 && <button onClick={collect} disabled={d.collecting}>{d.collecting ? 'Reading…' : 'Collect now'}</button>}
+      </div>
+      {d && !d.schedule_enabled && <p className="muted small">Scheduled jobs are off, so growth data is read only when you press Collect now. Turn on the schedule below to read it every day.</p>}
     </Card>
   )
 }
@@ -153,6 +189,7 @@ export default function Settings() {
           </>
         )}
       </Card>
+      <GrowthData flag={flag} />
       <LLMProviders />
       <GeminiSignIn flag={flag} />
       {st && (

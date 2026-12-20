@@ -1,5 +1,19 @@
 # Development log
 
+## 2026-12-20: growth data, Phase 1 of the growth agent
+
+The growth agent (plan: "Growth agent: a system that learns from every video") learns from each video's results. Phase 1
+collects those results for all four channels, read only. See docs/GROWTH.md.
+
+- `growth/signin.py`: a read-only sign-in per channel (`youtube.readonly`, `yt-analytics.readonly`), separate from the
+  upload sign-in, sharing its OAuth client and redirect URI; the callback tells them apart by state. A sign-in with any
+  other YouTube permission is refused.
+- `growth/collect.py`: daily uploads, channel days, video totals (daily to day 28, then weekly) with day-2/7/28
+  checkpoints, traffic sources and retention at checkpoints, comments (text only), and impressions and click-through rate
+  from a Reporting API reach report set up once per channel. Each section catches its own errors.
+- `growth/recipes.py`: what went into each video, from this app's runs, or sent by the studio to `POST /api/growth/recipes`.
+- The daily analytics job runs the pull; `GET /api/growth/*` reads it back; Settings has a Growth data card.
+
 ## 2026-12-20: the engineer's cut and three-part Shorts series (growth strategy v2, Fatal Flaws)
 
 Fatal Flaws' Shorts brought about 99% of its ~6,500 views but almost no subscribers, and its 4-minute videos can't earn
