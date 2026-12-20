@@ -55,7 +55,7 @@ def test_catalogue_endpoints(c):
     agents = c.get("/api/agents", headers=H).json()
     assert any(a["name"] == "niche_discovery" and a["status"] == "planned" for a in agents)
     topics = c.get("/api/topics", headers=H).json()
-    assert len(topics["candidates"]) == 3
+    assert len(topics["candidates"]) == 4  # the seed packs: cholera map, Mars orbiter, Tacoma Narrows, Vajont
     assert c.get("/api/costs", headers=H).json()["paid_calls_enabled"] is False
     assert c.get("/api/youtube/status", headers=H).json()["connected"] is False
     assert c.post("/api/youtube/connect", headers=H).status_code == 400  # no OAuth client file yet

@@ -143,7 +143,7 @@ def test_mcp_full_script_handoff(mcp_api):
     err, data, _ = _call("submit_script", {"run_id": rid, "script": _good_script(rid)})
     assert not err and data["status"] == "queued"
     err, data, _ = _call("list_runs")
-    assert data["runs"][0]["run_id"] == rid and data["runs"][0]["params"] == {"topic_slug": SLUG, "script_source": "chat"}
+    assert data["runs"][0]["run_id"] == rid and data["runs"][0]["params"] == {"topic_slug": SLUG, "script_source": "chat", "episode_format": "classic"}
     err, data, _ = _call("cancel_run", {"run_id": rid})
     assert data["status"] == "cancelled"
 
