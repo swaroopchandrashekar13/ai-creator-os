@@ -9,7 +9,10 @@
   status [RUN_ID]           show runs / one run
   agents                    list agents with their schemas and permissions
   youtube-auth-url          print the OAuth consent URL (web flow)
-  analytics                 collect analytics for uploaded videos
+  analytics                 collect analytics for uploaded videos, then the growth data
+                            for every channel with a read-only sign-in
+  growth-status             channels connected for growth data and what was collected
+  growth-collect            read every connected channel's growth data now
   upload-sample FOLDER [--privacy private|unlisted] [--yes]
                             upload a finished sample folder (long form + Shorts)
   llm-check [--provider NAME] [--web]
@@ -64,6 +67,8 @@ def main(argv=None):
     sub.add_parser("agents")
     sub.add_parser("youtube-auth-url")
     sub.add_parser("analytics")
+    sub.add_parser("growth-status")
+    sub.add_parser("growth-collect")
     us = sub.add_parser("upload-sample")
     us.add_argument("folder")
     us.add_argument("--privacy", default="private", choices=["unlisted", "private"])
@@ -141,6 +146,22 @@ def main(argv=None):
         from .agents.distribution import AnalyticsAgent
 
         print(AnalyticsAgent().run({}, "analytics").model_dump_json(indent=2))
+    elif args.cmd == "growth-status":
+        from .growth import signin
+
+        chs = signin.channels()
+        if not chs:
+            print("No channel is connected for growth data. Open Settings > Growth data in the dashboard and connect each channel.")
+        for c in chs:
+            last = c["last_result"] or {}
+            print(f"{c['title']} ({c['handle'] or c['channel_id']}): last read {c['last_collected_at'] or 'never'}; "
+                  f"{last.get('videos', 0)} videos, {last.get('snapshots', 0)} snapshots, {len(last.get('errors', []))} errors")
+    elif args.cmd == "growth-collect":
+        import json
+
+        from .growth import collect
+
+        print(json.dumps(collect.collect_all(), indent=2, default=str))
     elif args.cmd == "upload-sample":
         from .samples import SampleError, upload_sample
 

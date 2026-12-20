@@ -6,6 +6,7 @@ configured, the API only accepts requests from localhost."""
 from __future__ import annotations
 
 import hmac
+import re
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -692,9 +693,19 @@ def yt_connect():
 def yt_callback(request: Request):
     from ..youtube import client
 
+    from ..growth import signin as growth_signin
+
     # Rebuild the URL from the configured redirect URI so it also works behind an HTTPS reverse proxy.
+    url = f"{get_settings().youtube_redirect_uri}?{request.url.query}"
+    if growth_signin.owns_callback(request.url.query):
+        # A read-only growth sign-in shares this redirect URI; its own saved state tells it apart.
+        try:
+            growth_signin.finish_authorization(url)
+        except Exception as e:
+            return RedirectResponse(f"/#/settings?growth_error={type(e).__name__}")
+        return RedirectResponse("/#/settings?growth=connected")
     try:
-        client.finish_authorization(f"{get_settings().youtube_redirect_uri}?{request.url.query}")
+        client.finish_authorization(url)
     except Exception as e:
         return RedirectResponse(f"/#/settings?youtube_error={type(e).__name__}")
     return RedirectResponse("/#/settings?youtube=connected")
@@ -706,6 +717,119 @@ def yt_disconnect():
 
     client.disconnect()
     return {"connected": False}
+
+
+# ------------------------------------------------------------------ growth data (read-only, every channel)
+_growth_collecting = {"running": False}
+
+
+@app.get("/api/growth/status")
+def growth_status():
+    """Channels connected for growth data, when each was last read, and what was collected."""
+    from sqlalchemy import func
+
+    from ..db import GrowthComment, GrowthReach, GrowthSnapshot, GrowthVideo
+    from ..growth import signin as growth_signin
+
+    out = []
+    with session() as s:
+        for ch in growth_signin.channels():
+            cid = ch["channel_id"]
+            out.append({**ch,
+                        "videos": s.query(func.count(GrowthVideo.youtube_video_id)).filter_by(channel_id=cid).scalar(),
+                        "snapshots": s.query(func.count(GrowthSnapshot.id)).filter_by(channel_id=cid).scalar(),
+                        "comments": s.query(func.count(GrowthComment.comment_id)).filter_by(channel_id=cid).scalar(),
+                        "reach_days": s.query(func.count(GrowthReach.id)).filter_by(channel_id=cid).scalar()})
+    return {"channels": out, "collecting": _growth_collecting["running"],
+            "client_secrets_present": get_settings().youtube_client_secrets_file.exists(),
+            "schedule_enabled": get_schedule().get("enabled", False),
+            "note": "Read only: these sign-ins can't upload, edit, comment or change a setting."}
+
+
+@app.post("/api/growth/connect")
+def growth_connect():
+    """Google's sign-in page for one more channel, asking only to view YouTube and YouTube Analytics."""
+    from ..growth import signin as growth_signin
+
+    try:
+        return {"authorization_url": growth_signin.authorization_url()}
+    except growth_signin.NotConnected as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/growth/channels/{channel_id}/disconnect")
+def growth_disconnect(channel_id: str):
+    from ..growth import signin as growth_signin
+
+    growth_signin.disconnect(channel_id)
+    return {"disconnected": channel_id}
+
+
+@app.post("/api/growth/collect")
+def growth_collect():
+    """Read every connected channel now, in the background (the daily analytics job does the same)."""
+    import threading
+
+    from ..growth import collect
+
+    if _growth_collecting["running"]:
+        return {"started": False, "detail": "A collection is already running."}
+
+    def go():
+        _growth_collecting["running"] = True
+        try:
+            collect.collect_all()
+        finally:
+            _growth_collecting["running"] = False
+
+    threading.Thread(target=go, daemon=True, name="growth-collect").start()
+    return {"started": True}
+
+
+@app.get("/api/growth/videos")
+def growth_videos(channel_id: str | None = None, limit: int = 200):
+    """Each video's latest totals, day-2/7/28 checkpoints, reach and recipe, newest first."""
+    from ..growth import collect
+
+    return collect.video_cards(channel_id, min(max(limit, 1), 500))
+
+
+@app.get("/api/growth/channels/{channel_id}/days")
+def growth_channel_days(channel_id: str, days: int = 90):
+    from ..db import GrowthChannelDay
+
+    with session() as s:
+        rows = s.query(GrowthChannelDay).filter_by(channel_id=channel_id).order_by(GrowthChannelDay.day.desc()).limit(min(days, 400)).all()
+        return [{"day": r.day, **r.metrics} for r in reversed(rows)]
+
+
+@app.get("/api/growth/comments")
+def growth_comments(channel_id: str | None = None, limit: int = 200):
+    from ..db import GrowthComment
+
+    with session() as s:
+        q = s.query(GrowthComment)
+        if channel_id:
+            q = q.filter_by(channel_id=channel_id)
+        return [{"comment_id": c.comment_id, "youtube_video_id": c.youtube_video_id, "channel_id": c.channel_id, "text": c.text,
+                 "like_count": c.like_count, "reply_count": c.reply_count, "published_at": c.published_at}
+                for c in q.order_by(GrowthComment.published_at.desc()).limit(min(max(limit, 1), 1000))]
+
+
+@app.post("/api/growth/recipes")
+def growth_recipes(body: dict = Body(...)):
+    """What went into videos made elsewhere (the studio): {"recipes": [{"youtube_video_id": "...", "channel": "...",
+    "topic": "...", "series": "...", "hook": "...", ...}]}. Unknown fields are dropped."""
+    from ..growth import recipes
+
+    items = body.get("recipes") if isinstance(body.get("recipes"), list) else [body]
+    saved = []
+    for r in items[:500]:
+        yid = str((r or {}).get("youtube_video_id") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{11}", yid):
+            raise HTTPException(400, f"Not a YouTube video id: {yid!r}")
+        saved.append({"youtube_video_id": yid, "recipe": recipes.save(yid, r, r.get("source") if r.get("source") in ("studio", "manual") else "studio")})
+    return {"saved": len(saved), "recipes": saved}
 
 
 # ------------------------------------------------------------------ Gemini (Google sign-in)

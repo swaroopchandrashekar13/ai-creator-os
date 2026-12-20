@@ -56,6 +56,12 @@ Things Google enforces that affect the first uploads:
 - **Custom thumbnails** need a phone-verified channel. If not verified, the upload
   still succeeds and the thumbnail step is reported as failed.
 
+## 2b. Growth data for all four channels (read only)
+
+The growth agent reads each channel's results with a separate sign-in that can only view: Settings → Growth data
+(read only) → Connect a channel, once per channel. Enable the **YouTube Reporting API** in the same Cloud project first.
+See docs/GROWTH.md.
+
 ## 3. Optional: Gemini (better scripts and live fact-checking)
 
 Use **either** an API key **or** your Google account. If both are set, the API key is used.

@@ -512,13 +512,18 @@ class AnalyticsIn(BaseModel):
 class AnalyticsOut(BaseModel):
     snapshots: int
     errors: list[str]
+    channels: list[dict] = []  # growth data: one summary per channel with a read-only sign-in (creator_os/growth)
 
 
 class AnalyticsAgent(Agent[AnalyticsIn, AnalyticsOut]):
     name = "analytics"
-    responsibility = "Collect views, watch time, retention and subscriber data for uploaded videos."
+    responsibility = ("Collect views, watch time, retention and subscriber data for uploaded videos, and the daily growth data "
+                      "(traffic sources, retention curves, checkpoints, comments, impressions and click-through rate) for every "
+                      "channel connected with a read-only sign-in.")
     input_model, output_model = AnalyticsIn, AnalyticsOut
     permissions = frozenset({"youtube_read", "db_write"})
+    max_attempts = 1  # the growth pull catches its own errors; a retry would only read the same numbers again
+    timeout_s = 1800.0
 
     def execute(self, p: AnalyticsIn, run_id: str) -> AnalyticsOut:
         from ..youtube import client as yt
@@ -536,7 +541,10 @@ class AnalyticsAgent(Agent[AnalyticsIn, AnalyticsOut]):
                 n += 1
             except Exception as e:
                 errors.append(f"{yid}: {e}")
-        return AnalyticsOut(snapshots=n, errors=errors)
+        from ..growth import collect
+
+        channels = collect.collect_all()
+        return AnalyticsOut(snapshots=n, errors=errors, channels=channels)
 
 
 # =========================================================================== Growth optimisation

@@ -222,6 +222,108 @@ class AnalyticsSnapshot(Base):
     captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+# --- growth data (creator_os/growth): read-only numbers for every connected channel ------------------------------
+class GrowthChannel(Base):
+    """A channel connected for growth data with its own read-only sign-in (never used to upload or change anything)."""
+
+    __tablename__ = "growth_channels"
+    channel_id: Mapped[str] = mapped_column(String, primary_key=True)  # YouTube channel id (UC...)
+    title: Mapped[str] = mapped_column(String, default="")
+    handle: Mapped[str] = mapped_column(String, default="")
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    reach_job_id: Mapped[str | None] = mapped_column(String, nullable=True)  # YouTube Reporting API job for impressions and CTR
+    reach_report_type: Mapped[str | None] = mapped_column(String, nullable=True)
+    last_collected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_result: Mapped[dict] = mapped_column(JSON, default=dict)  # counts and errors of the last collection
+
+
+class GrowthVideo(Base):
+    __tablename__ = "growth_videos"
+    youtube_video_id: Mapped[str] = mapped_column(String, primary_key=True)
+    channel_id: Mapped[str] = mapped_column(String, index=True)
+    title: Mapped[str] = mapped_column(String, default="")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_s: Mapped[float] = mapped_column(Float, default=0.0)
+    kind: Mapped[str] = mapped_column(String, default="long")  # long | short
+    privacy: Mapped[str] = mapped_column(String, default="")
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class GrowthSnapshot(Base):
+    """One video's totals since it was published, as read on one day. checkpoint marks the day-2, day-7 and day-28 reads."""
+
+    __tablename__ = "growth_snapshots"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("gs"))
+    youtube_video_id: Mapped[str] = mapped_column(String, index=True)
+    channel_id: Mapped[str] = mapped_column(String, index=True)
+    captured_on: Mapped[str] = mapped_column(String)  # YYYY-MM-DD (UTC)
+    age_days: Mapped[int] = mapped_column(Integer, default=0)
+    checkpoint: Mapped[str] = mapped_column(String, default="")  # "" | day2 | day7 | day28
+    metrics: Mapped[dict] = mapped_column(JSON, default=dict)
+    traffic: Mapped[dict] = mapped_column(JSON, default=dict)  # views by traffic source (SHORTS, RELATED_VIDEO, YT_SEARCH, ...)
+    retention: Mapped[list] = mapped_column(JSON, default=list)  # [[share of the video, share of viewers still watching, relative], ...]
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    __table_args__ = (UniqueConstraint("youtube_video_id", "captured_on", name="uq_growth_snapshot_day"),)
+
+
+class GrowthChannelDay(Base):
+    """A channel's numbers for one day, including subscribers from the Shorts feed that per-video counts miss."""
+
+    __tablename__ = "growth_channel_days"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("gd"))
+    channel_id: Mapped[str] = mapped_column(String, index=True)
+    day: Mapped[str] = mapped_column(String)
+    metrics: Mapped[dict] = mapped_column(JSON, default=dict)
+    __table_args__ = (UniqueConstraint("channel_id", "day", name="uq_growth_channel_day"),)
+
+
+class GrowthReach(Base):
+    """Thumbnail impressions and click-through rate for one video on one day, from YouTube's Reporting API."""
+
+    __tablename__ = "growth_reach"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("gr"))
+    channel_id: Mapped[str] = mapped_column(String, index=True)
+    youtube_video_id: Mapped[str] = mapped_column(String, index=True)
+    day: Mapped[str] = mapped_column(String)
+    impressions: Mapped[int] = mapped_column(Integer, default=0)
+    ctr: Mapped[float] = mapped_column(Float, default=0.0)  # 0..1
+    __table_args__ = (UniqueConstraint("youtube_video_id", "day", name="uq_growth_reach_day"),)
+
+
+class GrowthReportFile(Base):
+    """Reporting API files already read, so a file is never counted twice."""
+
+    __tablename__ = "growth_report_files"
+    report_id: Mapped[str] = mapped_column(String, primary_key=True)
+    channel_id: Mapped[str] = mapped_column(String, index=True)
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class GrowthComment(Base):
+    """A viewer's top-level comment: the text only, no author name, for questions and topic requests."""
+
+    __tablename__ = "growth_comments"
+    comment_id: Mapped[str] = mapped_column(String, primary_key=True)
+    youtube_video_id: Mapped[str] = mapped_column(String, index=True)
+    channel_id: Mapped[str] = mapped_column(String, index=True)
+    text: Mapped[str] = mapped_column(Text, default="")
+    like_count: Mapped[int] = mapped_column(Integer, default=0)
+    reply_count: Mapped[int] = mapped_column(Integer, default=0)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class GrowthRecipe(Base):
+    """What went into a video (topic, series, format, title, hook, length, Shorts part), so results can be tied to choices.
+    Filled from this app's own runs; the studio (or anyone with the owner token) can send its stories' recipes."""
+
+    __tablename__ = "growth_recipes"
+    youtube_video_id: Mapped[str] = mapped_column(String, primary_key=True)
+    source: Mapped[str] = mapped_column(String, default="creator_os")  # creator_os | studio | manual
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class SecretRecord(Base):
     """Encrypted secrets entered through the dashboard (API keys, OAuth tokens)."""
 

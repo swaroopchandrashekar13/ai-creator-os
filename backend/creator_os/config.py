@@ -117,6 +117,18 @@ class Settings(BaseSettings):
     # True: both are left for the owner to answer in YouTube Studio, unless a video's metadata answers them.
     owner_answers: bool = False
 
+    # --- growth data (creator_os/growth; docs/GROWTH.md) ----------------------------------------------------
+    # Each channel connected for growth data has its own read-only sign-in (YouTube and YouTube Analytics, read only).
+    # It is kept apart from the upload sign-in above and can't upload, edit, comment or change a setting.
+    growth_daily_days: int = 28  # read a video every day until it is this many days old ...
+    growth_weekly_weekday: int = 0  # ... then once a week, on this weekday (0 = Monday, UTC)
+    growth_max_videos: int = 500  # newest uploads read per channel
+    growth_comment_days: int = 28  # read new comments on videos up to this many days old
+    growth_comments_per_video: int = 100  # newest comments read per video per day (1 quota unit per 100)
+    # Ask YouTube's Reporting API for a daily reach report per channel (thumbnail impressions and click-through rate,
+    # which the Analytics API doesn't give). The first files arrive a day or two after the report is set up.
+    growth_reach_reports: bool = True
+
     # --- MCP server (Claude Desktop) -----------------------------------------
     mcp_api_url: str = "http://127.0.0.1:8000"  # the running AI Creator OS server the MCP tools talk to
 
