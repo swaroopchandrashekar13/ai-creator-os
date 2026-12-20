@@ -20,6 +20,8 @@ os.environ.update({
     "CREATOR_OS_CALIBRATION_PRIVACY": "private", "CREATOR_OS_CALIBRATION_UPLOADS": "3", "CREATOR_OS_PUBLIC_PUBLISHING_ENABLED": "false",
     "CREATOR_OS_PRIVATE_ONLY": "false", "CREATOR_OS_BLOCKED_HANDLES": "fatalflawsdocs", "CREATOR_OS_OWNER_ANSWERS": "true",
     "CREATOR_OS_FPS": "24",
+    # the 4-6 minute format most tests are written for; test_engineers_cut.py asks for the engineer's cut itself
+    "CREATOR_OS_EPISODE_FORMAT": "classic",
     "CREATOR_OS_LONG_WIDTH": "480", "CREATOR_OS_LONG_HEIGHT": "270",
     "CREATOR_OS_SHORT_WIDTH": "270", "CREATOR_OS_SHORT_HEIGHT": "480",
     "CREATOR_OS_YOUTUBE_CLIENT_SECRETS_FILE": str(_tmp / "no_client_secret.json"),

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from .. import episode
 from ..config import get_settings
 from ..db import Asset, Channel, session
 from ..media import graphics, render, sfx
@@ -287,8 +288,11 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
         theme = _theme_dict(_brand())
         board = [sc for sc in load_json(p.storyboard_path)["scenes"] if sc["kind"] == "narration"] if p.storyboard_path else []
         made, rejected = [], []
-        for k, plan in enumerate(script.get("shorts", [])):
-            if len(made) >= p.count:
+        plans = script.get("shorts", [])
+        series = bool(plans) and all(pl.get("part") for pl in plans)  # the engineer's cut: Part 1, 2, 3 of one story
+        max_s = min(p.max_seconds, episode.SHORT_MAX_SECONDS) if series else p.max_seconds
+        for k, plan in enumerate(plans):
+            if len(made) >= (len(plans) if series else p.count):
                 break
             spoken = [str(x).strip() for x in plan.get("lines") or [] if str(x).strip()]  # written for the Short: short and in order
             ids, said = [], set()
@@ -301,19 +305,25 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 continue
             sdir = run_dir(run_id) / "shorts" / f"short_{k + 1}"
             # fit to length: drop trailing lines (or facts) until the Short fits
+            recap = [plan["recap"]] if series and plan.get("recap") else []
+            tail = [episode.end_line(plan["part"], plan["of"])] if series else []
             while True:
                 body = spoken or [beats.get(f) or facts[f].get("narration") or facts[f]["claim"] for f in ids]
-                lines = [plan["hook"], *body, plan["payoff"]]
+                lines = [*recap, plan["hook"], *body, plan["payoff"], *tail]
                 vo = synthesize_lines(lines, sdir / "voice", "vo", run_id)
-                if vo["duration"] + 0.8 <= p.max_seconds or len(body) == 1:
+                if vo["duration"] + 0.8 <= max_s or len(body) == 1:
                     break
                 spoken, ids = (spoken[:-1], ids) if spoken else ([], ids[:-1])
             body_ids = [ids[min(i, len(ids) - 1)] for i in range(len(body))]  # which fact each spoken line shows
-            if vo["duration"] + 0.8 > p.max_seconds:
+            if vo["duration"] + 0.8 > max_s:
                 rejected.append({"title": plan["title"], "reason": f"too long ({vo['duration']:.0f}s) even with one fact"})
+                if series:
+                    break  # a missing part breaks the chain: stop here, the check below says why
                 continue
             # one visual per narration line, timed to its sentences
             line_specs = short_visuals(plan, body_ids, facts, beats, board)
+            if series:  # the recap card carries "PART n OF 3"; the end line gets its own card
+                line_specs = [*([_card(plan["recap"])] if recap else []), *line_specs, _card(tail[0])]
             sent_counts = [len(sentences(x)) for x in lines]
             idx, jobs, t0 = 0, [], 0.0
             total = vo["duration"] + 0.8
@@ -323,16 +333,19 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 start = 0.0 if li == 0 else t0
                 end = (sents[-1]["end"] + SENTENCE_GAP) if li < len(lines) - 1 else total
                 words = [(w, ws - start, we - start) for s in sents for (w, ws, we) in render.word_timings(s["text"], s["start"], s["end"])]
-                job = {"W": st.short_width, "H": st.short_height, "fps": st.fps, "duration": round(end - start, 3), "theme": theme, "section": "",
+                label = episode.part_label(plan["part"], plan["of"]) if series and plan["part"] > 1 and li == 0 else ""
+                job = {"W": st.short_width, "H": st.short_height, "fps": st.fps, "duration": round(end - start, 3), "theme": theme, "section": label,
                        "progress": (start / total, end / total), "seed": 2, "spec": spec, "t_offset": start, "words": words,
                        "out": str(sdir / f"clip_{li:02d}.mp4")}
-                name = "hook" if li == 0 else "payoff" if li == len(lines) - 1 else f"fact:{body_ids[li - 1]}"
+                first = len(recap)  # the hook's line
+                name = ("recap" if li < first else "hook" if li == first else "payoff" if li == len(lines) - 1 - len(tail)
+                        else "end" if li >= len(lines) - len(tail) else f"fact:{body_ids[li - 1 - first]}")
                 _attach_ai(job, p.ai_clips.get(f"short{k + 1}:{name}"), p.overlay, sdir / f"ai_{li:02d}.mp4", self)
                 jobs.append(job)
                 t0 = end
             clips = render.render_scenes(jobs, workers=st.render_workers)
             silent = render.concat_videos(clips, sdir / "silent.mp4")
-            payoff_at = jobs[-1]["progress"][0] * total  # where the last line starts
+            payoff_at = jobs[-1 - len(tail)]["progress"][0] * total  # where the payoff (or the cliffhanger) starts
             score = music_provider.generate(sdir / "music.wav", total + 1, mood="drive", seed=11 + k, hit_at=payoff_at)
             narr_pad = sdir / "narration.wav"
             render.build_narration_track([{"path": vo["wav"], "start": 0.0}], total, narr_pad)
@@ -347,10 +360,20 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
             srt = render.write_srt(cues, sdir / f"short_{k + 1}.en.srt")
             _asset(run_id, "video", out, "ffmpeg", graphics.LICENSE, video_kind="short")
             made.append({"path": str(out), "captions_path": str(srt), "title": plan["title"], "hook": plan["hook"], "payoff": plan["payoff"],
-                         "fact_ids": ids, "duration_s": round(total, 2), "standalone_check": {"hook": True, "payoff": True, "facts": len(ids)}})
+                         "fact_ids": ids, "duration_s": round(total, 2), "standalone_check": {"hook": True, "payoff": True, "facts": len(ids)},
+                         **({key: plan.get(key) for key in ("part", "of", "recap", "cliffhanger", "series", "hashtag", "story")} | {"end_line": tail[0]}
+                            if series else {})})
+        if series and len(made) < len(plans):
+            raise NonRetryable(f"The Shorts series is missing part {len(made) + 1} of {len(plans)}, so it can't chain: {rejected}")
         if len(made) < min(2, p.count):
             raise NonRetryable(f"Only {len(made)} Shorts met the standalone-value bar: {rejected}")
         return ShortsOut(shorts=made, rejected=rejected)
+
+
+def _card(text: str) -> dict:
+    """A line on its own card: whole sentences, never cut."""
+    first = (sentences(text) or [text])[0].strip()
+    return {"type": "title", "title": text.strip() if len(text) <= 110 else first, "subtitle": ""}
 
 
 def short_visuals(plan: dict, ids: list[str], facts: dict, beats: dict, board: list[dict]) -> list[dict]:

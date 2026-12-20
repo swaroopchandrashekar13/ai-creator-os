@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from .. import episode
 from ..config import get_settings
 from ..db import AnalyticsSnapshot, Asset, ComplianceReport, Publication, Topic, Video, session
 from ..media import render
@@ -177,6 +178,9 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         tagline = [h for h in dict.fromkeys(_hashtag(h) for h in hashtags) if h][:2] or [h for h in (_hashtag(topic),) if h]
         brand_tag = _hashtag(brand)
         tagline = [h for h in dict.fromkeys(tagline + ([brand_tag] if brand_tag else [])) if h][:3]
+        series = script.get("series") if script.get("format") == episode.ENGINEERS_CUT else None
+        if series:  # the series hashtag comes first on the episode and on every part
+            tagline = [h for h in dict.fromkeys([series["hashtag"], *tagline]) if h][:3]
         thumb_text = _thumbnail_text(thumb_raw, title, topic)
         if get_settings().seo_brand_suffix:  # off by default: the channel's name already shows under every title, and
             title = _with_brand(title, brand)  # " | <channel>" pushed the subject past where search and phones cut titles off
@@ -190,7 +194,11 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         long = {"title": title, "description": desc, "tags": tags, "category_id": 27, "contains_synthetic_media": True, "chapters": chapters,
                 "hashtags": tagline, "thumbnail_text": thumb_text, "competing_titles": [c["title"] for c in competitors]}
         shorts = []
-        for i, sh in enumerate(p.shorts):
+        parts = [sh for sh in p.shorts if sh.get("part")]
+        plan = None
+        if series and parts and len(parts) == len(p.shorts):
+            long, shorts, plan = self._series(run_id, long, parts, series, sources, disclosure, tags)
+        for i, sh in enumerate(p.shorts if plan is None else []):
             hook_title = _clean_title(short_titles[i] if i < len(short_titles) else sh["title"], sh["title"], "")
             st = f"{_trim(hook_title, 55)} #Shorts"[:100]
             short_tags = " ".join(["#Shorts", *tagline[:2]])
@@ -200,8 +208,34 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
             from .production import render_thumbnail_variants
 
             render_thumbnail_variants(run_id, thumb_text, p.storyboard_path, record_assets=False)
-        save_json(run_dir(run_id) / "metadata.json", {"long": long, "shorts": shorts})
+        save_json(run_dir(run_id) / "metadata.json", {"long": long, "shorts": shorts, **({"release_plan": plan} if plan else {})})
         return SEOOut(long=long, shorts=shorts)
+
+    @staticmethod
+    def _series(run_id: str, long: dict, parts: list[dict], series: dict, sources: str, disclosure: str, tags: list[str]) -> tuple[dict, list[dict], dict]:
+        """The engineer's cut: each part keeps its "Story, Part n/3: Question?" title, says where it sits in the series,
+        and carries the series hashtag; the episode gets the pinned question; the release plan lists the days and the
+        Related video links to set by hand."""
+        titles = [_trim(sh["title"], 100) for sh in parts]
+        question = series.get("question") or episode.DECIDE_TITLE
+        comment = episode.pinned_comment(titles, long["title"], question)
+        long = {**long, "series": {"name": series["name"], "hashtag": series["hashtag"], "parts": titles},
+                "pinned_comment": f"{question.rstrip('?')}? Tell us below.\n\nThe Shorts series: " + " / ".join(titles)}
+        shorts = []
+        for sh, title in zip(parts, titles):
+            n, of = sh["part"], sh["of"]
+            nxt = f"Next: {titles[n]}" if n < of else f"{FULL_VIDEO}{long['title']}"
+            desc = (f"{sh['hook']}\n\nPart {n} of {of} of {series['story'] or series['name']} ({series['hashtag']}).\n{nxt}\n"
+                    + (f"{FULL_VIDEO}{long['title']}\n" if n < of else "")
+                    + f"\nSources\n{sources}\n\n{disclosure}\n\n#Shorts {series['hashtag']}")
+            shorts.append({"title": title, "description": desc, "tags": tags[:10] + ["shorts"], "category_id": 27, "contains_synthetic_media": True,
+                           "series": series["name"], "part": n, "of": of, "pinned_comment": comment})
+        plan = episode.release_plan(long["title"], titles, question)
+        long["release_plan"] = plan
+        path = run_dir(run_id) / "release_plan.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(episode.release_plan_text(plan), encoding="utf-8")
+        return long, shorts, plan
 
     @staticmethod
     def _chapters(ch: list[dict], dur: float) -> list[dict]:
@@ -264,6 +298,7 @@ class QAIn(BaseModel):
     video_path: str
     captions_path: str | None = None
     kind: str = "long"
+    min_duration_s: float = 120  # the engineer's cut asks for 600 (episode.LONG_MIN_SECONDS)
 
 
 class QAOut(BaseModel):
@@ -293,7 +328,7 @@ class VideoQAAgent(Agent[QAIn, QAOut]):
 
         if p.kind == "long":
             chk("resolution", (W, H) == (st.long_width, st.long_height), f"{W}x{H}")
-            chk("duration", 120 <= dur <= 3600, f"{dur:.1f}s")
+            chk("duration", p.min_duration_s <= dur <= 3600, f"{dur:.1f}s" + (f" (at least {p.min_duration_s:.0f}s)" if p.min_duration_s > 120 else ""))
         else:
             chk("resolution", (W, H) == (st.short_width, st.short_height), f"{W}x{H}")
             chk("duration", 10 <= dur <= 60, f"{dur:.1f}s (Shorts kept to 60 s)")
@@ -432,7 +467,10 @@ class YouTubePublishingAgent(Agent[PublishIn, PublishOut]):
             results.append({"video_id": vid, "privacy": privacy, "kind": kind, **res})
         for r in results:  # after every upload, so a comment or playlist problem can't hold one up
             if r["kind"] == "short" and not r.get("deduplicated") and (link := _full_video_url(r["video_id"])):
-                r["comment"] = yt.post_comment(r["youtube_video_id"], f"The full story: {link}")
+                with session() as s:
+                    order = ((s.get(Video, r["video_id"]).metadata_ or {}).get("pinned_comment") or "")
+                # a series part posts the order of the series (pin it in Studio: the API can't pin)
+                r["comment"] = yt.post_comment(r["youtube_video_id"], f"{order}\n\nThe full story: {link}" if order else f"The full story: {link}")
             elif r["kind"] == "long" and privacy == "public" and get_settings().series_playlists:
                 from ..youtube.playlists import add_to_series
 
