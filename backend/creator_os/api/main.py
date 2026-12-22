@@ -6,6 +6,7 @@ configured, the API only accepts requests from localhost."""
 from __future__ import annotations
 
 import hmac
+import re
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -142,6 +143,39 @@ def _studio_channel(raw) -> dict:
         if not 250 <= lo <= hi <= 6000:
             raise HTTPException(400, "channel.words: min must be at least 250 and max at most 6000")
         out["words"] = {"min": lo, "max": hi}
+    if raw.get("episode") is not None:
+        out["episode"] = _studio_episode(raw["episode"])
+    return out
+
+
+def _studio_episode(raw) -> dict:
+    """A studio channel's episode block: format (series or classic), its wedge, its own words for the six parts and its
+    series with their hashtags. Only known fields are kept; text is trimmed."""
+    from ..episode import PART_KEYS
+
+    if not isinstance(raw, dict) or raw.get("format", "classic") not in ("series", "classic"):
+        raise HTTPException(400, "channel.episode must be an object whose format is 'series' or 'classic'")
+    text = lambda v, n: " ".join(str(v).split())[:n]  # noqa: E731
+    out = {"format": raw.get("format", "classic")}
+    if raw.get("wedge"):
+        out["wedge"] = text(raw["wedge"], 600)
+    parts = raw.get("parts") or {}
+    if not isinstance(parts, dict) or set(parts) - set(PART_KEYS):
+        raise HTTPException(400, f"channel.episode.parts may only describe: {', '.join(PART_KEYS)}")
+    if parts:
+        out["parts"] = {k: text(v, 400) for k, v in parts.items() if str(v or "").strip()}
+    series = raw.get("series") or []
+    if not isinstance(series, list) or len(series) > 8:
+        raise HTTPException(400, "channel.episode.series must be a list of at most 8 series")
+    clean = []
+    for s_ in series:
+        tag = str((s_ or {}).get("hashtag") or "").strip() if isinstance(s_, dict) else ""
+        if not (isinstance(s_, dict) and str(s_.get("name") or "").strip() and re.fullmatch(r"#?\w{2,40}", tag)):
+            raise HTTPException(400, "each channel.episode.series entry needs a name and a hashtag of letters and numbers")
+        clean.append({"name": text(s_["name"], 60), "hashtag": tag if tag.startswith("#") else f"#{tag}",
+                      "words": [text(w, 30).lower() for w in (s_.get("words") or [])[:12] if str(w).strip()]})
+    if clean:
+        out["series"] = clean
     return out
 
 
@@ -257,7 +291,8 @@ def submit_script(run_id: str, body: dict = Body(...)):
     script = body.get("script")
     from ..episode import episode_format
 
-    errors = check_chat_script(script, load_json(v["fact_check"]["verified_path"]), episode_format(v.get("params")))
+    errors = check_chat_script(script, load_json(v["fact_check"]["verified_path"]), episode_format(v.get("params")),
+                               (v.get("params") or {}).get("channel"))
     if errors:
         return JSONResponse({"detail": "Script needs changes before it can be produced.", "errors": errors}, status_code=422)
     submit_chat_script(run_id, script, v.get("quality_attempts", 0))

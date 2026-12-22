@@ -219,7 +219,8 @@ def build_story(source: str | Path, channel: str, story_id: str | None = None, c
             break
         short_only.append({**scene_from_visual(sc.get("visual"), sc["text"], True), "narration": sc["text"], "fact": True, "sources": sources,
                            "short_only": True})
-    plans = [] if short_only else (got.get("script") or {}).get("shorts") or d.get("shorts") or []
+    series, parts = series_scenes(got, facts, cited, dropped)
+    plans = [] if short_only or series else (got.get("script") or {}).get("shorts") or d.get("shorts") or []
     if plans:
         want = set(plans[0].get("fact_ids") or plans[0].get("facts") or [])
         marked = 0
@@ -239,8 +240,9 @@ def build_story(source: str | Path, channel: str, story_id: str | None = None, c
                           **({"short": True} if any(s.get("short") for s in scenes) else {})})
     ending = (f"This is {channel_name}. " if channel_name else "") + "Every fact in this video is listed, with its source, in the description."
     scenes.append({"kind": "end", "narration": ending, **({"short": True} if any(s.get("short") for s in scenes) else {})})
-    if short_only:
+    if short_only and not series:
         scenes += [*short_only, {"kind": "end", "short_only": True, "narration": f"The full story is on {channel_name}." if channel_name else ""}]
+    scenes += parts
 
     used = []
     for s in scenes:
@@ -266,7 +268,8 @@ def build_story(source: str | Path, channel: str, story_id: str | None = None, c
         "id": sid,
         "channel": channel,
         "title": title[:100],
-        **({"short_title": board["short"]["title"][:90]} if short_only and board["short"].get("title") else {}),
+        **({"short_title": board["short"]["title"][:90]} if short_only and not series and board["short"].get("title") else {}),
+        **({"series": series} if series else {}),
         "summary": _short(d.get("summary") or d.get("angle") or "", 400),
         "ai_disclosure": True,
         "tags": [str(t) for t in (d.get("tags") or [])][:15],
@@ -274,6 +277,54 @@ def build_story(source: str | Path, channel: str, story_id: str | None = None, c
         "sources": sources,
         "scenes": scenes,
     }
+
+
+def series_scenes(got: dict, facts: dict, cited, dropped: list[str]) -> tuple[dict | None, list[dict]]:
+    """The Shorts series of a series-cut run as studio scenes: each part's lines become short_only scenes marked with
+    their part, in order. Parts 2 and 3 open on a title card that reads "PART n OF 3" with the recap under it; every
+    part ends on its end line ("Part n tomorrow." or "The full story is linked below."). A line that tells a fact
+    carries that fact's sources; when one has none, the whole series is left out, because a series with a part
+    missing breaks the chain."""
+    from . import episode
+
+    script = got.get("script") or {}
+    board = got.get("storyboard") or {}
+    plan = board.get("series")
+    if not plan and script.get("format") == episode.ENGINEERS_CUT and script.get("series"):
+        from .agents.content import series_lines  # a run without the studio's storyboard: plain text scenes
+
+        ser = script["series"]
+        lines = series_lines(ser, facts)
+        plan = {**{k: ser.get(k) for k in ("story", "name", "hashtag", "question")},
+                "parts": [{"part": p["part"], "of": p["of"], "title": p["title"], "scenes": [ln for ln in lines if ln["part"] == p["part"]]}
+                          for p in ser.get("parts") or []]}
+    if not plan or not plan.get("parts"):
+        return None, []
+    out: list[dict] = []
+    for part in plan["parts"]:
+        n, of = int(part["part"]), int(part["of"])
+        for ln in part.get("scenes") or []:
+            text = str(ln.get("text") or "").strip()
+            if not text:
+                continue
+            base = {"narration": text, "short_only": True, "part": n}
+            if ln.get("role") == "recap":
+                out.append({"kind": "title", "title": ln.get("label") or episode.part_label(n, of), "subtitle": _short(text, 80), **base})
+            elif ln.get("role") == "end":
+                out.append({"kind": "text", "text": _short(text, 60), **base})
+            else:
+                fids = [f for f in ln.get("fact_ids") or [] if f in facts]
+                sources, _ = cited(fids[:2])
+                if not sources:
+                    dropped.append(f"Shorts series left out: Part {n} has a line without a source ({_short(text, 60)})")
+                    return None, []
+                out.append({**scene_from_visual(ln.get("visual"), text, True), "fact": True, "sources": sources, **base})
+    if {sc["part"] for sc in out} != {int(p["part"]) for p in plan["parts"]}:
+        return None, []
+    meta = {"story": plan.get("story") or "", "name": plan.get("name") or "", "hashtag": plan.get("hashtag") or "",
+            "question": plan.get("question") or episode.DECIDE_TITLE,
+            "parts": [{"part": int(p["part"]), "of": int(p["of"]), "title": str(p.get("title") or "")[:100]} for p in plan["parts"]]}
+    return meta, out
 
 
 def to_yaml(story: dict) -> str:

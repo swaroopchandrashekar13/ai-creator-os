@@ -11,7 +11,9 @@ One long documentary of 12-20 minutes in six parts, and a three-part Shorts seri
 * Related video links chain the parts to each other and the last part to the full episode. YouTube has no API for
   them, so the release plan lists them for the owner to set in Studio by hand, day by day.
 
-Only this app's own channel (Fatal Flaws) uses it. Studio runs (params.channel) keep their own format."""
+This app's own channel (Fatal Flaws) uses it by default. A studio channel (params.channel, from yt-automation) uses it
+when its profile asks for it with episode: {format: series}; it then sends its own six-part descriptions, series and
+hashtags, so Hard Light, The Unseen Years and Fortune and Folly keep their own wedge and voice."""
 from __future__ import annotations
 
 import re
@@ -23,6 +25,7 @@ from .config import get_settings
 ENGINEERS_CUT = "engineers_cut"
 CLASSIC = "classic"
 FORMATS = (ENGINEERS_CUT, CLASSIC)
+STUDIO_SERIES = ("series", ENGINEERS_CUT)  # what a studio channel's profile writes under episode.format to ask for it
 
 # (part key, what it is) in the order the episode tells them
 PARTS = [
@@ -52,6 +55,14 @@ SERIES = [
 ]
 DEFAULT_SERIES = ("Fatal Flaws", "#FatalFlaws")
 
+STUDIO_RESEARCH_BRIEF = (
+    "This is a 12-20 minute documentary (1,800-3,000 words of narration), so it needs at least 40 checkable facts, "
+    "each with a source, covering: the decisive moment, number or decision; the figures that show how it worked (dates, "
+    "amounts, counts, times, distances); every documented warning, doubt or setback, who raised it, when, and what was "
+    "decided; the final hours or turning point, step by step where records allow; the outcome; and what changed because "
+    "of it. Prefer primary records: official reports, letters, filings, logs, transcripts and first-hand accounts."
+)
+
 RESEARCH_BRIEF = (
     "This is a 12-20 minute documentary (1,800-3,000 words of narration), so it needs at least 40 checkable facts, "
     "each with a source, covering: the decisive number or decision; the mechanism, with the figures for a simple "
@@ -64,10 +75,11 @@ PART_TITLE = re.compile(r"^(?P<story>.+?), Part (?P<n>\d)/(?P<of>\d): (?P<q>.+\?
 
 
 def episode_format(params: dict | None) -> str:
-    """The format a run makes. Studio runs (a channel from yt-automation) always keep their own."""
+    """The format a run makes. A studio run (a channel from yt-automation) makes the series cut only when its channel
+    profile asks for it (episode: {format: series}); otherwise it keeps the classic format."""
     p = params or {}
     if p.get("channel"):
-        return CLASSIC
+        return ENGINEERS_CUT if studio_episode(p["channel"]).get("format") in STUDIO_SERIES else CLASSIC
     # set when the run is created (config.apply_episode_format); runs from before this setting existed stay classic
     return p["episode_format"] if p.get("episode_format") in FORMATS else CLASSIC
 
@@ -76,13 +88,49 @@ def is_engineers_cut(params: dict | None) -> bool:
     return episode_format(params) == ENGINEERS_CUT
 
 
-def series_for(text: str) -> tuple[str, str]:
-    """(series name, hashtag) for a story, from its title and words."""
+def studio_episode(channel: dict | None) -> dict:
+    """The episode block a studio channel sent with its brief: format, wedge, parts, series."""
+    ep = (channel or {}).get("episode")
+    return ep if isinstance(ep, dict) else {}
+
+
+def research_brief(params: dict | None) -> str:
+    """What the research for a 12-20 minute episode has to find. Studio channels aren't all about engineering."""
+    p = params or {}
+    if not is_engineers_cut(p):
+        return ""
+    return STUDIO_RESEARCH_BRIEF if p.get("channel") else RESEARCH_BRIEF
+
+
+def parts_for(channel: dict | None = None) -> list[tuple[str, str]]:
+    """The six parts in order. A studio channel may describe each one in its own terms (the keys stay the same, so
+    the quality checks stay the same)."""
+    own = studio_episode(channel).get("parts") or {}
+    return [(k, " ".join(str(own[k]).split()) if isinstance(own, dict) and str(own.get(k) or "").strip() else what)
+            for k, what in PARTS]
+
+
+def channel_series(channel: dict | None) -> list[tuple[str, str, tuple[str, ...]]]:
+    """A studio channel's series as (name, hashtag, words that place a story in it)."""
+    out = []
+    for s in studio_episode(channel).get("series") or []:
+        if isinstance(s, dict) and s.get("name") and s.get("hashtag"):
+            tag = str(s["hashtag"]).strip()
+            words = tuple(str(w).lower() for w in s.get("words") or [] if str(w).strip())
+            out.append((str(s["name"]).strip(), tag if tag.startswith("#") else f"#{tag}", words))
+    return out
+
+
+def series_for(text: str, choices: list | None = None, default: tuple[str, str] | None = None) -> tuple[str, str]:
+    """(series name, hashtag) for a story, from its title and words. A studio channel passes its own series; a story
+    that matches none of them goes in its first series."""
     low = f" {text.lower()} "
-    for name, tag, words in SERIES:
+    for name, tag, words in (choices if choices else SERIES):
         if any(re.search(rf"\b{re.escape(w)}s?\b", low) for w in words):
             return name, tag
-    return DEFAULT_SERIES
+    if choices:
+        return choices[0][0], choices[0][1]
+    return default or DEFAULT_SERIES
 
 
 def end_line(n: int, of: int) -> str:
@@ -105,7 +153,7 @@ def spoken_lines(part: dict) -> list[str]:
     return [" ".join(str(x).split()) for x in out if x and str(x).strip()]
 
 
-def normalise_series(series: dict | None, verified_ids: set[str], story: str = "") -> dict | None:
+def normalise_series(series: dict | None, verified_ids: set[str], story: str = "", choices: list | None = None) -> dict | None:
     """Clean a series from the script writer or a research pack: number the parts, fix the titles' shape, keep only
     verified fact ids. None when there is no usable series."""
     if not isinstance(series, dict) or not isinstance(series.get("parts"), list):
@@ -127,7 +175,10 @@ def normalise_series(series: dict | None, verified_ids: set[str], story: str = "
             "fact_ids": [f for f in p.get("fact_ids") or [] if f in verified_ids],
         })
     name, tag = series.get("name"), series.get("hashtag")
-    if not (name and tag):
+    if choices:  # a studio channel's own series win over whatever the writer named
+        known = {n: t for n, t, _ in choices}
+        name, tag = (name, known[name]) if name in known else series_for(f"{story} {series.get('topic', '')}", choices)
+    elif not (name and tag):
         name, tag = series_for(f"{story} {series.get('topic', '')}")
     return {"story": story, "name": name, "hashtag": tag if str(tag).startswith("#") else f"#{tag}",
             "question": " ".join(str(series.get("question") or DECIDE_TITLE).split()), "parts": out}
