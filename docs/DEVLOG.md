@@ -1,5 +1,23 @@
 # Development log
 
+## 2026-12-24: films made from archive photographs (photo-doc), Vajont remade
+
+The owner's verdict on the uploaded films: template pictures, a flat voice, "only the thumbnails look real". So the Vajont
+film was made again from the start, by a new package that shares nothing with the automatic renderer. See
+[PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md); where the work stands is in [HANDOFF.md](HANDOFF.md).
+
+- `photo_doc/`: real public-domain photographs, slow cameras, marker ink on top, water added inside the pictures, and a
+  label on every one that says what is real. Cues hang on spoken words, so a new take moves the drawing with it.
+- `creator-os photo-doc`: the film, its Short, subtitles, a description with chapters, sources and photo credits.
+  Finished takes and shots are kept; a rerun draws only what changed.
+- Voices: Kyutai Pocket TTS (free, local), Kokoro, ElevenLabs (off, with a price before anything is sent) or the owner's
+  own recordings, for the whole film or one line (`--swap g8=recorded`). A recogniser checks the words of every take.
+- `ai_video.py` keeps scenes that show the disaster itself, or its victims, as drawings: footage of them made by a model
+  could pass for a record. `CREATOR_OS_VIDEO_GEN_REAL_EVENTS` turns that off.
+- `standard` GPU clips are planned at 450 GPU seconds, not 300: the Wan team's own table gives 535 s on one RTX 4090.
+- Optional dependencies (`pip install -e '.[photo-doc]'`): OpenCV (a camera move costs 2.8 ms a frame, 30 ms with
+  Pillow), cairo (smooth ink lines), SciPy (sound), sherpa-onnx (runs the voice and the recogniser without PyTorch).
+
 ## 2026-12-20: the engineer's cut and three-part Shorts series (growth strategy v2, Fatal Flaws)
 
 Fatal Flaws' Shorts brought about 99% of its ~6,500 views but almost no subscribers, and its 4-minute videos can't earn

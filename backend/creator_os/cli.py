@@ -33,6 +33,9 @@
                             write a run (id or folder) or research pack as a studio
                             story.yaml for one of the studio's channels; render and
                             upload it with: python -m studio make ID (yt-automation)
+  photo-doc [FILM] [--short] [--voice pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
+                            draw a documentary on archive photographs (docs/PHOTO_DOCUMENTARIES.md);
+                            --estimate shows what is left to make and its cost, --stills N a contact sheet
   gpu-status                the AI video endpoints and GPU machines on your RunPod account
   gpu-teardown [--profile NAME] [--yes]
                             remove a profile's RunPod endpoint or GPU machine
@@ -109,6 +112,16 @@ def main(argv=None):
     ex.add_argument("--channel", required=True, help="studio channel slug, e.g. the-unseen-years")
     ex.add_argument("--id", default="", help="story id (default: from the topic)")
     ex.add_argument("--out", default="", help="file or folder to write to (default: the studio's projects folder)")
+    pd = sub.add_parser("photo-doc", help="draw a documentary on archive photographs")
+    pd.add_argument("film", nargs="?", default="vajont")
+    pd.add_argument("--short", action="store_true", help="the film's vertical Short instead of the film")
+    pd.add_argument("--voice", default="pocket", choices=["pocket", "kokoro", "elevenlabs", "recorded"])
+    pd.add_argument("--swap", action="append", default=[], metavar="LINE=VOICE", help="give one line to another voice, e.g. g8=recorded")
+    pd.add_argument("--recordings", type=Path, help="folder with your own takes, one file per line (g8.wav)")
+    pd.add_argument("--estimate", action="store_true", help="what is left to make and what it costs; makes nothing")
+    pd.add_argument("--stills", type=int, metavar="N", help="a contact sheet of N frames instead of the film")
+    pd.add_argument("--workers", type=int, default=0, help="shots drawn at the same time (default: one per CPU)")
+    pd.add_argument("--get-models", action="store_true", help="download the local narrator and listener (about 480 MB)")
     sub.add_parser("gpu-status")
     gt = sub.add_parser("gpu-teardown")
     gt.add_argument("--profile")
@@ -200,6 +213,8 @@ def main(argv=None):
         peer_research(args.handle)
     elif args.cmd == "export-story":
         export_story(args)
+    elif args.cmd == "photo-doc":
+        photo_doc(args)
     elif args.cmd in ("gpu-setup", "gpu-status", "gpu-teardown"):
         from . import gpu_setup
 
@@ -216,6 +231,34 @@ def main(argv=None):
                 gpu_setup.teardown(args.profile, yes=args.yes, env_file=args.env_file)
         except (gpu_setup.SetupError, ValueError) as e:
             raise SystemExit(str(e))
+
+
+def photo_doc(args) -> None:
+    from .config import get_settings
+    from .photo_doc import models
+    from .photo_doc import narration as nar
+
+    if args.get_models:
+        return models.fetch()
+    try:
+        from .photo_doc import produce
+    except ImportError as e:
+        raise SystemExit(f"{e}. Install the drawing packages first: pip install -e '.[photo-doc]'") from None
+    film = produce.Film(args.film, short=args.short)
+    home = get_settings().data_dir / "photo-doc" / args.film
+    voices = [nar.PocketVoice(), nar.KokoroVoice(), nar.ElevenLabsVoice(), nar.RecordedVoice(args.recordings or home / "recordings")]
+    try:
+        swap = dict(x.split("=", 1) for x in args.swap)
+        if args.estimate:
+            print(json.dumps(nar.Narration(home / "takes", voices).estimate(film.lines, args.voice, swap), indent=2))
+            return None
+        listen = nar.Listener() if "listener" not in models.missing() else None
+        if args.stills:
+            print(produce.stills(film, voices, args.voice, swap, listen, args.stills))
+            return None
+        print(json.dumps(produce.make(film, voices, args.voice, swap, listen, workers=args.workers), indent=2))
+    except (nar.NarrationError, ValueError) as e:
+        raise SystemExit(str(e)) from None
 
 
 def export_story(args) -> None:

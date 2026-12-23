@@ -56,6 +56,8 @@ Claude Code or Codex drive the whole pipeline from a chat: research, scripts, ti
 - [docs/SETUP.md](docs/SETUP.md): Google Cloud / YouTube OAuth, Gemini key, deployment
 - [docs/SUBSCRIPTION_LLM.md](docs/SUBSCRIPTION_LLM.md): Claude / ChatGPT plan via Claude Code, Codex and MCP
 - [docs/SECURITY.md](docs/SECURITY.md): secrets, auth, what the system will never do
+- [docs/HANDOFF.md](docs/HANDOFF.md): where the work stands; read it first in a new chat
+- [docs/PHOTO_DOCUMENTARIES.md](docs/PHOTO_DOCUMENTARIES.md): films made from archive photographs with drawing on top (`creator-os photo-doc`)
 - [docs/COSTS.md](docs/COSTS.md): free-first providers, budgets, auto-pause
 - [docs/AI_VIDEO.md](docs/AI_VIDEO.md): optional AI video clips on a rented GPU (off by default; `python -m creator_os.cli gpu-setup --profile budget` sets up the cheapest option, an hourly RunPod GPU rented per run, in one command)
 - [docs/OPERATIONS.md](docs/OPERATIONS.md): running, approving, recovering, scheduling

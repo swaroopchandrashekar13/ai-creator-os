@@ -1,0 +1,99 @@
+{
+ "checked": "Every page below was read on 24 December 2026. All are marked public domain on Wikimedia Commons.",
+ "sources": [
+  "Manenti et al., 3D WCSPH modelling of landslide-water dynamics during 1963 Vajont disaster, Scientific Reports, 2024, https://www.nature.com/articles/s41598-024-77922-5",
+  "3D simulation of Vajont disaster. Part 2: Multi-failure scenarios, Politecnico di Milano (the 1961-62 test table, after Ghetti 1962), https://re.public.polimi.it/retrieve/da280ad8-07d7-4e4d-b0c5-7e7a43b3a5ae/11311-1155860_Cremonesi.pdf",
+  "E. Pierobon, degree thesis, University of Padua (section 1.1.5: the model at Nove, how the gravel was held, released and pulled), https://thesis.unipd.it/bitstream/20.500.12608/18409/1/Tesi_Pierobon_Eleonora.pdf",
+  "Manenti et al., Vajont Disaster: SPH Modeling of the Postevent 2D Experiments, Journal of Hydraulic Engineering, 2016 (the Padua tests of 1968), https://ascelibrary.org/doi/10.1061/%28ASCE%29HY.1943-7900.0001111",
+  "Genevois and Ghirotti, The 1963 Vaiont Landslide, 2005, https://damfailures.org/sites/default/files/wp-content/uploads/2019/02/Genevois2005.pdf",
+  "Italy's Civil Protection Department, The Vajont landslide, https://servizio-nazionale.protezionecivile.gov.it/en/pagina-base/vajont-landslide/",
+  "Biographical notes of Tina Merlin, https://tinamerlin.it/?p=2439"
+ ],
+ "photos": {
+  "model": {
+   "shows": "The scale model at Nove, 1961 to 1963",
+   "author": "unknown photographer, Augusto Ghetti archive",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Simulazione_frana_Vajont.jpg"
+  },
+  "lake63": {
+   "shows": "The dam and the lake, early 1960s",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Invaso_Vajont_estate_1963.jpg",
+   "note": "Commons gives September 1963 for this file and 1960 for a second copy of the same picture, so the film says early 1960s."
+  },
+  "gorge": {
+   "shows": "The gorge before the dam, postcard, before 1959",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Vista_della_gola_del_Vajont_prima_della_costruzione_della_diga.jpg"
+  },
+  "aerial60": {
+   "shows": "The valley from the air, 1960",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Valle_del_Vajont_1960.jpg"
+  },
+  "upstream": {
+   "shows": "The dam and the landslide behind it, 1963",
+   "author": "US Army",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Vajont_Dam_landslide.jpg"
+  },
+  "before": {
+   "shows": "Longarone, 1960",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Longarone_disastro.jpg"
+  },
+  "after": {
+   "shows": "Longarone, 1963",
+   "author": "US Army",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Longarone_disastro.jpg"
+  },
+  "cake": {
+   "shows": "The cake the company had made, 1960",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Torta_del_Vajont_(1960).jpg"
+  },
+  "crest60": {
+   "shows": "People on the crest of the dam, 1960",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Vajont_Diga_1960.jpg"
+  },
+  "erto": {
+   "shows": "Erto above the lake, 1960",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Diga_del_Vajont_1960.jpg"
+  },
+  "tower": {
+   "shows": "Pirago after the wave, October 1963",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Longarone_Pirago.jpg"
+  },
+  "dam63": {
+   "shows": "The dam after the wave, 1963",
+   "author": "US Army",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Diga_Vajont_1963.jpg"
+  },
+  "damclose": {
+   "shows": "The dam after the wave, 1963",
+   "author": "Italian fire service (Ispettorato Vigili del Fuoco)",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Vajont_Dam_after_October_9_1963.jpg"
+  },
+  "behind": {
+   "shows": "Behind the dam after the slide, 10 October 1963",
+   "author": "unknown photographer",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Vajont_Dam_1963.jpg"
+  }
+ }
+}

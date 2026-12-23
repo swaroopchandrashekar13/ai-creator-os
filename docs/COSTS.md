@@ -14,6 +14,12 @@ Your own costs are the host machine (CPU, ~25 MB storage per finished 6-minute
 video plus about the same in intermediates) and electricity or VM time. Measured on
 4 CPU cores: a 6-minute video plus two Shorts took about 8 minutes end to end; a 3-minute video plus two Shorts took about 3 minutes.
 
+## Documentaries on archive photographs: $0
+
+`creator-os photo-doc` ([PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md)) uses public-domain photographs, a local
+narrator and sound made from scratch. The only paid option is ElevenLabs for the voice, off by default;
+`--estimate` shows its price for a film, in dollars and rupees, before anything is sent.
+
 ## Optional AI video clips
 
 Off by default. The cheapest option, and the recommended first one, is the `budget` profile: an
@@ -21,8 +27,8 @@ RTX 4090 rented by the hour on RunPod's Community Cloud ($0.34/hour, about ₹32
 while a run needs it, with AI footage for up to 15 key scenes. Estimated at about $0.17 (₹16) per
 6-minute video and about $0.11 (₹10) for a Short on its own; these are planning figures until
 `gpu-setup --profile budget` measures a test clip. On the serverless profiles, clips cost
-roughly $0.09 (`fast`), $0.17 (`standard`) or $1.00 (`high`) each at RunPod's December 2026 prices,
-so about $5 (`fast`) or $9 (`standard`) for a 6-minute video before the cap. `gpu-setup` measures the real
+roughly $0.09 (`fast`), $0.24 (`standard`) or $1.00 (`high`) each at RunPod's December 2026 prices,
+so about $5 (`fast`) or $13 (`standard`) for a 6-minute video before the cap. `gpu-setup` measures the real
 figure with a test clip. Each video is capped at `CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO`
 ($5) and GPU spending at `CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD` ($40) a month. When those don't
 cover every clip, the app picks which scenes get AI footage before sending anything (picture

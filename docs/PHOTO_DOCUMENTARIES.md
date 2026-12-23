@@ -1,0 +1,61 @@
+# Documentaries on archive photographs
+
+`creator_os/photo_doc` makes a film from real photographs with a pen drawing on top. It exists because the automatic
+films looked like templates: one ruler and one dam in every scene, and a voice that read. Here every film has its own
+script, its own shots and its own sound, and only the tools are shared.
+
+## Make the film
+
+```bash
+cd backend
+pip install -e '.[photo-doc]'
+creator-os photo-doc --get-models        # the narrator and the listener, about 480 MB to download, once
+creator-os photo-doc vajont --stills 24  # a contact sheet, to look at first
+creator-os photo-doc vajont              # the film:  data/photo-doc/vajont/vajont.mp4, .srt and .txt (description)
+creator-os photo-doc vajont --short      # the vertical Short
+```
+
+Everything runs on your CPU and costs nothing. Stop it whenever you like: finished takes and shots stay, and the next run
+carries on.
+
+## Change the voice
+
+```bash
+creator-os photo-doc vajont --swap g8=recorded             # you say line g8, she says the rest
+creator-os photo-doc vajont --voice recorded               # you say everything
+creator-os photo-doc vajont --voice elevenlabs --estimate  # what that would cost, in dollars and rupees; sends nothing
+```
+
+Your own takes go in `data/photo-doc/vajont/recordings/`, one file a line (`g8.wav`, `g8.m4a`). The line names and the
+words are in `films/vajont/script.py`. A take is stored under the voice that made it, so switching back is free.
+
+After a voice change, only the shots whose cues moved are drawn again, and after a change to the drawings only the shots
+that use the changed code. That works because a cue is tied to a word ("when
+she says *crack*"), never to a second on a clock, and because a shot is drawn in its own time, not the film's.
+
+| Voice | Cost | Notes |
+| --- | --- | --- |
+| `pocket` | free | Copies the pace of a reference clip. Up to six tries a line; a speech recogniser picks the take that says the right words. Put a clean minute of your own voice in `backend/models/narrator.wav` and it narrates as you. |
+| `recorded` | free | You. The only one that is not a synthetic voice. |
+| `kokoro` | free | The app's older voice. |
+| `elevenlabs` | paid | Off until `CREATOR_OS_ALLOW_PAID_CALLS`, a budget, a voice ID and a price per 1,000 characters are set. A request that breaks off is never repeated by itself. |
+
+## Make another film
+
+Copy `films/vajont` and replace the content:
+
+- `script.py`: one `Line` each: name, words, the pause after it. No fixed parts and no fixed length: let the story decide.
+- `photos.json` and `photos/`: every picture needs its page, author and licence. The tests refuse one without.
+- `shots.py`: `SHOTS` lists which line each shot starts with. A shot is one function that draws frame `T`.
+- `score.py`: the sound, tied to the same words.
+
+`tests/test_photo_doc.py` checks a new film without being told about it if you add it to `FILMS`.
+
+## House rules
+
+1. A black-and-white picture is a real photograph and says so, with what we added ("Water drawn in by hand").
+2. Nothing drawn may pass for footage. That is also why `ai_video.py` no longer asks a video model for the disaster itself.
+3. On-screen dates come from the photograph's own record. If the record is unsure, the label is too ("early 1960s").
+4. The person who died is never the punchline: no music, no drawing, no text effect on that shot.
+5. No effect may hide a word. The mix pushes everything 10 dB under the voice while she speaks (`make_room` in `sound.py`).
+6. No empty board and no chart for more than about half a minute: cut to a photograph.

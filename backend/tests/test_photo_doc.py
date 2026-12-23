@@ -1,0 +1,376 @@
+"""Documentaries on archive photographs: swapping voices, redrawing only what changed, and the honesty rules."""
+import inspect
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+for package in ("cv2", "cairocffi", "scipy", "soundfile"):
+    pytest.importorskip(package, reason="pip install -e '.[photo-doc]'")
+
+from creator_os import costs  # noqa: E402
+from creator_os.config import reset_settings  # noqa: E402
+from creator_os.photo_doc import kit, produce  # noqa: E402
+from creator_os.photo_doc import narration as nar  # noqa: E402
+from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
+
+FILMS = [produce.Film("vajont"), produce.Film("vajont", short=True)]
+
+
+class Hum(nar.Voice):
+    """Says every line as a tone, a third of a second a word, and counts how often it was asked."""
+
+    def __init__(self, name="hum", hz=200.0, pace=0.33):
+        self.name, self.hz, self.pace, self.asked = name, hz, pace, []
+
+    def settings(self, line):
+        return {"hz": self.hz}
+
+    def speak(self, line, attempt):
+        self.asked.append(line.id)
+        n = int(len(nar.spoken(line.text)) * self.pace * nar.RATE)
+        return 0.3 * np.sin(2 * np.pi * self.hz * np.arange(n) / nar.RATE).astype("float32"), nar.RATE
+
+
+LINES = [nar.Line("a1", "See this valley? It isn't real."), nar.Line("a2", "It's a model.", 0.8), nar.Line("a3", "That is gravel.")]
+
+
+# ------------------------------------------------------------------------------------------------ voices
+def test_moving_a_line_to_another_voice_makes_only_that_line_again(tmp_path):
+    hum, own = Hum(), Hum("own", 300)
+    n = nar.Narration(tmp_path, [hum, own])
+    first = n.takes(LINES, "hum")
+    assert hum.asked == ["a1", "a2", "a3"] and not any(t.cached for t in first)
+    mixed = n.takes(LINES, "hum", {"a2": "own"})
+    assert own.asked == ["a2"] and hum.asked == ["a1", "a2", "a3"] and [t.voice for t in mixed] == ["hum", "own", "hum"]
+    back = n.takes(LINES, "hum")  # and moving it back costs nothing
+    assert all(t.cached for t in back) and own.asked == ["a2"] and [t.audio for t in back] == [t.audio for t in first]
+
+
+def test_a_changed_sentence_is_recorded_again_and_the_others_are_not(tmp_path):
+    hum = Hum()
+    n = nar.Narration(tmp_path, [hum])
+    n.takes(LINES, "hum")
+    n.takes([LINES[0], nar.Line("a2", "It's a small model."), LINES[2]], "hum")
+    assert hum.asked == ["a1", "a2", "a3", "a2"]
+
+
+def test_your_own_recording_drops_in_next_to_the_synthetic_voice(tmp_path):
+    import soundfile as sf
+
+    rec = tmp_path / "recordings"
+    rec.mkdir()
+    n = nar.Narration(tmp_path / "takes", [Hum(), nar.RecordedVoice(rec)])
+    with pytest.raises(nar.NarrationError, match="Record line a2"):
+        n.takes(LINES, "hum", {"a2": "recorded"})
+    tone = 0.2 * np.sin(2 * np.pi * 220 * np.arange(48000) / 48000)
+    sf.write(rec / "a2.wav", tone, 48000)
+    take = n.takes(LINES, "hum", {"a2": "recorded"})[1]
+    assert take.voice == "recorded" and 0.9 < take.seconds < 1.2 and [w for w, _ in take.words] == ["its", "a", "model"]
+    sf.write(rec / "a2.wav", np.tile(tone, 2), 48000)  # recorded again: the new file is noticed by itself
+    assert n.takes(LINES, "hum", {"a2": "recorded"})[1].seconds > 1.8
+
+
+def test_a_stopped_recording_leaves_no_take_that_looks_finished(tmp_path, monkeypatch):
+    n = nar.Narration(tmp_path, [Hum()])
+    monkeypatch.setattr(nar.os, "replace", lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        n.take(LINES[0], "hum")
+    monkeypatch.undo()
+    assert not n.path(LINES[0], "hum").exists() and not n.take(LINES[0], "hum").cached
+
+
+class Code:
+    """A voice and a listener that understand each other: every word is a steady level, so what was said can be read back."""
+
+    def __init__(self):
+        self.words = []
+
+    def say(self, words):
+        self.words += [w for w in words if w not in self.words]
+        beat, gap = np.ones(int(0.30 * nar.RATE), "f4"), np.zeros(int(0.05 * nar.RATE), "f4")
+        return np.concatenate([x for w in words for x in (beat * (0.1 + 0.02 * self.words.index(w)), gap)][:-1])
+
+    def __call__(self, a, sr):
+        on = np.flatnonzero(np.diff(np.concatenate([[0], (np.abs(a) > 0.05).astype(int), [0]])))
+        return [(self.words[round((float(np.median(a[i:j])) - 0.1) / 0.02)], i / sr) for i, j in zip(on[::2], on[1::2]) if j - i > 0.1 * sr]
+
+
+class Swallower(nar.Voice):
+    """Loses the first word after every full stop, as the real one sometimes loses a first sound."""
+
+    name, takes, hurries = "swallower", 2, True
+
+    def __init__(self, code):
+        self.code = code
+
+    def speak(self, line, attempt):
+        first, *rest = nar.sentences(line.text)
+        return self.code.say(nar.spoken(first) + [w for s in rest for w in nar.spoken(s)[1:]]), nar.RATE
+
+
+def test_a_line_that_loses_words_is_said_sentence_by_sentence(tmp_path):
+    code = Code()
+    n = nar.Narration(tmp_path, [Swallower(code)], listen=code)
+    line = nar.Line("d4", "People had warned them. They took her to court.")
+    take = n.take(line, "swallower")
+    import soundfile as sf
+
+    assert [w for w, _ in code(*sf.read(take.audio))] == nar.spoken(line.text)
+
+
+def test_pauses_are_added_and_nothing_is_cut_away():
+    code = Code()
+    words = ["people", "had", "warned", "them", "they", "took", "her", "to", "court"]
+    a = code.say(words)
+    b, pause = nar.breathe(a, nar.RATE, "People had warned them. They took her to court.", code(a, nar.RATE))
+    assert [w for w, _ in code(b, nar.RATE)] == words and 0.38 < pause < 0.45
+    assert len(b) - len(a) == pytest.approx(0.35 * nar.RATE, rel=0.1)
+    assert np.abs(b).sum() == pytest.approx(np.abs(a).sum(), rel=0.01)  # every sound is still there
+
+
+def test_elevenlabs_asks_nobody_until_paid_calls_and_a_budget_are_set(tmp_path, monkeypatch):
+    import httpx
+
+    sent = []
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: sent.append(k) or httpx.Response(200, content=(np.zeros(nar.RATE, np.int16) + 3000).tobytes()))
+    env = {"ELEVENLABS_API_KEY": "k", "ELEVENLABS_VOICE_ID": "voice", "ELEVENLABS_USD_PER_1000_CHARS": "0.2"}
+    for k, v in env.items():
+        monkeypatch.setenv(f"CREATOR_OS_{k}", v)
+    reset_settings()
+    n = nar.Narration(tmp_path, [nar.ElevenLabsVoice()])
+    cost = n.estimate(LINES, "elevenlabs")
+    chars = sum(len(x.text) for x in LINES)
+    assert cost["characters"] == chars and cost["usd"] == round(chars * 0.0002, 4) and cost["inr"] == round(chars * 0.0002 * 93, 2)
+    assert "Paid calls are off" in cost["blocked"][0]
+    with pytest.raises(nar.NarrationError, match="Paid calls are off"):
+        n.takes(LINES, "elevenlabs")
+    monkeypatch.setenv("CREATOR_OS_ALLOW_PAID_CALLS", "true")
+    reset_settings()
+    with pytest.raises(costs.BudgetExceeded):
+        n.takes(LINES, "elevenlabs")
+    assert not sent
+    monkeypatch.setenv("CREATOR_OS_DAILY_BUDGET_USD", "1")
+    monkeypatch.setenv("CREATOR_OS_MONTHLY_BUDGET_USD", "1")
+    reset_settings()
+    n.takes(LINES, "elevenlabs")
+    n.takes(LINES, "elevenlabs")
+    assert len(sent) == 3 and costs.spent_today() == pytest.approx(chars * 0.0002, abs=1e-5)
+
+
+def test_a_broken_paid_request_is_not_repeated_by_itself(tmp_path, monkeypatch):
+    import httpx
+
+    calls = []
+
+    def cut_off(*a, **k):
+        calls.append(1)
+        raise httpx.ReadTimeout("gone")
+
+    monkeypatch.setattr(httpx, "post", cut_off)
+    for k, v in {"ELEVENLABS_API_KEY": "k", "ELEVENLABS_VOICE_ID": "voice", "ELEVENLABS_USD_PER_1000_CHARS": "0.2", "ALLOW_PAID_CALLS": "true",
+                 "DAILY_BUDGET_USD": "1", "MONTHLY_BUDGET_USD": "1", "DATA_DIR": str(tmp_path / "data")}.items():
+        monkeypatch.setenv(f"CREATOR_OS_{k}", v)
+    reset_settings()
+    n = nar.Narration(tmp_path, [nar.ElevenLabsVoice()])
+    for expected in ("broke off on line a1", "last request for a1 broke off"):
+        with pytest.raises(nar.NarrationError, match=expected):
+            n.takes(LINES, "elevenlabs")
+    assert len(calls) == 1
+
+
+# ------------------------------------------------------------------------------------------------ time
+def test_every_written_word_gets_a_time_even_if_the_listener_misheard_it():
+    heard = [("the", 0.1), ("lake", 0.4), ("rose", 0.9), ("seven", 1.6), ("hundred", 1.9)]
+    times = nar.word_times("The lake rose past seven hundred.", heard, 2.4)
+    assert [w for w, _ in times] == ["the", "lake", "rose", "past", "seven", "hundred"]
+    assert times[3][1] == pytest.approx(1.25) and [t for _, t in times] == sorted(t for _, t in times)
+
+
+def test_subtitles_keep_sentences_whole_and_rows_short(tmp_path):
+    takes = nar.Narration(tmp_path, [Hum()]).takes(script.LINES, "hum")
+    srt = nar.subtitles(nar.timeline(takes))
+    rows = [r for block in srt.strip().split("\n\n") for r in block.split("\n")[2:]]
+    assert max(map(len, rows)) <= 48 and "“absolute safety”" in srt.replace("\n", " ") and "Vah-yont" not in srt
+
+
+# ------------------------------------------------------------------------------------------------ the film
+@pytest.fixture(scope="module")
+def drawer(tmp_path_factory):
+    return tmp_path_factory.mktemp("takes")
+
+
+def table(film, drawer, slow=()):
+    """Word times for a whole film without recording it. Lines in `slow` are read more slowly."""
+    n = nar.Narration(drawer, [Hum(), Hum("slow", 250, 0.6)])
+    return nar.timeline(n.takes(film.lines, "hum", dict.fromkeys(slow, "slow")))
+
+
+@pytest.mark.parametrize("film", FILMS, ids=["film", "short"])
+def test_every_cue_hangs_on_a_word_that_is_really_said(film):
+    said = {x.id: nar.spoken(x.text) for x in film.lines}
+    for part in ("shots", "score"):
+        for line, w, n in re.findall(r'\b(?:word|w)\("(\w+)", "(\w+)"(?:, (\d))?\)', inspect.getsource(film.module(part))):
+            assert line in said, f"{part}: no line {line}"
+            assert sum(x.startswith(w) for x in said[line]) > int(n or 0), f"{part}: line {line} doesn't say {w}"
+
+
+def test_a_slower_line_redraws_only_the_shots_that_use_it(drawer):
+    film = FILMS[0]
+    before, after = table(film, drawer), table(film, drawer, slow=("a6",))
+    old = {s.name: produce.fingerprint(film, before, s) for s in film.plan(before)}
+    new = {s.name: produce.fingerprint(film, after, s) for s in film.plan(after)}
+    assert {k for k in old if old[k] != new[k]} == {"small"}
+
+
+def test_only_the_code_a_shot_leans_on_can_redraw_it():
+    source = """
+P = {}
+SHORE = [(1, 2)]
+P["lake"] = 1
+def wave(t): return t * len(SHORE)
+def lake(T): return wave(T) + P["lake"]
+def town(T): SHORE = 5; return SHORE
+"""
+    lake, town = produce.code_of("lake", source), produce.code_of("town", source)
+    for change in (("t * len", "2 * t * len"), ("[(1, 2)]", "[(1, 3)]"), ('P["lake"] = 1', 'P["lake"] = 2')):
+        assert produce.code_of("lake", source.replace(*change)) != lake, "it leans on this, so it has to be drawn again"
+        assert produce.code_of("town", source.replace(*change)) == town, "it only has a name in common with this"
+    assert produce.code_of("lake", source + "\ndef box(x): return x") == lake, "a new helper is nobody's business yet"
+
+
+def test_a_shot_looks_the_same_wherever_it_sits_in_the_film(drawer):
+    film = FILMS[0]
+    frames = []
+    for slow in ((), ("a6",)):
+        tl = table(film, drawer, slow)
+        shot = next(s for s in film.plan(tl) if s.name == "lowering")
+        frames.append(produce.draw(film, tl, shot, 40).copy())
+    assert np.array_equal(*frames)
+
+
+def test_every_shot_can_be_drawn(drawer):
+    film = FILMS[0]
+    tl = table(film, drawer)
+    for shot in film.plan(tl):
+        for j in (0, shot.frames // 2, shot.frames - 1):
+            f = produce.draw(film, tl, shot, j)
+            assert f.shape == (1080, 1920, 3) and f.dtype == np.uint8, shot.name
+
+
+def test_the_short_is_drawn_for_a_phone(tmp_path):
+    """In its own process, because one process draws one picture size."""
+    code = f"""
+import sys; sys.path.insert(0, {str(Path(__file__).parent)!r})
+from pathlib import Path
+from test_photo_doc import FILMS, produce, table
+film = FILMS[1]; tl = table(film, Path({str(tmp_path)!r}))
+for s in film.plan(tl):
+    for j in (0, s.frames // 2, s.frames - 1): assert produce.draw(film, tl, s, j).shape == (1920, 1080, 3), s.name
+print("drawn")"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=Path(__file__).parents[1])
+    assert r.stdout.strip().endswith("drawn"), r.stderr[-2000:]
+
+
+# ------------------------------------------------------------------------------------------------ honesty
+def test_every_photograph_has_a_source_and_a_free_licence():
+    here = Path(produce.__file__).parent / "films" / "vajont"
+    info = json.loads((here / "photos.json").read_text(encoding="utf-8"))["photos"]
+    on_disk = {p.stem for p in (here / "photos").glob("*.jpg")}
+    used = {n for n in re.findall(r'"([a-z0-9]+)"', inspect.getsource(FILMS[0].module("shots"))) if n in on_disk}
+    assert on_disk == set(info) == used, "a photograph is missing its source, or is no longer used"
+    for name, p in info.items():
+        assert p["licence"] in ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0") and p["page"].startswith("https://") and p["author"] and p["shows"], name
+
+
+@pytest.mark.parametrize("film", FILMS, ids=["film", "short"])
+def test_a_shot_that_shows_a_photograph_says_what_it_is(film, drawer):
+    m = film.module("shots")
+    for _, _, f in m.SHOTS:
+        code = inspect.getsource(f)
+        if re.search(r"\b(pic|pool|lakeside|SCAR|CAKE)\b|P\[", code) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
+            assert re.search(r"Real (aerial )?photograph", code), f"{f.__name__} shows a photograph without a label"
+        if re.search(r"\b(surge|SCAR|streams)\b", code):
+            assert re.search(r"drawn in|drawing on top", code), f"{f.__name__} draws water or rock on a photograph without saying so"
+
+
+def test_the_description_credits_photographs_voice_and_what_was_added(drawer):
+    film = FILMS[0]
+    voice = Hum()
+    voice.credit = "Voice: a tone generator."
+    takes = nar.Narration(drawer, [voice]).takes(film.lines, "hum")
+    tl = nar.timeline(takes)
+    film.open(tl)
+    text = produce.description(film, takes, {"hum": voice}, tl)
+    assert "0:00 The test" in text and re.search(r"\d:\d\d Your turn", text)
+    assert "US Army" in text and "commons.wikimedia.org" in text and "drawn on top by us" in text and "synthetic voice" in text and "tone generator" in text
+
+
+def test_scripts_give_people_and_numbers_plainly():
+    text = " ".join(x.caption or x.text for x in [*script.LINES, *short_script.LINES])
+    assert "1,917 people died" in text and "Tina Merlin" in text and "Longarone" in text
+
+
+def test_the_kit_refuses_a_cue_that_is_never_spoken(drawer):
+    kit.use_timeline(table(FILMS[0], drawer))
+    with pytest.raises(KeyError, match="doesn't say 'banana'"):
+        kit.word("c1", "banana")
+
+
+def test_a_run_that_was_stopped_carries_on_where_it_was(tmp_path, monkeypatch, drawer):
+    film, whole = FILMS[0], produce.Film.plan
+    tl = table(film, drawer)
+    monkeypatch.setattr(produce.Film, "plan", lambda self, tl: whole(self, tl)[14:16])  # two shots are enough
+    plan = film.plan(tl)
+    files = [tmp_path / f"{s.name}-{produce.fingerprint(film, tl, s)}.mp4" for s in plan]
+    files[0].write_bytes(b"finished earlier")
+    monkeypatch.setattr(produce, "frames_in", lambda f: {files[0]: plan[0].frames, files[1]: 3}.get(f, 0))  # the second one broke off
+    files[1].write_bytes(b"half a shot")
+    drawn = []
+    monkeypatch.setattr(produce.mp, "get_context", lambda _: type("Context", (), {"Pool": lambda self, n: FakePool(drawn)})())
+    assert produce.shots(film, tl, tmp_path) == files
+    assert drawn == [plan[1].name] and files[0].read_bytes() == b"finished earlier"
+
+
+class FakePool:
+    """Stands in for the worker processes: writes the file a worker would write."""
+
+    def __init__(self, drawn):
+        self.drawn = drawn
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def apply_async(self, f, args):
+        film, tl, k, out = args[0]
+        shot = film.plan(tl)[k]
+        self.drawn.append(shot.name)
+        Path(out).write_bytes(b"new")
+        return type("R", (), {"get": lambda self: {"shot": shot.name, "frames": shot.frames, "seconds": 0.1}})()
+
+
+def test_no_effect_can_drown_a_word():
+    from creator_os.photo_doc import sound
+
+    t = np.arange(4 * sound.SR) / sound.SR
+    voice = np.where((t > 1) & (t < 2), 0.2 * np.sin(2 * np.pi * 700 * t), 0)
+    landslide = np.random.default_rng(1).normal(0, 0.4, len(t))
+    gain = sound.make_room(landslide, voice)
+    level = lambda x, a, b: 20 * np.log10(np.sqrt((sound.bp(x, 300, 3400)[int(a * sound.SR) : int(b * sound.SR)] ** 2).mean()))
+    assert level(landslide, 1.2, 1.8) > level(voice, 1.2, 1.8), "without help the landslide is the louder one"
+    assert level(landslide * gain, 1.2, 1.8) < level(voice, 1.2, 1.8) - 8
+    assert gain[: int(0.5 * sound.SR)].min() > 0.99 and gain[int(3 * sound.SR) :].min() > 0.99, "and where nobody speaks it is left alone"
+
+
+def test_silence_after_a_loud_passage_stays_a_number():
+    from creator_os.photo_doc import sound
+
+    x = np.concatenate([np.random.default_rng(2).normal(0, 0.5, 200_000), np.zeros(200_000)])
+    assert np.isfinite(sound.rms(x, 4800)).all(), "one NaN here used to reach every sample of the film"
