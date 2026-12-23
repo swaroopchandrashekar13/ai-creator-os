@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     # assistant hands the call to a chat (Claude Desktop, Claude Code, Codex) connected over MCP.
     # Providers that aren't installed or connected are skipped, so the order is safe to keep.
     llm_chain: str = "claude_code,codex,assistant,gemini,openrouter,bedrock,offline"
+    elevenlabs_api_key: SecretStr = SecretStr("")
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model: str = "eleven_multilingual_v2"
+    elevenlabs_usd_per_1000_chars: float = 0.0
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model_fast: str = "gemini-2.5-flash"
     gemini_model_smart: str = "gemini-2.5-pro"

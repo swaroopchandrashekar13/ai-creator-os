@@ -310,7 +310,7 @@ def video_analytics(youtube_video_id: str, start: str, end: str) -> dict:
     from googleapiclient.discovery import build
 
     ya = build("youtubeAnalytics", "v2", credentials=credentials(), cache_discovery=False)
-    metrics = "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,likes,comments,shares"
+    metrics = "views,engagedViews,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,likes,comments,shares"
     r = ya.reports().query(ids="channel==MINE", startDate=start, endDate=end, metrics=metrics, filters=f"video=={youtube_video_id}").execute()
     headers = [h["name"] for h in r.get("columnHeaders", [])]
     rows = r.get("rows") or [[0] * len(headers)]

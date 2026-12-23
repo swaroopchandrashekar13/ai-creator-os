@@ -2,6 +2,7 @@
 clips), video editing (assembly + mix + captions), Shorts and thumbnails."""
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -40,14 +41,25 @@ def _asset(run_id, kind, path, provider, license, **meta):
 def synthesize_lines(texts: list[str], out_dir: Path, prefix: str, run_id: str) -> dict:
     """Synthesize each sentence separately -> exact sentence timings.
     Returns {"wav": path, "duration": s, "sentences": [{text,start,end}], "provider": name}."""
+    lock = run_dir(run_id) / "editor.json"
+    review = load_json(lock) if lock.exists() else {}
     tts = TTSChain()
+    if review.get("voice") == "kokoro":
+        tts.providers = [p for p in tts.providers if p.name == "kokoro"]
     out_dir.mkdir(parents=True, exist_ok=True)
     parts, t, provider = [], 0.0, None
     sent_list = [s for txt in texts for s in sentences(txt)]
     segs = []
     for i, snt in enumerate(sent_list):
         wav = out_dir / f"{prefix}_{i:03d}.wav"
-        dur, provider = tts.synthesize(snt, wav)
+        if review.get("voice") in ("recorded", "elevenlabs"):
+            name = f"{prefix}_{i:03d}"
+            wav = lock.parent / "mastered" / (name + ".wav")
+            if not review.get("rights") or hashlib.sha256(wav.read_bytes()).hexdigest() != review["files"][name]:
+                raise NonRetryable(f"Unapproved narration file {name}")
+            dur, provider = probe_duration(wav), review["voice"]
+        else:
+            dur, provider = tts.synthesize(snt, wav)
         segs.append({"path": str(wav), "start": t})
         parts.append({"text": snt, "start": round(t, 3), "end": round(t + dur, 3)})
         t += dur + SENTENCE_GAP
@@ -90,7 +102,7 @@ class VoiceGenerationAgent(Agent[VoiceIn, VoiceOut]):
                 scenes.append({"id": sc["id"], "wav": None, "speech_s": 0.0, "duration": sc["min_duration"], "sentences": []})
         total = sum(s["duration"] for s in scenes)
         path = save_json(vdir / "manifest.json", {"scenes": scenes, "total_s": total, "provider": provider})
-        _asset(run_id, "audio", vdir, provider or "none", TTS_LICENSES.get(provider or "", {}), scenes=len(scenes))
+        _asset(run_id, "audio", vdir, provider or "none", TTS_LICENSES.get(provider or "", {"license": "Owner confirmed usage rights", "commercial_use": True} if provider in ("recorded", "elevenlabs") else {}), scenes=len(scenes))
         return VoiceOut(manifest_path=path, total_s=round(total, 2), provider=provider or "none")
 
 
@@ -284,7 +296,8 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
         st = get_settings()
         script = load_json(p.script_path)
         facts = {f["id"]: f for f in load_json(p.verified_path)["facts"]}
-        beats = {fid: b["text"] for s in script["sections"] for b in s["beats"] for fid in b.get("fact_ids", [])}
+        beats = {fid: b["text"] for s in script["sections"] if s.get("part") != "sources"
+                 for b in s["beats"] for fid in b.get("fact_ids", [])}
         theme = _theme_dict(_brand())
         board = [sc for sc in load_json(p.storyboard_path)["scenes"] if sc["kind"] == "narration"] if p.storyboard_path else []
         made, rejected = [], []
@@ -296,8 +309,8 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 break
             spoken = [str(x).strip() for x in plan.get("lines") or [] if str(x).strip()]  # written for the Short: short and in order
             ids, said = [], set()
-            for f in plan["fact_ids"]:  # two facts told in one beat would speak that beat twice
-                if f in facts and (beats.get(f) or f) not in said:
+            for f in plan["fact_ids"]:  # deduplicate only when reading the original beats aloud
+                if f in facts and (spoken or (beats.get(f) or f) not in said):
                     ids.append(f)
                     said.add(beats.get(f) or f)
             if not plan.get("hook") or not plan.get("payoff") or not ids:
@@ -305,12 +318,17 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 continue
             sdir = run_dir(run_id) / "shorts" / f"short_{k + 1}"
             # fit to length: drop trailing lines (or facts) until the Short fits
-            recap = [plan["recap"]] if series and plan.get("recap") else []
+            recap = series and plan["part"] > 1 and plan.get("recap")
             tail = [episode.end_line(plan["part"], plan["of"])] if series else []
             while True:
                 body = spoken or [beats.get(f) or facts[f].get("narration") or facts[f]["claim"] for f in ids]
-                lines = [*recap, plan["hook"], *body, plan["payoff"], *tail]
-                vo = synthesize_lines(lines, sdir / "voice", "vo", run_id)
+                lines = [plan["hook"], *body, plan["payoff"]]
+                if series:
+                    lines = episode.spoken_lines({**plan, "lines": body})
+                locked = (run_dir(run_id) / "editor.json").exists()
+                vo = synthesize_lines(lines, sdir / "voice", f"short{k+1}" if locked else "vo", run_id)
+                if locked and vo["duration"] + .8 > max_s:
+                    raise NonRetryable("Reviewed Short exceeds length limit. Re-edit before rendering.")
                 if vo["duration"] + 0.8 <= max_s or len(body) == 1:
                     break
                 spoken, ids = (spoken[:-1], ids) if spoken else ([], ids[:-1])
@@ -322,24 +340,26 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
                 continue
             # one visual per narration line, timed to its sentences
             line_specs = short_visuals(plan, body_ids, facts, beats, board)
-            if series:  # the recap card carries "PART n OF 3"; the end line gets its own card
-                line_specs = [*([_card(plan["recap"])] if recap else []), *line_specs, _card(tail[0])]
+            names = ["hook", *(f"fact:{fid}" for fid in body_ids), "payoff"]
+            if recap:
+                line_specs.insert(2, _card(plan["recap"]))
+                names.insert(2, "recap")
+            if tail:
+                line_specs.append(_card(tail[0]))
+                names.append("end")
             sent_counts = [len(sentences(x)) for x in lines]
             idx, jobs, t0 = 0, [], 0.0
             total = vo["duration"] + 0.8
-            for li, (spec, n) in enumerate(zip(line_specs, sent_counts)):
+            for li, (spec, n, name) in enumerate(zip(line_specs, sent_counts, names, strict=True)):
                 sents = vo["sentences"][idx : idx + n]
                 idx += n
                 start = 0.0 if li == 0 else t0
                 end = (sents[-1]["end"] + SENTENCE_GAP) if li < len(lines) - 1 else total
                 words = [(w, ws - start, we - start) for s in sents for (w, ws, we) in render.word_timings(s["text"], s["start"], s["end"])]
-                label = episode.part_label(plan["part"], plan["of"]) if series and plan["part"] > 1 and li == 0 else ""
+                label = episode.part_label(plan["part"], plan["of"]) if name == "recap" else ""
                 job = {"W": st.short_width, "H": st.short_height, "fps": st.fps, "duration": round(end - start, 3), "theme": theme, "section": label,
                        "progress": (start / total, end / total), "seed": 2, "spec": spec, "t_offset": start, "words": words,
                        "out": str(sdir / f"clip_{li:02d}.mp4")}
-                first = len(recap)  # the hook's line
-                name = ("recap" if li < first else "hook" if li == first else "payoff" if li == len(lines) - 1 - len(tail)
-                        else "end" if li >= len(lines) - len(tail) else f"fact:{body_ids[li - 1 - first]}")
                 _attach_ai(job, p.ai_clips.get(f"short{k + 1}:{name}"), p.overlay, sdir / f"ai_{li:02d}.mp4", self)
                 jobs.append(job)
                 t0 = end
@@ -376,31 +396,63 @@ def _card(text: str) -> dict:
     return {"type": "title", "title": text.strip() if len(text) <= 110 else first, "subtitle": ""}
 
 
-def short_visuals(plan: dict, ids: list[str], facts: dict, beats: dict, board: list[dict]) -> list[dict]:
-    """One visual per spoken line: hook, each fact, payoff. The storyboard's picture of the same beat comes
-    first; the hook and the payoff take drawings the Short doesn't use otherwise."""
-    def card(text: str) -> dict:
-        first = (sentences(text) or [text])[0].strip()
-        return {"type": "title", "title": text.strip() if len(text) <= 110 else first, "subtitle": ""}  # whole sentences, never cut
+def _visual_terms(text: str) -> set[str]:
+    return {w[:6] for w in re.findall(r"[a-z]{4,}", text.lower())
+            if w not in {"this", "that", "were", "with", "from", "they", "what", "when", "then", "part", "into", "about"}}
 
+
+def short_visuals(plan: dict, ids: list[str], facts: dict, beats: dict, board: list[dict]) -> list[dict]:
+    """One visual per line. Allow the opening to reuse a body drawing when it matches the hook better."""
+    board = [sc for sc in board if sc.get("id") != "sources" and sc.get("section") != "Sources"]
     by_text = {sc["text"]: sc["visual"] for sc in board}
+    lines = plan.get("lines") or []
+    used = []
     body = []
-    for f in ids:
+    for index, f in enumerate(ids):
+        line = lines[index] if index < len(lines) else beats.get(f) or facts[f]["claim"]
+        candidates = [sc for sc in board if f in sc.get("fact_ids", [])]
+        terms = _visual_terms(line)
+
+        def relevance(scene):
+            labels = " ".join(str(e.get("text", "")) for e in scene["visual"].get("elements", []))
+            return (len(terms & _visual_terms(scene["text"] + " " + labels)), scene["visual"]["type"] == "diagram")
+
         spec = facts[f].get("visual") or by_text.get(beats.get(f, ""))
-        body.append({k: v for k, v in spec.items() if k not in ("join_prev", "join_next", "title" if spec["type"] == "diagram" else "")} if spec else card(beats.get(f) or facts[f]["claim"]))
+        if candidates and lines:
+            spec = max(candidates, key=relevance)["visual"]
+        used.append(spec)
+        body.append({k: v for k, v in spec.items() if k not in ("join_prev", "join_next", "title" if spec["type"] == "diagram" else "")} if spec else _card(line))
     drawings = [sc["visual"] for sc in board if sc["visual"]["type"] == "diagram"]
-    used = [by_text.get(beats.get(f, "")) for f in ids]
     free = [d for d in drawings if d not in used]
     strip = lambda d: {k: v for k, v in d.items() if k not in ("join_prev", "join_next", "title")}  # noqa: E731
-    stems = lambda s: {w[:6] for w in re.findall(r"[a-z]{4,}", s.lower())}  # noqa: E731  ("bulldozers" meets "bulldozer")
-    texts = {id(sc["visual"]): stems(sc["text"]) for sc in board}
-    near = lambda s, ds: max(ds, key=lambda d: len(stems(s) & texts[id(d)]), default=None)  # noqa: E731  (the drawing whose beat is closest)
-    hook = near(f"{plan['title']} {plan['hook']}", free)
-    end = near(plan["payoff"], [d for d in free if d is not hook])
+    texts = {id(sc["visual"]): _visual_terms(sc["text"]) for sc in board}
+
+    def near(text, options):
+        terms = _visual_terms(text)
+        return max(options, key=lambda d: len(terms & texts[id(d)]), default=None)
+
     title = re.sub(r"\s*#\w+", "", plan["title"]).strip()
+    if plan.get("part") and (match := episode.PART_TITLE.match(title)):
+        title = match.group("q")
+    prompt = f"{title} {plan['hook']}"
+    hook = near(prompt, free + [d for d in drawings if d in used])
+    if hook and not _visual_terms(prompt) & texts[id(hook)]:
+        hook = next((d for d in used if d and d["type"] == "diagram"), None)
+    end = near(plan["payoff"], [d for d in free if d is not hook])
+    # An editor can pin storyboard scenes after reviewing the generated drawings.
+    # Use scene IDs so trimming a trailing voice line never shifts the closing shot.
+    shots = plan.get("scene_ids") or {}
+    if shots:
+        scenes = {sc["id"]: sc["visual"] for sc in board if sc.get("id")}
+        hook = scenes.get(shots.get("hook"), hook)
+        end = scenes.get(shots.get("payoff"), end)
+        for i, scene_id in enumerate(shots.get("lines", [])[:len(body)]):
+            if scene_id in scenes:
+                visual = scenes[scene_id]
+                body[i] = strip(visual) if visual["type"] == "diagram" else visual
     # the first frame decides the swipe: open in the middle of the action, already drawn, not fading in from black
-    opening = {**strip(hook), "title": title, "join_prev": True, "t_shift": 0.45} if hook else card(title)
-    return [opening, *body, strip(end) if end else card(plan["payoff"])]
+    opening = {**strip(hook), "title": title, "join_prev": True, "t_shift": 0.45} if hook else _card(title)
+    return [opening, *body, strip(end) if end else _card(plan["payoff"])]
 
 
 # =========================================================================== Thumbnails
@@ -425,32 +477,76 @@ class ThumbnailGenerationAgent(Agent[ThumbIn, ThumbOut]):
     def execute(self, p: ThumbIn, run_id: str) -> ThumbOut:
         script = load_json(p.script_path)
         headline = script.get("thumbnail_text") or script.get("title") or "Untitled"
-        out = render_thumbnail_variants(run_id, headline, p.storyboard_path)  # the SEO step re-draws them with its short text
+        if script.get("cover_art"):
+            from PIL import Image
+            root = (Path(__file__).resolve().parents[3] / "seed/documentaries").resolve()
+            name = script["cover_art"]
+            if not re.fullmatch(r"[a-z0-9-]+", name):
+                raise ValueError("Invalid cover folder")
+            dest = run_dir(run_id) / "thumbnails"
+            dest.mkdir(exist_ok=True)
+            out = []
+            for variant in ("thumb_a.jpg", "thumb_b.jpg"):
+                src = (root / name / variant).resolve()
+                if not src.is_relative_to(root) or src.stat().st_size > 2_000_000:
+                    raise ValueError("Check cover path or size")
+                with Image.open(src) as cover:
+                    if cover.size != (1280, 720) or cover.format != "JPEG":
+                        raise ValueError("Expected 1280x720 JPEG")
+                    cover.load()
+                path = dest / variant
+                path.write_bytes(src.read_bytes())
+                _asset(run_id, "thumbnail", path, "custom_art",
+                       {"license": "Original AI-assisted illustration", "commercial_use": True})
+                out.append(str(path))
+        else:
+            out = render_thumbnail_variants(run_id, headline, p.storyboard_path, alternate=script.get("alternate", ""))
         return ThumbOut(long_variants=out, headline=headline)
 
 
-def render_thumbnail_variants(run_id: str, headline: str, storyboard_path: str, record_assets: bool = True) -> list[str]:
-    """Two 1280x720 variants (thumb_a, thumb_b) with the same headline and different hero visuals."""
+def render_thumbnail_variants(run_id: str, headline: str, storyboard_path: str, record_assets: bool = True, alternate: str = "") -> list[str]:
+    """Pair each headline with a relevant scene, preferring different drawings for the two variants."""
     sb = load_json(storyboard_path)
     theme = graphics.Theme(**_theme_dict(_brand()))
     pref = graphics.THUMBNAIL_HEROES
     by_type: dict[str, dict] = {}
     for sc in sb["scenes"]:
         by_type.setdefault(sc["visual"]["type"], sc["visual"])
-    drawings: dict = {}
-    for i, sc in enumerate(sb["scenes"]):
-        if sc["visual"]["type"] == "diagram":
-            drawings.setdefault(sc["visual"].get("set", i), sc["visual"])
-    visual_scenes = list(drawings.values()) + [by_type[t] for t in pref if t in by_type and t != "diagram"]  # one per set, first scene of each
-    if not visual_scenes:
+    drawings = [sc for sc in sb["scenes"] if sc["visual"]["type"] == "diagram"]
+    visual_scenes = [by_type[t] for t in pref if t in by_type and t != "diagram"]
+    if "scale_lab" in by_type:
+        heroes = [sc["visual"] for sc in sb["scenes"] if sc["visual"].get("mode") in ("arch", "scale")]
+        visual_scenes = heroes or visual_scenes
+        if not alternate:
+            alternate = "THE MODEL GAP"
+    picks = []
+    used_set = None
+    for text in (headline, alternate or headline):
+        if drawings:
+            terms = set(re.findall(r"[a-z0-9]{3,}", text.lower())) - {"the", "and", "was", "that", "this", "here"}
+
+            def relevance(scene):
+                words = re.findall(r"[a-z0-9]+", scene.get("text", "").lower())
+                matches = len(terms.intersection(words))
+                fresh = scene["visual"].get("set") != used_set
+                return (matches, fresh) if alternate and alternate != headline else (fresh, matches)
+
+            chosen = max(drawings, key=relevance)
+            picks.append(chosen["visual"])
+            used_set = chosen["visual"].get("set")
+            drawings.remove(chosen)
+        elif visual_scenes:
+            picks.append(visual_scenes.pop(0))
+        elif picks:
+            picks.append(picks[0])
+    if not picks:
         raise NonRetryable("No suitable hero visual for a thumbnail")
     out = []
     tdir = run_dir(run_id) / "thumbnails"
     tdir.mkdir(parents=True, exist_ok=True)
-    picks = [visual_scenes[0], visual_scenes[min(len(visual_scenes) - 1, 1)]]
     for i, spec in enumerate(picks):
         path = tdir / f"thumb_{'ab'[i]}.jpg"
-        graphics.render_thumbnail(path, headline, spec, theme)
+        graphics.render_thumbnail(path, alternate if i and alternate else headline, spec, theme)
         if path.stat().st_size > 2_000_000:
             raise NonRetryable("Thumbnail exceeds YouTube's 2 MB limit")
         out.append(str(path))

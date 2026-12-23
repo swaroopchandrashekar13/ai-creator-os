@@ -718,26 +718,27 @@
       {
         "title": "Vajont Dam, Part 1/3: Did the Vajont Dam Break?",
         "recap": "",
-        "hook": "Nearly two thousand people died below the Vajont Dam in one night. Did the dam break?",
+        "hook": "Vajont Dam held. How did the valley flood?",
         "lines": [
-          "No. The dam held.",
-          "It took a blow about eight times bigger than it was built for, and lost only its top metre.",
-          "It is still standing today, above the town it could not save.",
-          "The night of 9 October 1963 was not a dam failure."
+          "A landslide pushed water over the dam.",
+          "An entire mountainside slid into the reservoir in less than a minute.",
+          "The wave swept through the valley below, killing nearly two thousand people.",
+          "The concrete arch survived with minor damage."
         ],
-        "cliffhanger": "So what killed the valley?",
+        "cliffhanger": "How long had the mountain been moving?",
         "fact_ids": [
+          "m1",
+          "k7",
           "m2",
-          "k9",
-          "m1"
+          "k9"
         ]
       },
       {
         "title": "Vajont Dam, Part 2/3: Who Saw the Mountain Moving?",
         "recap": "The dam held.",
-        "hook": "But the mountain beside it had been moving for years.",
+        "hook": "Who spotted the danger at Vajont?",
         "lines": [
-          "Geologists mapped its whole flank as an ancient landslide.",
+          "Geologists identified an ancient landslide beside the reservoir.",
           "In 1960, a crack two and a half kilometres long opened across the slope.",
           "Weeks later, seven hundred thousand cubic metres of it fell into the lake.",
           "The company lowered the water, dug a tunnel, and tested a scale model."
@@ -752,18 +753,19 @@
       },
       {
         "title": "Vajont Dam, Part 3/3: What Happened That Night?",
-        "recap": "They kept filling it.",
-        "hook": "By October 1963, the slope was sliding up to four centimetres a day.",
+        "recap": "The mountain had been moving for years.",
+        "hook": "At Vajont, trees began falling.",
         "lines": [
-          "On the ninth, it was moving about twenty.",
-          "Trees were falling. Rocks were rolling into the water.",
-          "The mayor of Erto told people to leave the slope. Few did.",
-          "Below the dam, the message was: nothing to be alarmed about."
+          "Rocks rolled into the reservoir as the slope sped up.",
+          "By October ninth, it was moving about twenty centimetres a day.",
+          "Days earlier, the mayor of Erto had urged people to leave. Few did.",
+          "Below the dam, people were told there was little cause for alarm."
         ],
         "cliffhanger": "At 10:39 that night, what came over the dam?",
         "fact_ids": [
-          "d3",
           "d4",
+          "d3",
+          "k4",
           "d5",
           "d6"
         ]

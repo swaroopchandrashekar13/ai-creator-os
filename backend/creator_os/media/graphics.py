@@ -17,6 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from .scale_lab import draw as draw_lab
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from creator_os.config import get_settings
@@ -683,9 +684,10 @@ def scene_diagram(img, spec, t, dur, ctx, oa):
 
 
 SCENES["diagram"] = scene_diagram
+SCENES["scale_lab"] = draw_lab
 
 # Bold shapes that read at thumbnail size, best first; a storyboard needs one for its thumbnails.
-THUMBNAIL_HEROES = ("diagram", "dot_map", "orbit", "wave", "big_stat", "flow")
+THUMBNAIL_HEROES = ("scale_lab", "diagram", "dot_map", "orbit", "wave", "big_stat", "flow")
 
 
 def _is_text(v) -> bool:
@@ -756,6 +758,15 @@ def spec_problems(spec) -> list[str]:
 
 
 def draw_scene(img: Image.Image, spec: dict, t: float, dur: float, ctx: Ctx) -> None:
+    if spec.get("shots"):
+        from . import cinema
+        shots = spec["shots"]
+        length = dur / len(shots)
+        idx = min(len(shots)-1, int(t/length))
+        t, dur = t - idx*length, length
+        if shots[idx] != "lab":
+            cinema.draw(img, spec, shots[idx], t, dur)
+            return
     fade = 0.35
     oa = 1.0 - ease_in_out((t - (dur - fade)) / fade) if t > dur - fade else 1.0
     fn = SCENES.get(spec.get("type"), scene_text_reveal)

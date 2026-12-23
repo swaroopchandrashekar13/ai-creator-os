@@ -26,9 +26,25 @@ export function Ideas() {
 
 export function Analytics() {
   const pubs = useApi('/api/publications')
+  const growth = useApi('/api/growth')
+  const percent = n => n == null ? '—' : (100*n).toFixed(1)+'%'
   return (
     <>
-      <Phase2 title="Analytics">The Analytics agent collects views, watch time, average view duration, retention and subscribers from the YouTube Analytics API once videos are uploaded. Charts arrive with the first data.</Phase2>
+      <Card title="Retention and subscriber gains">
+        <p>Latest local YouTube snapshots. Each rate uses attributed subscriber gains per 1,000 engaged views. Compare matching dates and formats. A dash means data is unavailable.</p>
+        {growth.data ? <>
+          {growth.data.recommendations.map((x,i) => <p key={i} className="muted small">{x}</p>)}
+          {growth.data.table.length ? <div className="scroll"><table>
+            <thead><tr><th>Video</th><th>Window</th><th>Engaged</th><th>Viewed</th><th>5s</th><th>10s</th><th>30s</th><th>Gains</th><th>Gains / 1K</th></tr></thead>
+            <tbody>{growth.data.table.map(r => <tr key={r.video_id}>
+              <td><YouTubeLink id={r.video_id}>{r.title || r.video_id}</YouTubeLink><div className="muted small">{r.kind}</div></td>
+              <td>{r.start} – {r.end}</td><td>{r.engagedViews ?? '—'}</td><td>{r.averageViewPercentage == null ? '—' : r.averageViewPercentage+'%'}</td>
+              {[5,10,30].map(t => <td key={t}>{percent(r.watchRatio?.[t+'s'])}</td>)}
+              <td>{r.subscribersGained ?? '—'}</td><td>{r.subscriberGainsPer1000Engaged ?? '—'}</td>
+            </tr>)}</tbody>
+          </table></div> : <Empty>Run creator-os analytics to collect the first snapshots.</Empty>}
+        </> : <Loading error={growth.error} />}
+      </Card>
       <Card title="Uploaded videos">
         {pubs.data?.filter((p) => p.status === 'uploaded').length ? (
           <table><tbody>{pubs.data.filter((p) => p.status === 'uploaded').map((p) => <tr key={p.id}><td><YouTubeLink id={p.youtube_video_id}>{p.title || p.youtube_video_id}</YouTubeLink></td><td>{p.privacy}</td><td><When t={p.updated_at} /></td></tr>)}</tbody></table>

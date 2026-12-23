@@ -283,6 +283,8 @@ def _ai(s: State) -> dict:
 def n_opening(s: State):
     """The hook scene animated with HyperFrames. Never fails the run: any problem keeps the scene's motion graphics."""
     try:
+        if s.get("params", {}).get("episode_format") == "creator":
+            return {"opening": {"enabled": False}}
         from ..agents.opening import OpeningAgent
 
         out = OpeningAgent().run({"storyboard_path": s["storyboard"]["storyboard_path"], "voice_manifest_path": s["voice"]["manifest_path"],
@@ -314,6 +316,8 @@ def n_edit(s: State):
 
 @node("shorts")
 def n_shorts(s: State):
+    if s["params"].get("episode_format") == "creator" and not shorts_count(s):
+        return {"shorts": {"shorts": []}}
     out = production.ShortsGenerationAgent().run({"script_path": s["script"]["script_path"], "verified_path": s["fact_check"]["verified_path"],
                                                   "count": shorts_count(s), "storyboard_path": s["storyboard"]["storyboard_path"],
                                                   "ai_clips": {k: v for k, v in _ai(s).get("clips", {}).items() if k.startswith("short")},
@@ -329,6 +333,9 @@ def n_thumbs(s: State):
 
 @node("seo")
 def n_seo(s: State):
+    if s["params"].get("episode_format") == "creator":
+        from ..documentary import metadata
+        return metadata(s)
     out = distribution.SEOAgent().run({"script_path": s["script"]["script_path"], "chapters": s["edit"]["chapters"], "duration_s": s["edit"]["duration_s"],
                                        "shorts": s["shorts"]["shorts"], "ai_visuals": bool(_ai(s).get("used")),
                                        "storyboard_path": s["storyboard"]["storyboard_path"]}, R(s))
@@ -410,8 +417,12 @@ def n_approval(s: State):
         return {"approval": {"approved": False}}
     if "studio_route" in (s.get("params") or {}):
         raise ValueError("Portal runs need per-video approval")
+    from ..release import validate_schedule
+    ids = decision.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]
+    validate_schedule(R(s), ids, decision.get("schedule"), shared=decision.get("publish_at"),
+                      privacy=decision.get("privacy", "private"), creator=s["params"].get("episode_format") == "creator")
     with session() as db:
-        for vid in decision.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]:
+        for vid in ids:
             db.get(Video, vid).approved = True
     return {"approval": decision}
 
@@ -427,7 +438,7 @@ def n_publish(s: State):
     a = s["approval"]
     ids = a.get("video_ids") or [s["videos"]["long"], *s["videos"]["shorts"]]
     out = distribution.YouTubePublishingAgent().run({"video_ids": ids, "privacy": a.get("privacy", "private"), "publish_at": a.get("publish_at"),
-                                                     "approved_by_owner": True}, R(s))
+                                                     "approved_by_owner": True, "schedule": a.get("schedule") or {}}, R(s))
     return {"publish": out.model_dump()}
 
 
@@ -439,7 +450,12 @@ def build_graph(checkpointer=None):
                      ("thumbnails", n_thumbs), ("seo", n_seo), ("register_videos", n_register), ("video_qa", n_qa),
                      ("compliance", n_compliance), ("await_approval", n_approval), ("publish", n_publish)]:
         g.add_node(name, fn)
-    g.add_edge(START, "discover_topic")
+    from ..documentary import reviewed
+
+    g.add_node("reviewed_cut", node("reviewed_cut")(reviewed))
+    g.add_conditional_edges(START, lambda s: "reviewed_cut" if s["params"].get("episode_format") == "creator" else "discover_topic",
+                            ["reviewed_cut", "discover_topic"])
+    g.add_edge("reviewed_cut", "voice")
     for a, b in [("discover_topic", "research"), ("research", "fact_check"), ("fact_check", "write_script"), ("write_script", "storyboard"),
                  ("storyboard", "quality_gate"), ("voice", "keyframes"), ("keyframes", "ai_clips"), ("ai_clips", "opening"), ("opening", "render_scenes"), ("render_scenes", "edit_video"),
                  ("edit_video", "shorts"), ("shorts", "thumbnails"), ("thumbnails", "seo"), ("seo", "register_videos"),

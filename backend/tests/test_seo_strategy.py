@@ -80,12 +80,13 @@ def test_good_llm_packaging_is_kept(tmp_path, monkeypatch, brand):
     _fake_llm(monkeypatch, {"title": "One Rod Change Doubled the Load: The Hyatt Regency Collapse",
                             "summary": "In 1981 a late design change doubled the load on one hanger connection. You'll see how.",
                             "tags": ["hyatt regency collapse"], "hashtags": ["#HyattRegency", "#StructuralEngineering"],
-                            "thumbnail_text": "Double the load", "shorts_titles": []})
+                            "thumbnail_text": "Double the load", "thumbnail_alt": "One rod changed", "shorts_titles": []})
     drawn = []
-    monkeypatch.setattr(production, "render_thumbnail_variants", lambda rid, headline, sb, record_assets=True: drawn.append((headline, sb, record_assets)))
+    monkeypatch.setattr(production, "render_thumbnail_variants", lambda rid, headline, sb, record_assets, alternate: drawn.append((headline, sb, record_assets, alternate)))
     out = SEOAgent().run(_inputs(tmp_path, storyboard_path="sb.json"), "run_seo_good")
     assert out.long["title"] == "One Rod Change Doubled the Load: The Hyatt Regency Collapse"
-    assert out.long["thumbnail_text"] == "DOUBLE THE LOAD" and drawn == [("DOUBLE THE LOAD", "sb.json", False)]
+    assert out.long["thumbnail_variants"]["thumb_b.jpg"] == "ONE ROD CHANGED"
+    assert drawn == [("DOUBLE THE LOAD", "sb.json", False, "ONE ROD CHANGED")]
     assert out.shorts[0]["title"] == "The Rod Change That Doubled the Load #Shorts"  # no model title: the script's one
 
 

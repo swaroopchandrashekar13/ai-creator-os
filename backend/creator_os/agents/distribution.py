@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
+from statistics import median
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -61,7 +62,10 @@ PACKAGING_RULES = """Rules (they follow docs/GROWTH_STRATEGY.md):
 - tags: 10-15 search phrases: the event's name and common variants, "<event> explained", the place and year, the field
   (e.g. structural engineering), "engineering failure".
 - hashtags: exactly 2 specific hashtags, CamelCase, no spaces (e.g. "#HyattRegency", "#StructuralEngineering").
-- thumbnail_text: 2 to 4 words, at most 22 characters, naming the flaw or the stake (e.g. "DOUBLE THE LOAD"). It must be true.
+- Match the question or consequence in the first two spoken sentences. Name a familiar object before technical jargon.
+- thumbnail_text: 2 to 4 words, at most 22 characters. Add a concrete consequence or contradiction the title leaves open.
+  Avoid bare component names like THE HANGER BOLTS. For a flooded valley with an intact dam, use THE DAM HELD.
+  thumbnail_alt: a different, equally supported clue about the cause. Both must be true of this story.
 - shorts_titles: one per Short listed, each under 50 characters: the question the Short answers, ending with "?", in plain words
   (e.g. "Why Did a Dam Swallow Two Bulldozers?"). Questions about one striking moment get watched to the end."""
 
@@ -144,7 +148,7 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         llm = LLMChain()
         tags: list[str] = []
         hashtags: list[str] = []
-        thumb_raw, short_titles = "", []
+        thumb_raw, thumb_alt, short_titles = "", "", []
         competitors: list[dict] = []
         if llm.available():
             from .. import competition
@@ -161,13 +165,14 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
                 "Most viewers will find it through YouTube search and suggested videos.\n"
                 f"Event / topic: {topic}\nWorking title: {title}\nAngle: {summary}\nOpening lines:\n- " + "\n- ".join(beats) +
                 f"\nShorts made from it:\n{shorts_list}{ranking}{peers}\n\n{PACKAGING_RULES}\n\n"
-                'Return ONLY JSON: {"title": "", "summary": "", "tags": [], "hashtags": [], "thumbnail_text": "", "shorts_titles": []}',
+                'Return ONLY JSON: {"title": "", "summary": "", "tags": [], "hashtags": [], "thumbnail_text": "", "thumbnail_alt": "", "shorts_titles": []}',
                 json_mode=True)
             j = res.json()
             title = _clean_title(j.get("title", ""), title, topic)
             summary = " ".join(str(j.get("summary") or summary).split())
             tags, hashtags = list(j.get("tags") or []), list(j.get("hashtags") or [])
             thumb_raw, short_titles = str(j.get("thumbnail_text") or ""), list(j.get("shorts_titles") or [])
+            thumb_alt = str(j.get("thumbnail_alt") or "").strip()
             self.note_call(provider=res.provider, model=res.model)
         else:
             title = _clean_title(title, title, topic)
@@ -182,6 +187,7 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         if series:  # the series hashtag comes first on the episode and on every part
             tagline = [h for h in dict.fromkeys([series["hashtag"], *tagline]) if h][:3]
         thumb_text = _thumbnail_text(thumb_raw, title, topic)
+        alternate = _thumbnail_text(thumb_alt, title, topic) if thumb_alt else thumb_text
         if get_settings().seo_brand_suffix:  # off by default: the channel's name already shows under every title, and
             title = _with_brand(title, brand)  # " | <channel>" pushed the subject past where search and phones cut titles off
         chapters = self._chapters(p.chapters, p.duration_s)
@@ -207,7 +213,8 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         if p.storyboard_path:
             from .production import render_thumbnail_variants
 
-            render_thumbnail_variants(run_id, thumb_text, p.storyboard_path, record_assets=False)
+            render_thumbnail_variants(run_id, thumb_text, p.storyboard_path, record_assets=False, alternate=alternate)
+            long["thumbnail_variants"] = {"thumb_a.jpg": thumb_text, "thumb_b.jpg": alternate}
         save_json(run_dir(run_id) / "metadata.json", {"long": long, "shorts": shorts, **({"release_plan": plan} if plan else {})})
         return SEOOut(long=long, shorts=shorts)
 
@@ -395,7 +402,11 @@ class ComplianceAgent(Agent[ComplianceIn, ComplianceOut]):
         unsourced = [f["id"] for f in d["facts"] if not f.get("verification", {}).get("sources")]
         chk("claims_sourced", not unsourced, f"{len(d['facts'])} verified claims; unsourced: {unsourced}")
         md = p.metadata
-        chk("synthetic_disclosure", md.get("contains_synthetic_media") is True and "AI voice" in md.get("description", ""), "containsSyntheticMedia=true and description disclosure")
+        if md.get("narration") == "recorded":
+            chk("recorded_narration", any(a.provider == "recorded" for a in assets) and
+                "Original recorded narration." in md.get("description", ""), "Recorded take and disclosure")
+        else:
+            chk("synthetic_disclosure", md.get("contains_synthetic_media") is True and "AI voice" in md.get("description", ""), "containsSyntheticMedia=true and description disclosure")
         ai_assets = [a for a in assets if a.provider.startswith("ai_video:")]
         if ai_assets:  # realistic AI footage: YouTube requires the altered/synthetic disclosure (status.containsSyntheticMedia)
             chk("ai_footage_disclosure", md.get("contains_synthetic_media") is True and "AI-generated footage" in md.get("description", ""),
@@ -407,7 +418,12 @@ class ComplianceAgent(Agent[ComplianceIn, ComplianceOut]):
         text = " ".join(f.get("narration", f["claim"]) for f in d["facts"]).lower()
         sensitive = [w for w in ("death", "died", "disease", "epidemic", "collapse") if w in text]
         chk("advertiser_suitability", True, f"Educational/historical treatment; sensitive terms present: {sensitive or 'none'}; no graphic content", severity="info")
-        chk("reused_content", True, "Original script, narration and visuals generated per video; similarity to earlier scripts checked by Content Quality", severity="info")
+        review = run_dir(run_id) / "review.json"
+        if review.exists() and md.get("narration"):
+            flags = load_json(review)["flags"]
+            chk("reused_content", not flags, f"Editorial review flags: {flags}", severity="info")
+        else:
+            chk("reused_content", True, "Similarity to earlier scripts checked by Content Quality", severity="info")
         passed = all(c["passed"] for c in checks if c["severity"] == "block")
         with session() as s:
             s.add(ComplianceReport(run_id=run_id, video_id=p.video_id, passed=passed, checks=checks))
@@ -422,6 +438,7 @@ class PublishIn(BaseModel):
     video_ids: list[str]
     privacy: str = "private"
     publish_at: datetime | None = None
+    schedule: dict[str, datetime] = Field(default_factory=dict)
     approved_by_owner: bool = False
 
 
@@ -449,8 +466,12 @@ class YouTubePublishingAgent(Agent[PublishIn, PublishOut]):
         if uploaded < st.calibration_uploads * 3 or not st.public_publishing_enabled:  # 3 = long + 2 Shorts per video
             if privacy == "public" or p.publish_at:
                 privacy = st.calibration_privacy
+        from ..release import validate_schedule
+        times = validate_schedule(run_id, p.video_ids, p.schedule, shared=p.publish_at, privacy=p.privacy)
+        if times:
+            privacy = "private"
         results = []
-        for vid in p.video_ids:
+        for vid in sorted(p.video_ids, key=times.get) if times else p.video_ids:
             with session() as s:
                 v = s.get(Video, vid)
                 if not v or not v.approved:
@@ -460,13 +481,20 @@ class YouTubePublishingAgent(Agent[PublishIn, PublishOut]):
                 meta, path, thumb, caps, kind = dict(v.metadata_), v.path, v.thumbnail_path, v.captions_path, v.kind
             if kind == "short":
                 meta = _link_full_video(vid, meta)
-            res = yt.upload_video(vid, path, meta, privacy, p.publish_at if privacy == p.privacy else None, thumbnail=thumb,
+            res = yt.upload_video(vid, path, meta, privacy, times.get(vid), thumbnail=thumb,
                                   captions=caps if kind == "long" else None)
             with session() as s:
                 s.get(Video, vid).status = "uploaded"
-            results.append({"video_id": vid, "privacy": privacy, "kind": kind, **res})
+            results.append({"video_id": vid, "privacy": privacy, "kind": kind, "publish_at": times[vid].isoformat() if times else None, **res})
         for r in results:  # after every upload, so a comment or playlist problem can't hold one up
-            if r["kind"] == "short" and not r.get("deduplicated") and (link := _full_video_url(r["video_id"])):
+            if r["kind"] == "short" and (link := _full_video_url(r["video_id"])):
+                r["related_video_task"] = {
+                    "studio": f"https://studio.youtube.com/video/{r['youtube_video_id']}/edit",
+                    "episode": link,
+                    "action": "Once the episode is public, set Related video in Studio and verify the link in the Shorts player.",
+                }
+                if r.get("deduplicated") or times:
+                    continue
                 with session() as s:
                     order = ((s.get(Video, r["video_id"]).metadata_ or {}).get("pinned_comment") or "")
                 # a series part posts the order of the series (pin it in Studio: the API can't pin)
@@ -478,6 +506,9 @@ class YouTubePublishingAgent(Agent[PublishIn, PublishOut]):
                     v = s.get(Video, r["video_id"])
                     text = f"{(v.metadata_ or {}).get('title', '')} {' '.join((v.metadata_ or {}).get('tags', []))}"
                 r["playlist"] = add_to_series(r["youtube_video_id"], text)
+        links = [r["related_video_task"] for r in results if "related_video_task" in r]
+        if links:
+            save_json(run_dir(run_id) / "related_videos.json", links)
         return PublishOut(results=results)
 
 
@@ -505,8 +536,14 @@ def _link_full_video(short_id: str, meta: dict) -> dict:
 
 
 # =========================================================================== Analytics
+def conversion(metrics):
+    engaged = metrics.get("engagedViews")
+    gained = metrics.get("subscribersGained")
+    return round(1000 * gained / engaged, 3) if engaged and gained is not None else None
+
+
 class AnalyticsIn(BaseModel):
-    days: int = 28
+    days: int = Field(default=28, ge=1)
 
 
 class AnalyticsOut(BaseModel):
@@ -516,6 +553,7 @@ class AnalyticsOut(BaseModel):
 
 class AnalyticsAgent(Agent[AnalyticsIn, AnalyticsOut]):
     name = "analytics"
+    timeout_s = 1800
     responsibility = "Collect views, watch time, retention and subscriber data for uploaded videos."
     input_model, output_model = AnalyticsIn, AnalyticsOut
     permissions = frozenset({"youtube_read", "db_write"})
@@ -524,13 +562,27 @@ class AnalyticsAgent(Agent[AnalyticsIn, AnalyticsOut]):
         from ..youtube import client as yt
 
         end = date.today()
-        start = end - timedelta(days=p.days)
+        start = end - timedelta(days=p.days - 1)
         with session() as s:
-            ids = [r.youtube_video_id for r in s.query(Publication).filter_by(status="uploaded") if r.youtube_video_id]
+            uploads = s.query(Publication.youtube_video_id, Video.duration_s).join(
+                Video, Video.id == Publication.video_id
+            ).filter(Publication.status == "uploaded", Publication.youtube_video_id.isnot(None)).all()
         n, errors = 0, []
-        for yid in ids:
+        for yid, duration in uploads:
             try:
                 m = yt.video_analytics(yid, start.isoformat(), end.isoformat())
+                m.update(start=start.isoformat(), end=end.isoformat())
+                m["subscriberGainsPer1000Engaged"] = conversion(m)
+                if duration and m.get("engagedViews", 0) >= 100:
+                    try:
+                        curve = yt.retention_curve(yid, start.isoformat(), end.isoformat())
+                        if curve:
+                            m["watchRatio"] = {
+                                f"{sec}s": round(min(curve, key=lambda row: abs(row[0] * duration - sec))[1], 3)
+                                for sec in (5, 10, 15, 30) if sec < duration
+                            }
+                    except Exception as exc:
+                        errors.append(f"{yid} retention: {exc}")
                 with session() as s:
                     s.add(AnalyticsSnapshot(youtube_video_id=yid, metrics=m))
                 n += 1
@@ -563,14 +615,30 @@ class GrowthOptimizationAgent(Agent[GrowthIn, GrowthOut]):
                 t = s.get(Topic, v.topic_id) if v else None
                 snap = s.query(AnalyticsSnapshot).filter_by(youtube_video_id=pub.youtube_video_id).order_by(AnalyticsSnapshot.captured_at.desc()).first()
                 if v and snap:
-                    rows.append({"topic": t.title if t else "", "format": t.format if t else "", "kind": v.kind, **snap.metrics})
+                    rows.append({"topic": t.title if t else "", "format": t.format if t else "", "kind": v.kind,
+                                 "title": (v.metadata_ or {}).get("title"), "video_id": pub.youtube_video_id,
+                                 "duration_s": v.duration_s, **snap.metrics})
         recs = []
-        if len(rows) < 6:
-            recs.append(f"Only {len(rows)} videos have analytics. Keep calibrating; recommendations need at least 6 data points.")
-        else:
-            by_fmt: dict[str, list] = {}
-            for r in rows:
-                by_fmt.setdefault(r["format"], []).append(r.get("averageViewPercentage", 0))
-            best = max(by_fmt, key=lambda k: sum(by_fmt[k]) / len(by_fmt[k]))
-            recs.append(f"Format with the best average view percentage: {best}. Weight topic selection toward it, while keeping topic variety.")
+        for row in rows:
+            row["subscriberGainsPer1000Engaged"] = conversion(row)
+        for kind in ("short", "long"):
+            eligible = [r for r in rows if r["kind"] == kind and r.get("engagedViews", 0) >= 100
+                        and r.get("averageViewPercentage") is not None]
+            comparable = [r for r in eligible if r["subscriberGainsPer1000Engaged"] is not None]
+            if comparable:
+                gains = sum(r["subscribersGained"] for r in comparable)
+                engaged = sum(r["engagedViews"] for r in comparable)
+                recs.append(f"{kind} · {gains} attributed gains across {engaged} engaged views ({1000*gains/engaged:.2f} per 1,000).")
+            if len(eligible) < 3:
+                recs.append(f"{kind}: {len(eligible)} of 3 required videos reached 100 engaged views. Collect more data before comparing.")
+                continue
+            typical = median(r["averageViewPercentage"] for r in eligible)
+            recs.append(f"{kind}: median {typical:.1f}% viewed across {len(eligible)} videos with 100+ engaged views.")
+            curves = [r for r in eligible if "10s" in r.get("watchRatio", {}) and "5s" in r["watchRatio"]]
+            if curves:
+                weakest = max(curves, key=lambda r: r["watchRatio"]["5s"] - r["watchRatio"]["10s"])
+                ratios = weakest["watchRatio"]
+                if ratios["5s"] > ratios["10s"]:
+                    recs.append(f"Review 0:05–0:10 of {weakest['title'] or weakest['video_id']}. "
+                                f"Watch ratio fell from {ratios['5s']:.0%} to {ratios['10s']:.0%}. Check the picture against the narration.")
         return GrowthOut(recommendations=recs, table=rows)

@@ -126,7 +126,21 @@ def test_short_opens_on_the_action_with_its_question():
     assert diagram.clean({**out[0], "elements": d["elements"]})["t_shift"] == 0.45
 
 
+def test_short_uses_the_matching_diagram_even_when_the_sources_cite_every_fact():
+    board = [
+        {"id": "s0", "text": "A concrete channel.", "fact_ids": ["f1"], "visual": {"type": "diagram", "set": "hill"}},
+        {"id": "s1", "text": "Water pushed up the slab.", "fact_ids": ["f1"], "visual": {"type": "diagram", "set": "floor"}},
+        {"id": "s2", "section": "Sources", "text": "Water pushed up the slab.", "fact_ids": ["f1"], "visual": {"type": "text_reveal"}},
+    ]
+    plan = {"title": "What happened?", "hook": "What moved?", "lines": ["Water pushed up the slab."],
+            "payoff": "The hillside washed out.", "scene_ids": {"hook": "s1", "payoff": "s0"}}
+    visuals = production.short_visuals(plan, ["f1"], {"f1": {}}, {}, board)
+    assert [v["set"] for v in visuals] == ["floor", "floor", "hill"]
+
+
 def test_shorts_link_their_full_video(monkeypatch):
+    from creator_os.youtube import client
+
     with session() as s:
         s.add(Video(id="vid_long", run_id="r", topic_id="t", path="l.mp4", kind="long", metadata_={"title": "Teton"}))
         s.add(Video(id="vid_short", run_id="r", topic_id="t", path="s.mp4", kind="short", parent_id="vid_long",
@@ -136,7 +150,41 @@ def test_shorts_link_their_full_video(monkeypatch):
     assert f"{distribution.FULL_VIDEO}Teton\nhttps://youtu.be/LONG123\n" in meta["description"]
     assert distribution._link_full_video("vid_short", meta) == meta  # never twice
     with session() as s:
-        assert "youtu.be/LONG123" in s.get(Video, "vid_short").metadata_["description"]
+        short = s.get(Video, "vid_short")
+        assert "youtu.be/LONG123" in short.metadata_["description"]
+        short.approved = True
+        short.qa = short.compliance = {"passed": True}
+    monkeypatch.setattr(client, "upload_video", lambda *args, **kwargs: {"deduplicated": True, "youtube_video_id": "SHORT123"})
+    result = distribution.YouTubePublishingAgent().run({"video_ids": ["vid_short"], "approved_by_owner": True}, "r")
+    task = result.results[0]["related_video_task"]
+    assert task["studio"] == "https://studio.youtube.com/video/SHORT123/edit"
+    assert task["episode"] == "https://youtu.be/LONG123"
+    assert "comment" not in result.results[0]
+
+
+def test_growth_keeps_short_retention_separate_and_preserves_metrics_on_curve_failure(monkeypatch):
+    from creator_os.youtube import client
+
+    with session() as s:
+        for i in range(4):
+            s.add(Video(id=str(i), run_id="r", topic_id="t", kind="long" if i == 3 else "short",
+                        path="test.mp4", duration_s=25 if i < 3 else 240))
+            s.add(Publication(video_id=str(i), idempotency_key=f"upload:{i}", status="uploaded", youtube_video_id=str(i)))
+
+    def curve(vid, start, end):
+        if vid == "1":
+            raise RuntimeError("curve unavailable")
+        return [[0.2, 1.1, 0], [0.4, 0.5, 0]]
+
+    monkeypatch.setattr(client, "video_analytics", lambda vid, *args: {"engagedViews": 140, "averageViewPercentage": 40 + int(vid)})
+    monkeypatch.setattr(client, "retention_curve", curve)
+    out = distribution.AnalyticsAgent().run({}, "r")
+    assert out.snapshots == 4 and len(out.errors) == 1
+    report = distribution.GrowthOptimizationAgent().run({}, "r")
+    assert any("short: median 41.0%" in rec for rec in report.recommendations)
+    assert any("long: 1 of 3" in rec for rec in report.recommendations)
+    assert any("110% to 50%" in rec for rec in report.recommendations)
+    assert "30s" not in next(r["watchRatio"] for r in report.table if r["video_id"] == "0")
 
 
 def test_a_comment_that_fails_never_fails_the_upload():

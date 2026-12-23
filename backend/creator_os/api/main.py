@@ -25,7 +25,7 @@ from ..providers.llm import LLMChain
 from ..providers.tts import TTSChain
 from ..worker import get_schedule, reload_scheduler, set_schedule, worker
 
-ALLOWED_SECRETS = {"gemini_api_key", "openrouter_api_key", "youtube_api_key", "runpod_api_key", "video_worker_token"}
+ALLOWED_SECRETS = {"elevenlabs_api_key", "gemini_api_key", "openrouter_api_key", "youtube_api_key", "runpod_api_key", "video_worker_token"}
 PUBLIC = {"/api/health", "/api/youtube/oauth/callback", "/api/gemini/oauth/callback"}
 
 
@@ -358,7 +358,17 @@ def approve(run_id: str, body: dict = Body(default={})):
             raise HTTPException(409, "Review and approve each video in the portal.")
         if not r or r.status != "awaiting_approval":
             raise HTTPException(400, "Run is not awaiting approval")
-    decision = {"approved": True, "privacy": body.get("privacy", "private"), "publish_at": body.get("publish_at"), "video_ids": body.get("video_ids")}
+        creator = r.params.get("episode_format") == "creator"
+        available = [v.id for v in s.query(Video).filter_by(run_id=run_id)]
+    from ..release import validate_schedule
+    ids = body.get("video_ids") or available
+    privacy = body.get("privacy", "private")
+    try:
+        validate_schedule(run_id, ids, body.get("schedule"), shared=body.get("publish_at"), privacy=privacy, creator=creator)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    decision = {"approved": True, "privacy": privacy, "publish_at": body.get("publish_at"),
+                "video_ids": body.get("video_ids"), "schedule": body.get("schedule") or {}}
     start_async(run_id, resume=decision)
     return {"run_id": run_id, "status": "publishing", "decision": decision}
 
@@ -571,6 +581,14 @@ def compliance():
                 for c in s.execute(select(ComplianceReport).order_by(ComplianceReport.created_at.desc()).limit(100)).scalars()]
 
 
+@app.get("/api/growth")
+def growth_report():
+    """Local snapshots only. Refresh with creator-os analytics."""
+    from ..agents.distribution import GrowthIn, GrowthOptimizationAgent
+
+    return GrowthOptimizationAgent().execute(GrowthIn(), "dashboard").model_dump()
+
+
 @app.get("/api/publications")
 def publications():
     with session() as s:
@@ -593,7 +611,7 @@ def get_settings_view():
             "daily_budget_usd": st.daily_budget_usd, "monthly_budget_usd": st.monthly_budget_usd, "calibration_uploads": st.calibration_uploads,
             "calibration_privacy": st.calibration_privacy, "public_publishing_enabled": st.public_publishing_enabled,
             "secrets_configured": sorted(n for n in stored if n in ALLOWED_SECRETS),
-            "env_secrets": {"gemini_api_key": bool(st.gemini_api_key.get_secret_value()), "openrouter_api_key": bool(st.openrouter_api_key.get_secret_value())},
+            "env_secrets": {"elevenlabs_api_key": bool(st.elevenlabs_api_key.get_secret_value()), "gemini_api_key": bool(st.gemini_api_key.get_secret_value()), "openrouter_api_key": bool(st.openrouter_api_key.get_secret_value())},
             "encryption_ready": bool(st.encryption_key.get_secret_value()),
             "video_gen": _video_gen_settings(st),
             "note": "Budgets and paid-call permission are set in the server environment so that the dashboard cannot raise them silently."}

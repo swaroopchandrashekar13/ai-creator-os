@@ -5,10 +5,10 @@ One long documentary of 12-20 minutes in six parts, and a three-part Shorts seri
 * Six parts, in this order: the decisive moment (the number or decision, in the first 30 seconds), the mechanism
   (a diagram or a simple calculation), the warnings (who saw it coming and how they were overruled), "what would you
   have done?" (a pause for the viewer), what changed, and the sources on screen.
-* Shorts: Part 1, 2 and 3, each 25-35 seconds, posted on three days in a row. Parts 2 and 3 open with "PART n OF 3"
-  and a one-line recap; every part ends on an open question, then "Part n tomorrow" or, on the last part, "The full
+* Shorts: Part 1, 2 and 3, each 25-35 seconds, posted on three days in a row. Each opens with a hook and answer.
+  The recap follows that answer. Every part ends on a new question, then "Part n tomorrow" or, on the last part, "The full
   story is linked below." Titles read "Story, Part 2/3: Question?" and every part carries the series hashtag.
-* Related video links chain the parts to each other and the last part to the full episode. YouTube has no API for
+* Related video links lead directly to the full episode. YouTube has no API for
   them, so the release plan lists them for the owner to set in Studio by hand, day by day.
 
 Only this app's own channel (Fatal Flaws) uses it. Studio runs (params.channel) keep their own format."""
@@ -99,9 +99,10 @@ def part_title(story: str, n: int, of: int, question: str) -> str:
 
 
 def spoken_lines(part: dict) -> list[str]:
-    """What a part says, in order: recap (parts 2 and 3), hook, lines, cliffhanger, end line."""
+    """Deliver the first answer before the recap, including when the viewer starts on part three."""
     n, of = int(part.get("part") or 1), int(part.get("of") or 3)
-    out = [part.get("recap") if n > 1 else None, part.get("hook"), *(part.get("lines") or []), part.get("cliffhanger"), end_line(n, of)]
+    body = part.get("lines") or []
+    out = [part.get("hook"), *body[:1], part.get("recap") if n > 1 else None, *body[1:], part.get("cliffhanger"), end_line(n, of)]
     return [" ".join(str(x).split()) for x in out if x and str(x).strip()]
 
 
@@ -149,6 +150,13 @@ def series_problems(series: dict | None) -> list[str]:
             out.append(f"part {n} needs a one-line recap of the part before")
         if not p.get("hook"):
             out.append(f"part {n} needs a hook")
+        first = (p.get("lines") or [""])[0].strip()
+        if not first or first.endswith("?"):
+            out.append(f"part {n} needs a concrete answer in its first spoken line after the hook")
+        elif re.match(r"(?i)^(picture (a|an|the|this)|imagine (a|an|the|this)|to understand|let's go back)\b", first):
+            out.append(f"part {n} restarts the setup after the hook. Show the action or answer first.")
+        elif len(f"{p.get('hook', '')} {first}".split()) > 18:
+            out.append(f"part {n} needs the hook and first answer within 18 words")
         if not str(p.get("cliffhanger") or "").endswith("?"):
             out.append(f"part {n} must end on an open question")
         if not p.get("fact_ids"):
@@ -201,8 +209,7 @@ def release_plan(long_title: str, part_titles: list[str], question: str, start: 
         steps = [f"Publish the full episode: {long_title}"] if i == 1 else []
         steps.append(f"Publish Part {i}: {t}")
         steps.append(f"Set Part {i}'s Related video to the full episode")
-        if i > 1:
-            steps.append(f"Change Part {i - 1}'s Related video to Part {i}")
+        steps.append(f"Open Part {i} in the Shorts player and verify the link under the handle opens {long_title}")
         steps.append(f"Pin the comment on Part {i}")
         days.append({"day": i, "when": when.isoformat(timespec="minutes"), "steps": steps})
     if days:

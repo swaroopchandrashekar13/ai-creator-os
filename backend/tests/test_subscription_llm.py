@@ -514,3 +514,21 @@ def test_full_pipeline_on_claude_code(tmp_path, monkeypatch):
     v = orch.run_state(rid)["values"]
     assert v["script"]["provider"] == "claude_code" and v["seo"]["long"]["title"] == "How one map stopped a cholera outbreak"
     assert len(_calls(log)) >= 2 and costs.run_cost(rid) == 0.0
+
+
+def test_a_cli_that_never_answers_is_killed_at_the_deadline(monkeypatch, tmp_path):
+    """A Claude Code call that hung for 3.5 hours stalled every run behind it; the deadline must hold whatever the pipes do."""
+    import sys
+    import time
+
+    from creator_os.config import reset_settings
+    from creator_os.providers.cli_llm import ClaudeCodeProvider
+
+    monkeypatch.setenv("CREATOR_OS_CLI_TIMEOUT_S", "2")
+    reset_settings()
+    t0 = time.monotonic()
+    with pytest.raises(RuntimeError, match="did not answer within 2s"):  # never reads stdin, never exits
+        ClaudeCodeProvider()._run([sys.executable, "-c", "import time; time.sleep(60)"], "x" * 2_000_000, str(tmp_path))
+    assert time.monotonic() - t0 < 20
+    out = ClaudeCodeProvider()._run([sys.executable, "-c", "import sys; print(len(sys.stdin.read()))"], "abc", str(tmp_path))
+    assert out.returncode == 0 and out.stdout.strip() == "3"
