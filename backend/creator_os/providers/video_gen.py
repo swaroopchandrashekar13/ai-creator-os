@@ -103,7 +103,7 @@ DEFAULT_PROFILES: dict[str, dict] = {
         "label": "Standard (Wan 2.2 5B, 1280x704)",
         "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
         "width": 1280, "height": 704, "frames": 121, "fps": 24, "steps": 40, "guidance": 5.0,
-        "est_gpu_s_per_clip": 300,
+        "est_gpu_s_per_clip": 450,  # planning figure: 535 s measured by the Wan team on a 4090 for 5 s at 720p, scaled to 40 steps
         "gpu_types": _WAN_5B_GPUS, "container_disk_gb": 60, "gpu_usd_per_hour": 1.89,
         "license": _WAN_5B_LICENSE,
     },

@@ -143,6 +143,8 @@ class Settings(BaseSettings):
                             "no text, no captions, no logos, no watermark")
     video_gen_negative: str = "text, letters, subtitles, watermark, logo, distorted faces, extra limbs, flicker, low quality"
     video_gen_ai_shorts: bool = True  # also generate vertical clips for Shorts when a run uses AI video
+    # False: scenes that show the disaster itself or its victims are never AI footage (agents/ai_video.py says why)
+    video_gen_real_events: bool = False
     # cost and time limits (server-side so the dashboard can't raise them)
     video_gen_usd_per_hour: float = 1.34  # what your GPU costs per hour; used for estimates and the ledger
     video_gen_max_usd_per_video: float = 5.0

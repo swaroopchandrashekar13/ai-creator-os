@@ -35,6 +35,8 @@ os.environ.update({
     "CREATOR_OS_VIDEO_GEN_SERVERLESS_IDLE_S": "5", "CREATOR_OS_VIDEO_GEN_CLIP_TIMEOUT_S": "1200",
     "CREATOR_OS_DAILY_BUDGET_USD": "0", "CREATOR_OS_MONTHLY_BUDGET_USD": "0", "CREATOR_OS_VIDEO_GEN_MAX_USD_PER_VIDEO": "5",
     "CREATOR_OS_VIDEO_GEN_MONTHLY_BUDGET_USD": "40",
+    # the sample stories are disasters, and most GPU tests are about sending their clips; test_ai_video.py checks the default
+    "CREATOR_OS_VIDEO_GEN_REAL_EVENTS": "true",
 })
 sys.path.insert(0, str(ROOT / "backend"))
 

@@ -117,6 +117,17 @@ def test_plan_clips_start_image_and_shorts(monkeypatch, tmp_path):
 
 
 # ----------------------------------------------------------------------------- the clip step
+def test_the_disaster_itself_is_never_ai_footage(monkeypatch, tmp_path):
+    """By default: a made-up picture of a real tragedy must not look like footage of it."""
+    _mock(monkeypatch, video_gen_default_profile="fast", video_gen_real_events="false")
+    assert ai_video.shows_the_event("The roof collapsed.") and ai_video.shows_the_event("Two people died.")
+    assert not ai_video.shows_the_event("Engineers built a scale model of the valley.")
+    s = _drive(_run_row(), _inputs(tmp_path))
+    drawn = {f["clip"] for f in s["fallbacks"]}
+    assert {"s1#0", "s3#0", "short1:hook"} <= drawn and "s2#0" not in drawn and s["used"] == s["planned"] > 0
+    assert any("stay drawings" in n for n in s["notes"])
+
+
 def test_mock_gpu_makes_every_clip(monkeypatch, tmp_path):
     _mock(monkeypatch)
     rid = _run_row()

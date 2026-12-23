@@ -106,6 +106,15 @@ keyframes ──► ai_clips ──► render_scenes ──► edit ──► sh
   disclosure for realistic AI scenes and for altered depictions of real events. Compliance
   blocks a video with AI clips if either is missing. No on-screen label is added.
 
+## What is never made
+
+Scenes that show the disaster itself, or the people it hurt, stay drawings. Footage of them made by a model would look
+like a record of something nobody filmed, and YouTube's monetisation rules name realistic visuals of made-up disasters
+among the things that keep a channel out. The app looks for words such as *collapsed*, *exploded*, *flooded* or *died*
+in a scene's narration (`shows_the_event` in `agents/ai_video.py`); the run note says how many scenes it kept back.
+`CREATOR_OS_VIDEO_GEN_REAL_EVENTS=true` turns this off. For real pictures of real events use photographs:
+[PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md).
+
 ## What happens when something goes wrong
 
 The AI step can never fail a run. Each problem falls back to motion graphics for the affected
@@ -152,7 +161,7 @@ before you rely on them):
 | `budget` (default) | LTX-Video 2B, 30 steps | 768×512, 5 s at 24 fps | Hourly Community Cloud RTX 4090, then 3090, A5000, L4; rented per run | $0.34/h | ~60 GPU s |
 | `budget_wan` | Wan 2.2 TI2V-5B, 20 steps, CPU offload | 960×544, 5 s at 24 fps | same as `budget` | $0.34/h | ~180 GPU s |
 | `fast` | Wan 2.2 TI2V-5B, 25 steps | 960×544, 5 s at 24 fps | L40S, RTX 6000 Ada, L40 (48 GB PRO), then A6000, A40 | $1.89/h | ~150 GPU s |
-| `standard` | Wan 2.2 TI2V-5B, 40 steps | 1280×704, 5 s at 24 fps | same endpoint as `fast` | $1.89/h | ~300 GPU s |
+| `standard` | Wan 2.2 TI2V-5B, 40 steps | 1280×704, 5 s at 24 fps | same endpoint as `fast` | $1.89/h | ~450 GPU s |
 | `high` | Wan 2.2 T2V-A14B | 1280×720, 5 s at 16 fps | A100 80 GB, then H100 | $2.99/h | ~1200 GPU s |
 
 The `budget` profiles are on an hourly machine (below); the others are on RunPod Serverless.
@@ -212,13 +221,13 @@ For the serverless profiles:
 | Profile | Per clip | About 55 clips | With the default $5 per-video cap |
 |---|---|---|---|
 | `fast` | ~$0.09 | ~$5 | nearly all clips AI |
-| `standard` | ~$0.17 | ~$9 | about 30 clips AI, picked as described below; the rest motion graphics |
+| `standard` | ~$0.24 | ~$13 | about 21 clips AI, picked as described below; the rest motion graphics |
 | `high` | ~$1.00 | ~$55 | about 5 clips AI, for picture scenes |
 
 These are estimates until `gpu-setup`'s test clip measures the real time on your endpoint. The
 first clip after an idle spell also pays for the worker's start (loading the model, and on a brand
 new endpoint downloading it, about 10 to 20 GB for the 5B model). To let `standard` make every
-clip of a 6-minute video, raise the per-video cap, for example `gpu-setup --max-usd-per-video 12`.
+clip of a 6-minute video, raise the per-video cap, for example `gpu-setup --max-usd-per-video 15`.
 When you start an AI run, the dashboard and the API show the estimate.
 
 ### When the budget doesn't cover every clip

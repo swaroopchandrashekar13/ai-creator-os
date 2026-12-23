@@ -60,6 +60,18 @@ def _prompt(subject: str, context: str) -> str:
     return f"{subject} Setting: {context}. Style: {st.video_gen_style}".strip()
 
 
+# The moment a real structure failed, and the people it hurt. Footage of that made by a model looks like evidence of
+# something nobody filmed, and YouTube's monetisation rules name realistic visuals of made-up disasters as a reason to
+# refuse a channel. Those scenes stay drawings, which nobody can mistake for footage.
+_EVENT = re.compile(r"\b(collaps\w*|crash\w*|explo(?:de|sion|ding)\w*|burst\w*|flood\w*|drown\w*|die[ds]?|dead|death\w*|kill\w*|victim\w*|"
+                    r"bod(?:y|ies)|wreck\w*|sank|sunk|burn(?:ed|t|ing)\w*|on fire|crushed|swept|destroy\w*|derail\w*|flattened|gave way|"
+                    r"broke apart|overtopp\w*|tsunami\w*)\b", re.I)
+
+
+def shows_the_event(text: str) -> bool:
+    return bool(_EVENT.search(text))
+
+
 def plan_clips(p: AIVideoIn) -> dict[str, dict]:
     """One entry per clip: long-form scenes (longer scenes get up to three clips so
     they don't need heavy slow-motion) and, if enabled, the Shorts' lines."""
@@ -83,7 +95,8 @@ def plan_clips(p: AIVideoIn) -> dict[str, dict]:
         for j in range(n):
             key = f"{sc['id']}#{j}"
             clips[key] = {"kind": "long", "scene_id": sc["id"], "part": j, "prompt": _prompt(subject, ctx), "image": image if j == 0 else None,
-                          "vertical": False, "seed": 1000 + i * 10 + j, "state": "pending", "attempts": 0, "vtype": vtype}
+                          "vertical": False, "seed": 1000 + i * 10 + j, "state": "pending", "attempts": 0, "vtype": vtype,
+                          "event": shows_the_event(subject)}
     if st.video_gen_ai_shorts:
         facts = {f["id"]: f for f in load_json(p.verified_path)["facts"]} if p.verified_path else {}
         beats = {fid: b["text"] for s in script["sections"] for b in s["beats"] for fid in b.get("fact_ids", [])}
@@ -95,7 +108,7 @@ def plan_clips(p: AIVideoIn) -> dict[str, dict]:
                     continue
                 key = f"short{k + 1}:{name}"
                 clips[key] = {"kind": "short", "scene_id": key, "part": 0, "prompt": _prompt(text, f"{title}, vertical framing"), "image": None,
-                              "vertical": True, "seed": 5000 + k * 50 + li, "state": "pending", "attempts": 0}
+                              "vertical": True, "seed": 5000 + k * 50 + li, "state": "pending", "attempts": 0, "event": shows_the_event(text)}
     return clips
 
 
@@ -163,16 +176,25 @@ def _plan(m: dict) -> None:
     _, prof = vg.get_profile(m["profile"])
     est_clip = _clip_usd(m, _billable_s(m, prof["est_gpu_s_per_clip"]))
     limit = int(m.get("max_clips") or 0)
+    clips = m["clips"]
+    if not st.video_gen_real_events and any(c.get("event") for c in clips.values()):
+        kept_drawn = ("Scenes that show the disaster itself, or the people it hurt, stay drawings, so nobody takes them for footage "
+                      "(CREATOR_OS_VIDEO_GEN_REAL_EVENTS=true changes that).")
+        for c in clips.values():
+            if c.get("event"):
+                c.update(state="skipped", error=kept_drawn)
+        _note(m, kept_drawn)
+        clips = {k: c for k, c in clips.items() if not c.get("event")}
     try:
         prov = _provider(m)
         set_up = prov.configured()[0]
     except vg.ComputeUnavailable:
         set_up = False
     if not set_up:  # no GPU to ask: the pass reports why and falls back
-        chosen, why = list(m["clips"]), ""
+        chosen, why = list(clips), ""
     elif est_clip <= 0:  # free (the stand-in GPU): only the clip limit applies
-        chosen = choose_within_budget(m["clips"], 0.0, 0.0, limit)
-        why = _limit_note(limit, len(chosen), len(m["clips"]))
+        chosen = choose_within_budget(clips, 0.0, 0.0, limit)
+        why = _limit_note(limit, len(chosen), len(clips))
     else:
         try:
             costs.check_paid_call(est_clip)
@@ -184,21 +206,21 @@ def _plan(m: dict) -> None:
                       ("Daily budget", st.daily_budget_usd, costs.spent_today()),
                       ("Monthly budget", st.monthly_budget_usd, costs.spent_this_month())]
             label, cap, spent = min(limits, key=lambda x: x[1] - x[2])
-            by_budget = choose_within_budget(m["clips"], est_clip, max(0.0, cap - spent))
-            chosen = choose_within_budget(m["clips"], est_clip, max(0.0, cap - spent), limit)
+            by_budget = choose_within_budget(clips, est_clip, max(0.0, cap - spent))
+            chosen = choose_within_budget(clips, est_clip, max(0.0, cap - spent), limit)
             if limit and len(chosen) < len(by_budget):
-                why = _limit_note(limit, len(chosen), len(m["clips"]))
+                why = _limit_note(limit, len(chosen), len(clips))
             else:
-                why = (f"{label} ${cap:.2f} covers about {len(chosen)} of {len(m['clips'])} AI clips at about ${est_clip:.2f} each: "
+                why = (f"{label} ${cap:.2f} covers about {len(chosen)} of {len(clips)} AI clips at about ${est_clip:.2f} each: "
                        "AI footage went to picture scenes first, then whole Shorts, then data scenes, spread through the video.")
     order = {k: i for i, k in enumerate(chosen)}
-    for key, c in m["clips"].items():
+    for key, c in clips.items():
         if key in order:
             c["order"] = order[key]
         else:
             c.update(state="skipped", error=why)
     m["planned"] = len(chosen)
-    if len(chosen) < len(m["clips"]):
+    if len(chosen) < len(clips):
         _note(m, why)
 
 
