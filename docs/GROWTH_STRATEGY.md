@@ -1,5 +1,88 @@
 # Growth strategy: getting Fatal Flaws videos found
 
+**December 22 update** — Use the [four-week operating plan](FATAL_FLAWS_28_DAYS.md)
+and [seven-day scorecard](fatal-flaws-scorecard.html) for the next test. All five new
+Oroville and Banqiao Shorts now have their matching Related video saved in Studio.
+The December 21 analysis below is a baseline. Its release checklist does not schedule uploads.
+
+## December 21 field review of @fatalflawsdocs
+
+Use this section for the next releases. The earlier research below records the launch strategy. Studio and the Data API
+now show custom thumbnails in use and all 70 locally recorded uploads public. They include 46 Shorts and 24 full videos.
+Two public videos share the title *The Map That Stopped an Epidemic*. Check the edits and audience history before
+choosing one for the channel homepage. The two existing Shorts point to their original parent.
+
+### Where viewers leave
+
+The Studio Content report for November 22 through December 19, 2026 shows 48 long-form views, 1.4K registered
+thumbnail impressions, 0.5% CTR, eight engaged views from those impressions and 1:15 average duration overall.
+Search supplied 35.4% of views and Suggested supplied 22.9%. The sample is small. Keep the event name searchable
+and test whether a concrete puzzle earns more watch time. Studio had insufficient long-form data for key moments.
+[Studio report](https://studio.youtube.com/channel/UCdamncuWUXoPdnPfo6QncqQ/analytics/hub_content) · [CTR context](https://support.google.com/youtube/answer/7628154)
+
+In that window Shorts had 6.6K views, 3K engaged views, 47.2% stayed to watch, 52.8% swiped away, 35 likes and
+one net subscriber. The Shorts feed supplied 96.9% of views. Each part needs to work for someone encountering
+the channel for the first time. Four of the top five Shorts covered dams. Two of those four covered Teton.
+That is a reason to test another water story alongside a decision story, with limited evidence for a permanent niche change.
+
+| Short | Views / engaged | Average duration / percent viewed | Watch ratio at 25%, 55%, 95% of runtime |
+|---|---:|---:|---:|
+| [Vajont](https://youtube.com/shorts/fCg9l9xQYtY) | 1,556 / 878 | 14s / 55.6% | 77%, 42%, 26% |
+| [Malpasset outlet](https://youtube.com/shorts/qsNxJanpVI0) | 1,231 / 393 | 10s / 48.5% | 81%, 28%, 20% |
+| [Challenger decision](https://youtube.com/shorts/6d61h6wtmvA) | 1,002 / 262 | 34s / 67.5% | 81%, 60%, 42% |
+| [Teton bulldozers](https://youtube.com/shorts/a5dZgxyWh8U) | 825 / 525 | 21s / 42.2% | 44%, 29%, 24% |
+
+These figures come from the channel's YouTube Analytics API for the same dates. The watch ratio counts plays
+of a segment and can exceed 100% with replays. The curves show when to inspect an edit. They cannot isolate the
+effect of a particular line. [Metric definitions](https://developers.google.com/youtube/analytics/metrics)
+
+### Edits to test
+
+* **Vajont** earned a 62.8% stayed-to-watch rate since publication. Keep the question. In the master the narrator
+  gives a clock time, a slide and two water quantities before saying the dam held around 0:19, when watch ratio
+  was about 31%. Open on the intact arch and water crossing it. Say “Vajont Dam held. How did the valley flood?
+  A landslide pushed water over the dam.” Show the slide, then explain the warning signs.
+* **Malpasset** spends 0:05–0:11 on the reservoir level. The available time arrives around 0:14. Try “They opened
+  the outlet. About three hours later the dam failed.” Show the outlet and the clock together.
+* **Challenger** made a decision personal in the first seven seconds and held viewers longer. Try one documented
+  choice per episode. Show what the person knew, what they could do and which consequence followed. Keep the
+  detail that makes that choice difficult. Avoid invented dialogue or motives.
+* **Teton** shows the bulldozers at 0:03 and cuts to a generic cross-section just after 0:05. The narrator
+  starts over with the location and height. The watch ratio drops from 105% at five seconds to 54% at ten.
+  Keep the machines in view and trace how the leak enlarged the hole before giving dimensions.
+* **Hartford** opens with a cross-shaped member while the narrator describes brackets. Start with the bracket
+  missing its mounting point. Reveal the predicted and actual sag on the same view. **Kemper** names hanger
+  bolts around 0:07, yet the close-up at 1:49 explains the failure more clearly. Preview that close-up during
+  the first explanation. Keep section transitions on an active diagram when possible.
+
+### Four-week release experiment
+
+1. **Week 1.** Use the existing Vajont episode to test *How Did Water Get Over Vajont Dam?* with **THE DAM HELD**
+   against *Why Did Vajont Flood Even Though the Dam Held?* with **THE MOUNTAIN MOVED**. For Kemper test
+   *Why Did Rain Bring Down Kemper Arena’s Roof?* with **ONE HANGER FAILED**. For Hartford test
+   *The Warning Before Hartford’s Arena Roof Fell* with **TWICE THE SAG**. Use Studio's native title and
+   thumbnail experiment on eligible videos. Keep the original as a control. Accept an inconclusive result when
+   traffic is thin. [YouTube testing guide](https://support.google.com/youtube/answer/16391400)
+2. **Weeks 2–3.** Make one water story and one documented decision story. Give each Short a complete explanation.
+   In each topic pair, alternate a question opening and an action opening. Keep duration, posting slot and
+   visual density similar. Rotate their order between topics. Listen without the screen, then watch muted.
+   Each pass should make the opening question and first answer clear. Avoid uploading duplicate cuts.
+   [YouTube Shorts creator interview](https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/)
+3. **Every release.** Use the full episode as Related video for every Short. Check it on mobile. All 46 existing
+   links were saved in Studio on December 21. Description and comment URLs are plain text in Shorts.
+   [Related video](https://support.google.com/youtube/answer/14075157) · [Link behavior](https://support.google.com/youtube/answer/13748639)
+4. **Week 4.** Compare each upload's first seven public days in Studio. For Shorts record stayed-to-watch,
+   average percentage viewed, 5s and 10s watch ratios, engaged views and subscribers gained. For episodes record
+   impressions and CTR within each traffic source, watch time from impressions, 30s retention where available,
+   and views attributed to Shorts. Compare against the prior seven days for existing episodes and flag
+   exposure changes. The link rollout reached the whole catalog, so any before/after lift is observational.
+   Repeat an opening only if its direction holds across both pairs without lower viewing depth.
+   [Retention guidance](https://support.google.com/youtube/answer/9314415)
+
+From `backend/`, `python -m creator_os.cli analytics` collects rolling 28-day snapshots and
+`python -m creator_os.cli growth` prints the latest review. The report uses 100 engaged views per video
+and three videos per format as editorial screening rules. Use Studio for traffic sources and equal-age comparisons.
+
 > **Update 2026-12-17.** The channel's first week: Shorts brought ~90% of views but were watched 14 of ~50 seconds; full
 > videos got almost none. A scan of the niche's breakouts (last 120 days) showed small channels winning with a name and
 > year up front or one specific question, Shorts that open on the action, and full videos of 10-19 minutes. Titles now

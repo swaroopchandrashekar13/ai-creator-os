@@ -20,18 +20,22 @@ const PRIVACY = { public: 'Public: anyone can find it', unlisted: 'Unlisted: onl
 
 function Approval({ run, videos, connected, settings, uploaded, onDone }) {
   const [choice, setPrivacy] = useState(null)
-  const privacy = choice || (settings?.public_publishing_enabled ? 'public' : 'private')
-  const [publishAt, setPublishAt] = useState('')
+  const creator = run.params?.episode_format === 'creator'
+  const privacy = choice || (!creator && settings?.public_publishing_enabled ? 'public' : 'private')
+  const [dates, setDates] = useState({})
+  const scheduled = Object.values(dates).some(Boolean)
   const [busy, setBusy] = useState(false)
   const mine = videos.filter((v) => v.run_id === run.id).sort((a, b) => (b.kind === 'long') - (a.kind === 'long'))
   const shorts = mine.filter((v) => v.kind === 'short').length
   const calibrating = settings && uploaded < settings.calibration_uploads
   const what = [mine.length - shorts > 0 && plural(mine.length - shorts, 'video'), shorts > 0 && plural(shorts, 'Short')].filter(Boolean).join(' and ')
   const approve = () => {
-    const time = publishAt ? `, scheduled for ${when(new Date(publishAt).toISOString())}` : ''
-    if (!confirm(`Upload ${what} to your YouTube channel as ${privacy}${time}?`)) return
+    if (scheduled && mine.some(v => !dates[v.id])) return alert('Choose a time for each video or clear every date.')
+    const schedule = scheduled ? Object.fromEntries(mine.map(v => [v.id, new Date(dates[v.id]).toISOString()])) : {}
+    const time = scheduled ? ' with public releases at these local times?\n' + mine.map(v => dates[v.id] + ' ' + v.metadata.title).join('\n') : ''
+    if (!confirm(`Upload ${what} to your YouTube channel as ${scheduled ? "private" : privacy}${time}${scheduled ? "" : "?"}`)) return
     setBusy(true)
-    api.post(`/api/runs/${run.id}/approve`, { privacy, publish_at: publishAt ? new Date(publishAt).toISOString() : null })
+    api.post(`/api/runs/${run.id}/approve`, { privacy: scheduled ? 'private' : privacy, schedule })
       .then(() => { toast(`Uploading ${what}. Progress shows under Uploads.`); onDone() }).catch(fail).finally(() => setBusy(false))
   }
   const reject = () => confirm(`Reject “${runName(run)}”? Nothing will be uploaded, and this can't be undone.`)
@@ -42,6 +46,7 @@ function Approval({ run, videos, connected, settings, uploaded, onDone }) {
         {mine.map((v) => (
           <div key={v.id} className={v.kind}>
             <Player v={v} />
+            <label>Public release · local time <input type="datetime-local" value={dates[v.id] || ''} onChange={e => setDates({...dates, [v.id]: e.target.value})} /></label>
             <p><b>{v.metadata?.title}</b><br />
               <span className="muted small">{v.kind === 'long' ? 'Full video' : 'Short'} · </span>
               <span className={`small ${v.qa?.passed ? 'ok' : 'error'}`}>quality {v.qa?.passed ? '✓' : '✗'}</span>{' '}
@@ -51,11 +56,11 @@ function Approval({ run, videos, connected, settings, uploaded, onDone }) {
       </div>
       <AIVideoNote runId={run.id} />
       <div className="row">
-        <label>Who can see it <select value={privacy} onChange={(e) => setPrivacy(e.target.value)}>{Object.entries(PRIVACY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label>Publish at (optional) <input type="datetime-local" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} /></label>
+        <label>Who can see it <select disabled={scheduled} value={scheduled ? 'private' : privacy} onChange={(e) => setPrivacy(e.target.value)}>{Object.entries(PRIVACY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+
       </div>
       {calibrating && <p className="warn small">The first {settings.calibration_uploads} uploads go up as {settings.calibration_privacy} for quality checks, whatever you choose here.</p>}
-      {publishAt && <p className="muted small">It stays private until the publish time.</p>}
+      {scheduled && <p className="warn small">All uploads stay private until their individual public release times. Schedule the full episode first. Set Related video in Studio before each Short goes live.</p>}
       <div className="row">
         <button className="primary" disabled={!connected || busy || !mine.length} onClick={approve}>{busy ? 'Starting upload…' : `Approve and upload ${what}`}</button>
         <button className="danger" onClick={reject}>Reject</button>

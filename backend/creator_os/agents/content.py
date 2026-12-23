@@ -274,8 +274,9 @@ the material; end with what changed afterwards because of this failure.
 3 Shorts, each 20-35 seconds spoken (55-85 words in all) and standing alone: "title" is the one question a viewer would ask
 about the most striking moment (under 50 characters, ends with "?"); "hook" is one sentence of at most 14 words that drops the
 viewer into that moment as it happens (no "did you know", no greeting); "lines" are 1-3 short spoken sentences carrying 1-2 of
-the facts; "payoff" answers the question in one sentence whose last words lead straight back into the hook, so the Short
-loops. Prefer moments with a person under pressure: a warning ignored, an order given, a decision made.
+the facts. Give a concrete answer in lines[0]. Keep hook plus first answer within 18 words. Start with what moved,
+failed or was decided, before dates or measurements. The payoff explains the consequence or a second surprise.
+Prefer moments with a person under pressure: a warning ignored, an order given, a decision made.
 Never name Wikipedia, a website or "sources" in the narration: name who found something out (the inquiry, the accident board,
 the engineers) or just state it; where figures differ, give one range in a single sentence. Each beat describes something a
 viewer could see: a place, a part, a movement, a moment."""
@@ -333,11 +334,11 @@ Section titles are at most 40 characters and are read aloud. "title" is accurate
 Never name Wikipedia, a website or "sources" in the narration: name who found something out (the inquiry, the engineers) or
 just state it; where figures differ, give one range in a single sentence. Each beat describes something a viewer could see.
 The Shorts series: 3 parts (2 only if the story is thin) told in order, posted on three days in a row, each 25-35 seconds
-spoken (55-85 words in all, recap included). Part 1 = the decisive moment, teased: the number or decision without the why;
-its hook is the most surprising fact as a question, in the first second. Part 2 = the warnings: who saw it and how they were
-overruled. Part 3 = the last hours before the outcome. Parts 2 and 3 open with "recap": one short line that sums up the part
-before (e.g. "The dam held."). Each part gives one new fact, then stops on "cliffhanger": an open question, never the answer
-(ends with "?"). Part 3 stops before the mechanism and what changed, which only the full episode tells. "title" reads
+spoken (55-85 words in all, recap included). Part 1 shows what failed and how. Part 2 shows a documented warning or
+decision. Part 3 shows the final chain of events. Each part works as the first one a viewer sees. Open on a visible
+action or decision. Answer the title question in lines[0]. Use at most 18 words for hook plus first answer. Cite its
+supporting fact FIRST. Save dates and measurements for after the answer unless central to it. Parts 2 and 3 include
+a short self-contained "recap" spoken AFTER lines[0]. End with a DIFFERENT question the documentary answers. "title" reads
 "Story, Part n/3: Question?" (story first, part second, question third, under 70 characters, no channel name); Part 1's
 question is the one most viewers would ask. "hook" is at most 16 words; "lines" are 2-4 short spoken sentences. The app adds
 "Part n tomorrow" and "The full story is linked below" itself."""
@@ -497,7 +498,7 @@ CHAT_SCRIPT_RULES = [
     "No near-duplicate sentences, and do not reuse wording from earlier videos.",
     "Never name Wikipedia or another website in the narration; name who found something out (the inquiry, the engineers) or just state it.",
     "At least 2 Shorts ideas (3 is better), each standalone: a question as title, a hook of at most 14 words that starts in the "
-    "striking moment, 1-3 short 'lines', a payoff that answers and loops back to the hook; 20-35 seconds; 1-2 fact_ids.",
+    "striking moment, 1-3 short 'lines', a payoff showing the consequence. Answer in lines[0], within 18 words including the hook. Cite its fact first. 20-35 seconds, 1-2 fact_ids.",
     "Vary the material: beats with numbers become charts, multi-sentence beats become text reveals, so mix them.",
 ]
 
@@ -516,7 +517,8 @@ ENGINEERS_CUT_RULES = [
     "Name the decisive number in the first two sentences; give the mechanism its numbers; the 'decide' section asks 'What would you have done?'.",
     "Instead of 'shorts', write 'series': {story, question, parts: [3 parts (2 for a thin story), each {title 'Story, Part n/3: Question?', "
     "recap (parts 2 and 3: one line summing up the part before), hook (at most 16 words), lines (2-4 short sentences), cliffhanger (an open question ending in '?'), fact_ids}]}. "
-    "Each part is 55-85 spoken words. Part 1: the decisive moment without the why; part 2: the warnings; part 3: the last hours, stopping before the explanation.",
+    "Each part is 55-85 spoken words. Show the mechanism, a documented warning or decision, then the last hours across the three parts. "
+    "Each stands alone. Answer its title in lines[0] within 18 words including the hook. Cite its fact first. The recap follows lines[0]. End on a different question.",
 ]
 
 

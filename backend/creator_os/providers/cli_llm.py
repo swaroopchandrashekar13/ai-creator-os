@@ -26,6 +26,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from .. import costs
@@ -83,14 +84,33 @@ class _CLIProvider(LLMProvider):
         return env
 
     def _run(self, args: list[str], stdin: str, cwd: str) -> subprocess.CompletedProcess:
+        """Run the CLI with a hard deadline. subprocess.run's own timeout was not enough: on Windows it writes stdin
+        before it starts timing, and a call that never read its input hung a run for 3.5 hours. A separate timer kills
+        the whole process tree at the deadline, whatever the reading and writing are doing."""
         st = get_settings()
         try:
-            return subprocess.run(args, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                                  cwd=cwd, env=self._env(), timeout=st.cli_timeout_s)
-        except subprocess.TimeoutExpired as e:
-            raise RuntimeError(f"{self.name} did not answer within {st.cli_timeout_s}s (CREATOR_OS_CLI_TIMEOUT_S)") from e
+            proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                    encoding="utf-8", errors="replace", cwd=cwd, env=self._env())
         except FileNotFoundError as e:
             raise RuntimeError(f"{self.name} CLI not found. {self.install_hint}") from e
+        fired = threading.Event()
+
+        def kill() -> None:
+            fired.set()
+            _kill_tree(proc)
+
+        timer = threading.Timer(st.cli_timeout_s, kill)
+        timer.daemon = True
+        timer.start()
+        try:
+            out, err = proc.communicate(stdin)
+        except (OSError, ValueError):  # the pipe broke because the timer killed the process mid-write
+            out, err = "", ""
+        finally:
+            timer.cancel()
+        if fired.is_set():
+            raise RuntimeError(f"{self.name} did not answer within {st.cli_timeout_s}s (CREATOR_OS_CLI_TIMEOUT_S)")
+        return subprocess.CompletedProcess(args, proc.returncode, out, err)
 
     def _check_flags(self, out: str) -> None:
         low = out.lower()
@@ -111,6 +131,21 @@ class _CLIProvider(LLMProvider):
     def _model(self, complexity: str) -> str:
         st = get_settings()
         return getattr(st, f"{self.name}_model_{'smart' if complexity == 'smart' else 'fast'}")
+
+
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Stop a CLI and anything it started (Windows keeps children alive when the parent is killed)."""
+    if proc.poll() is not None:
+        return
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=4)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    # A restricted Windows session can deny process enumeration to taskkill.
+    # We still own the original Popen handle and can close its blocked pipe.
+    if proc.poll() is None:
+        proc.kill()
 
 
 class ClaudeCodeProvider(_CLIProvider):

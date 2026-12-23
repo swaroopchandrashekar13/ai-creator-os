@@ -213,7 +213,7 @@ def chain_with_preference(prefer: str, base: str | None = None) -> str:
     return ",".join([prefer, *[n for n in names if n != prefer]])
 
 
-def _run_chain() -> str | None:
+def _run_chain() -> str | dict | None:
     """A run started with a preferred provider keeps that order for all its steps, including after a resume."""
     run_id = run_ctx.get()
     if not run_id:
@@ -222,12 +222,18 @@ def _run_chain() -> str | None:
 
     with session() as s:
         r = s.get(Run, run_id)
-        return (r.params or {}).get("llm_chain") if r else None
+        params = (r.params or {}) if r else {}
+        return params["studio_route"] if "studio_route" in params else params.get("llm_chain")
 
 
 class LLMChain:
     def __init__(self, chain: str | None = None):
-        names = [n.strip() for n in (chain or _run_chain() or get_settings().llm_chain).split(",") if n.strip()]
+        configured = _run_chain()
+        if isinstance(configured, dict):
+            from .studio_route import providers
+            self.providers = providers(configured)
+            return
+        names = [n.strip() for n in (chain or configured or get_settings().llm_chain).split(",") if n.strip()]
         self.providers = [PROVIDERS[n]() for n in names if n in PROVIDERS]
 
     def available(self, grounded: bool = False) -> bool:

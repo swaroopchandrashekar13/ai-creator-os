@@ -30,9 +30,9 @@ Three parts (two for a thin story), each 25-35 seconds, posted on three days in 
 
 | Part | What it tells | Opens with | Ends with |
 |---|---|---|---|
-| 1 | The decisive moment, without the why | The most surprising fact as a question | Its question, then "Part 2 tomorrow." |
-| 2 | The warnings | "PART 2 OF 3" on screen and a one-line recap | Its question, then "Part 3 tomorrow." |
-| 3 | The last hours, stopping before the explanation | "PART 3 OF 3" and a recap | Its question, then "The full story is linked below." |
+| 1 | What failed and how | A visible action and one answer | A new question, then "Part 2 tomorrow." |
+| 2 | A warning or decision | Who noticed what, then a recap | A new question, then "Part 3 tomorrow." |
+| 3 | The last hours | The final change and its effect, then a recap | A new question, then "The full story is linked below." |
 
 Titles read "Vajont Dam, Part 2/3: Who Saw the Mountain Moving?". Every part carries the series hashtag (Warned for Years:
 Dams is #WarnedForYears; the other series' hashtags in `episode.SERIES` are suggestions) and the order of the series as the
@@ -45,8 +45,8 @@ Uploads stay Private until the YouTube API audit, and YouTube has no API for a S
 at 8:30 PM IST (`CREATOR_OS_EPISODE_DAYS`, `_TIME`, `_TIMEZONE`):
 
 - Day 1: publish the episode and Part 1; set Part 1's Related video to the episode; pin the comments.
-- Day 2: publish Part 2, Related video to the episode; change Part 1's Related video to Part 2.
-- Day 3: publish Part 3, Related video to the episode; change Part 2's Related video to Part 3.
+- On days 2 and 3, publish one more Short per day and link it directly to the episode.
+- For every Short, open its Studio URL in `related_videos.json`, select the matching episode and verify the link under the handle.
 
 Related video links are set in YouTube Studio on a desktop, need advanced features on the channel, and the target must be
 public or unlisted.

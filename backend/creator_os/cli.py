@@ -1,5 +1,7 @@
 """Command line: creator-os <command>.
 
+  prepare-cut BOOK          prepare an investigation for editorial review
+  render-cut RUN_ID         render an approved book with imported takes or local Kokoro
   init                      create the database and a default channel
   run [--topic SLUG]        run the production pipeline until it needs approval
   resume RUN_ID             continue a paused or failed run from its last checkpoint
@@ -10,6 +12,7 @@
   agents                    list agents with their schemas and permissions
   youtube-auth-url          print the OAuth consent URL (web flow)
   analytics                 collect analytics for uploaded videos
+  growth                    compare the latest engagement snapshots by video type
   upload-sample FOLDER [--privacy private|unlisted] [--yes]
                             upload a finished sample folder (long form + Shorts)
   llm-check [--provider NAME] [--web]
@@ -48,6 +51,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="creator-os")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
+    sub.add_parser("prepare-cut").add_argument("book", type=Path)
+    director = sub.add_parser("direct-cut")
+    director.add_argument("book", type=Path)
+    director.add_argument("--out", type=Path, required=True)
+    sub.add_parser("estimate-elevenlabs").add_argument("book", type=Path)
+    cut = sub.add_parser("render-cut")
+    cut.add_argument("run_id")
+    cut.add_argument("--approve-digest", required=True)
+    cut.add_argument("--voice", choices=["recorded", "elevenlabs", "elevenlabs-api", "kokoro"], required=True)
+    cut.add_argument("--confirm-audio-rights", action="store_true")
     r = sub.add_parser("run")
     r.add_argument("--topic")
     r.add_argument("--niche", default="")
@@ -59,11 +72,13 @@ def main(argv=None):
     a.add_argument("run_id")
     a.add_argument("--privacy", default="private", choices=["unlisted", "private", "public"])
     a.add_argument("--publish-at")
+    a.add_argument("--schedule", type=Path, help="JSON mapping of video IDs to ISO timestamps with offsets")
     sub.add_parser("reject").add_argument("run_id")
     sub.add_parser("status").add_argument("run_id", nargs="?")
     sub.add_parser("agents")
     sub.add_parser("youtube-auth-url")
     sub.add_parser("analytics")
+    sub.add_parser("growth")
     us = sub.add_parser("upload-sample")
     us.add_argument("folder")
     us.add_argument("--privacy", default="private", choices=["unlisted", "private"])
@@ -104,7 +119,31 @@ def main(argv=None):
     init_db()
     from .orchestrator import graph as orch
 
-    if args.cmd == "init":
+    if args.cmd == "prepare-cut":
+        from .documentary import prepare
+        print(json.dumps(prepare(args.book), indent=2))
+    elif args.cmd == "direct-cut":
+        from .documentary import direct_shots, prepare
+        from .providers.llm import LLMChain
+        if args.out.exists():
+            ap.error("Choose a new shot plan filename")
+        plan = direct_shots(json.loads(args.book.read_text(encoding="utf8")), LLMChain())
+        with args.out.open("x", encoding="utf8") as f:
+            json.dump(plan, f, indent=2)
+        print(json.dumps(prepare(args.out), indent=2))
+    elif args.cmd == "estimate-elevenlabs":
+        from .documentary import compile_book
+        from .providers.elevenlabs import generate
+        takes = compile_book(json.loads(args.book.read_text(encoding="utf8")))[3]
+        print(json.dumps(generate(args.book.parent, takes, dry_run=True), indent=2))
+    elif args.cmd == "render-cut":
+        from .documentary import approve_cut
+        approve_cut(args.run_id, args.approve_digest, args.voice, args.confirm_audio_rights)
+        result = orch.execute(args.run_id, fresh=True)
+        print(json.dumps(result, indent=2))
+        if result["status"] == "failed":
+            raise SystemExit(1)
+    elif args.cmd == "init":
         with session() as s:
             if not s.query(Channel).first():
                 s.add(Channel(name="My Channel", brand={"name": "Creator OS"}))
@@ -117,7 +156,7 @@ def main(argv=None):
     elif args.cmd == "resume":
         print(json.dumps(orch.execute(args.run_id), indent=2))
     elif args.cmd == "approve":
-        print(json.dumps(orch.execute(args.run_id, resume={"approved": True, "privacy": args.privacy, "publish_at": args.publish_at}), indent=2))
+        print(json.dumps(orch.execute(args.run_id, resume={"approved": True, "privacy": args.privacy, "publish_at": args.publish_at, "schedule": json.loads(args.schedule.read_text(encoding="utf-8")) if args.schedule else {}}), indent=2))
     elif args.cmd == "reject":
         print(json.dumps(orch.execute(args.run_id, resume={"approved": False}), indent=2))
     elif args.cmd == "status":
@@ -141,6 +180,11 @@ def main(argv=None):
         from .agents.distribution import AnalyticsAgent
 
         print(AnalyticsAgent().run({}, "analytics").model_dump_json(indent=2))
+    elif args.cmd == "growth":
+        from .agents.distribution import GrowthOptimizationAgent
+
+        report = GrowthOptimizationAgent().run({}, "growth")
+        print(json.dumps(report.model_dump(), indent=2))
     elif args.cmd == "upload-sample":
         from .samples import SampleError, upload_sample
 

@@ -158,6 +158,7 @@ export default function Settings() {
       {st && (
         <Card title="AI provider keys">
           <p className="muted">Keys are encrypted on the server and never sent back to the browser. Keys set in the server's .env take precedence.</p>
+          <SecretField name="elevenlabs_api_key" label="ElevenLabs API key" configured={st.secrets_configured.includes('elevenlabs_api_key') || st.env_secrets.elevenlabs_api_key} onSaved={s.reload} />
           <SecretField name="gemini_api_key" label="Gemini API key" configured={st.secrets_configured.includes('gemini_api_key') || st.env_secrets.gemini_api_key} onSaved={s.reload} />
           <SecretField name="openrouter_api_key" label="OpenRouter API key" configured={st.secrets_configured.includes('openrouter_api_key') || st.env_secrets.openrouter_api_key} onSaved={s.reload} />
           {!st.encryption_ready && <p className="error">CREATOR_OS_ENCRYPTION_KEY is not set on the server, so keys can't be stored here.</p>}

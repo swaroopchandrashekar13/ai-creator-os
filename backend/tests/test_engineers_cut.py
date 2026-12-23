@@ -48,6 +48,12 @@ def test_studio_runs_and_older_runs_keep_their_format(monkeypatch):
 
 # --------------------------------------------------------------------------- the series and the release plan
 def test_series_titles_end_lines_and_labels():
+    part = {"part": 2, "of": 3, "hook": "What moved?", "recap": "The dam held.",
+            "lines": ["The slope slid.", "Water rose."], "cliffhanger": "Who saw it?"}
+    assert episode.spoken_lines(part) == ["What moved?", "The slope slid.", "The dam held.",
+                                          "Water rose.", "Who saw it?", "Part 3 tomorrow."]
+    part["lines"] = ["Picture a great bank of earth in Idaho."]
+    assert any("restarts the setup" in issue for issue in episode.series_problems({"parts": [part]}))
     assert episode.part_title("Vajont Dam", 2, 3, "why did they keep filling it") == "Vajont Dam, Part 2/3: Why did they keep filling it?"
     assert episode.end_line(1, 3) == "Part 2 tomorrow." and episode.end_line(3, 3) == "The full story is linked below."
     assert episode.part_label(2, 3) == "PART 2 OF 3"
@@ -67,7 +73,7 @@ def test_a_series_that_cannot_chain_is_flagged():
     assert episode.series_problems(None) == ["no Shorts series (3 parts, or 2 for a thin story)"]
 
 
-def test_release_plan_follows_the_related_video_chain():
+def test_release_plan_keeps_every_short_linked_to_its_episode():
     start = datetime(2026, 12, 29, 20, 30, tzinfo=IST)
     titles = ["V, Part 1/3: A?", "V, Part 2/3: B?", "V, Part 3/3: C?"]
     plan = episode.release_plan("Full episode title", titles, "What would you have done?", start=start)
@@ -75,10 +81,11 @@ def test_release_plan_follows_the_related_video_chain():
     assert [d["when"] for d in plan["days"]] == ["2026-12-29T20:30+05:30", "2026-12-30T20:30+05:30", "2026-12-31T20:30+05:30"]
     assert d1["steps"][0] == "Publish the full episode: Full episode title"
     assert "Set Part 1's Related video to the full episode" in d1["steps"]
-    assert "Change Part 1's Related video to Part 2" in d2["steps"] and "Set Part 2's Related video to the full episode" in d2["steps"]
-    assert "Change Part 2's Related video to Part 3" in d3["steps"]
+    assert "Set Part 2's Related video to the full episode" in d2["steps"]
+    assert "Set Part 3's Related video to the full episode" in d3["steps"]
     assert plan["pinned_comment"].startswith("Watch in order:\n1. V, Part 1/3: A?") and "4. Full episode: Full episode title" in plan["pinned_comment"]
-    assert "- [ ] Change Part 1's Related video to Part 2" in episode.release_plan_text(plan)
+    assert "Change Part" not in episode.release_plan_text(plan)
+    assert episode.release_plan_text(plan).count("verify the link") == 3
 
 
 def test_next_slot_is_tuesday_or_friday_at_half_past_eight_ist():
@@ -163,7 +170,7 @@ def test_vajont_episode_end_to_end(monkeypatch):
         assert "What would you have done?" in chapters and "Sources" in chapters
         run_folder = Path(long_v.path).parent
     plan = (run_folder / "release_plan.md").read_text(encoding="utf-8")
-    assert "Change Part 1's Related video to Part 2" in plan
+    assert plan.count("Related video to the full episode") == 3
     captions = [Path(v.captions_path).read_text(encoding="utf-8") for v in shorts]
     assert "PART" not in captions[1]  # the label is drawn on screen, not spoken
     assert "Part 2 tomorrow" in captions[0] and "The dam held" in captions[1] and "The full story is linked below" in captions[2]
