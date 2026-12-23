@@ -15,6 +15,10 @@ creator-os photo-doc vajont              # the film:  data/photo-doc/vajont/vajo
 creator-os photo-doc vajont --short      # the vertical Short
 ```
 
+It needs ffmpeg and the cairo library: `sudo apt install ffmpeg libcairo2`, or `brew install ffmpeg cairo` on a Mac. These steps
+were run in an empty environment on Linux; nobody has tried them on a Mac yet. Install with `-e` as shown: the narrator's
+reference clip lives in the repository (`seed/voices`), not in the package.
+
 Everything runs on your CPU and costs nothing. Stop it whenever you like: finished takes and shots stay, and the next run
 carries on.
 
