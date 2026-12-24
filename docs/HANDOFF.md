@@ -1,6 +1,7 @@
 # Handoff: Fatal Flaws remakes
 
-Read this first in a new chat. Updated 24 December 2026. The Vajont film is on `feature/vajont-flagship`, Challenger on `film/challenger`.
+Read this first in a new chat. Updated 24 December 2026. The Vajont film is on `feature/vajont-flagship`, Challenger on `film/challenger`,
+Teton Dam on `film/teton`; each branch builds on the one before.
 
 ## Where things stand
 
@@ -8,8 +9,9 @@ Read this first in a new chat. Updated 24 December 2026. The Vajont film is on `
 | --- | --- |
 | Thumbnails of all 26 long videos | Live since 23 December 2026: real photographs, two to five words. Nothing else on the channel was changed. |
 | Vajont remake, film and Short | Finished: 6:33 and 0:48, made by `creator_os/photo_doc` (see [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md)). Both are private drafts in YouTube Studio with title and description; the film also has its thumbnail and subtitles. The owner answers YouTube's questions and publishes. |
-| Challenger remake, film and Short | Second version, rebuilt on 24 December after the owner's review of the first: `films/challenger`, about 6:00 and 0:47. Sent to him in the chat. Not uploaded. |
-| Other 24 long videos | Not remade yet. Nine remakes at most, order below; two before the decision on 22 January 2027. |
+| Challenger remake, film and Short | Second version, rebuilt on 24 December after the owner's review of the first: `films/challenger`, 6:00 and 0:47. Since 24 December 2026, 10:32 PM IST, both are private drafts in YouTube Studio with title and description; the film also has its thumbnail ("ENGINEERS SAID NO") and subtitles. The owner answers YouTube's questions and schedules them: film 3 January 7:30 PM IST, Short 4 January 8 PM. |
+| Teton Dam remake, film and Short | Made on 24 December 2026: `films/teton`, 6:04 and 0:46. Sent to him in the chat for review. Not uploaded. |
+| Other 23 long videos | Not remade yet. Nine remakes at most, order below; two before the decision on 22 January 2027. |
 | GPU footage | Not used. Real photographs with drawing on top need none, and cost nothing. |
 
 ## Who does what
@@ -76,6 +78,23 @@ These measure craft, not success. Whether people stay is only known after the up
 - The meeting room, the phone and the clock are invented and labelled "Reconstruction". Only the time is on record: the engineers
   and managers in Utah left the call at about 8:30 pm their time, for about half an hour.
 
+## Facts to know before touching Teton Dam
+
+- Main source: the audit CED-77-85 of the US General Accounting Office (June 1977), read page by page. "It arrived the day after the
+  failure" is on page 51, the map and chart of the wells on pages 52 and 53, the morning on pages 66 to 68.
+- What arrived late were the readings of the wells beside the dam. The auditors say the designers would "probably" have checked them
+  and that this "could have led to" opening the drain. The film says could, not would.
+- Muddy water was seen between 7 and 8 am. Sources differ on the minute, so the film gives the hour.
+- 10:43 for the call and 11:57 for the end are the Bureau of Reclamation's times. The audit says "10:30 to 10:45".
+- "The dam was not in immediate danger" is what one sheriff remembered the engineer saying. The film says so.
+- The two investigations agree on the soil being washed out from inside and not on how it began. Neither names the fast filling as
+  the cause. Both are in the description, and the second is on the screen.
+- 11 deaths is the government's count; some sources say 14. The description says both.
+- A geologist's warning of 1972 ("motion-picture cameras") was left out: only a book quotes it, and no original was found.
+- The four photographs of the hole are laid on one another by the computer (`scenes/src/align.py`). No minute is known for them, so
+  the film gives none. The two yellow machines in the first are "probably" the bulldozers.
+- The photographs by Eunice Olson and those from WaterArchives.org (CC BY-SA) are not used.
+
 ## How to continue
 
 1. `creator-os photo-doc vajont --stills 24`, look, change `films/vajont/shots.py`, run again. Only changed shots are drawn.
@@ -91,7 +110,7 @@ public domain, CC0 or CC BY. The film goes out on a Sunday at 7:30 PM IST, its S
 | Film | Its Shorts' views | Free photographs found | Date |
 | --- | --- | --- | --- |
 | Challenger 1986 | 1,000 and 25 | NASA: launch, crew, recovered wreckage | 3 January |
-| Teton Dam 1976 | 826 and 699 | 11 by the Bureau of Reclamation ("DPLA" in the title): leak, breach, Rexburg | 10 January |
+| Teton Dam 1976 (made, waiting for review) | 826 and 699 | 9 used, all by the Bureau of Reclamation | 10 January |
 | Columbia 2003 | 335 and 144 | NASA | 24 January |
 | Sayano-Shushenskaya 2009 | 1 | at least 12 of the accident, CC BY | 31 January |
 | Oroville Dam 2017 | 113, 90 and 47 | at least 9 of the damage | 7 February |
@@ -112,6 +131,10 @@ public domain, CC0 or CC BY. The film goes out on a Sunday at 7:30 PM IST, its S
 
 - Watch the Vajont drafts, answer YouTube's two questions, schedule them (film 27 December 7:30 PM IST, Short 28 December
   8 PM). Afterwards link the Short to the film. YouTube cannot swap the picture of a published video, so remakes are new uploads.
+- The same for the Challenger drafts: film 3 January 7:30 PM IST, Short 4 January 8 PM.
+- Watch Teton Dam and say whether it may be uploaded as a private draft.
+- Vajont still has the older voice and pen sounds that he asked to have out of Challenger. A rebuild with the new voice and sound is
+  free; it would replace the two drafts, which needs his yes.
 - Decide what happens to the old Vajont video.
 - Photo credits for eleven of the new thumbnails belong in those videos' descriptions, because the licences ask for it:
 

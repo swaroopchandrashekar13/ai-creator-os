@@ -70,6 +70,10 @@ Use one only for what no photograph shows and words explain badly: how the part 
 
 `tests/test_photo_doc.py` checks a new film without being told about it if you add it to `FILMS`.
 
+`photo_doc/parts.py` holds what every film shares: source labels, evidence cards, numbered questions, dots and arrows. Import it in a
+new film's `shots.py` and put `_parts` into `BASED_ON`. Three ways to use a 3D scene, all in `scenes.py`: `Still` (one picture, the camera
+moves a hand's width through it), `Joint` (a row of states, with fire drawn in) and `Seep` (a row of states with a gap, with water drawn in).
+
 ## House rules
 
 1. A black-and-white picture is a real photograph and says so, with what we added ("Water drawn in by hand").
@@ -87,3 +91,5 @@ Use one only for what no photograph shows and words explain badly: how the part 
 11. A chart is one line with dots. If it needs explaining for longer than one sentence, it is too much.
 12. A reconstruction says "Reconstruction" on the screen for as long as it is there, and shows no person. A test checks the label.
 13. Quote marks only around words that somebody is on record as having said.
+14. If a document is the evidence, show the real page and mark the sentence on it. If the investigators did not agree, or did not blame
+    something the film shows, the film or its description says so.

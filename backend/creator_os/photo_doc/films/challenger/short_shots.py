@@ -2,10 +2,11 @@
 
 Its chart stands upright, because a phone does: warm at the top, cold at the bottom, like a thermometer."""
 
+from ... import parts as _parts
 from . import shots as _film
 from .shots import *  # noqa: F403
 
-BASED_ON = (_film,)  # these drawings change when the film's do
+BASED_ON = (_film, _parts)  # these drawings change when the film's do
 CAPTIONED = True
 TAIL = 0.15
 w = word

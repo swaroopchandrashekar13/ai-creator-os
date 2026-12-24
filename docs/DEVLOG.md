@@ -1,5 +1,19 @@
 # Development log
 
+## 2026-12-24: Teton Dam, the third film on archive photographs
+
+- `films/teton`: 41 shots and a Short of 8. Nine photographs by the US Bureau of Reclamation, three real pages of the government's
+  audit, and reconstructions for what nobody photographed: the crack beside the soil, the wells, the drain.
+- `scenes.Seep`: rock and soil are rendered once in 14 states; the water is painted into the gap while the film is drawn, because it
+  never repeats. A narrow place runs faster, clear water turns brown where it touches the soil, and the soil only opens where the
+  water has been.
+- `parts.py`: labels, evidence cards, questions and small shapes, moved out of Challenger's `shots.py` so that every film shares them.
+  Checked: 49 of 49 Challenger shots, film and Short, come out the same to the last bit. They read the picture size from the kit each
+  time; otherwise a Short drawn after a film would have used the film's.
+- The four photographs of the growing hole are aligned by matching points, so the camera stands still and only the hole moves.
+- The tests for cues, labels, licences, sound and drawing now run on all three films. They found a photograph without a label and a
+  missing import before anything was drawn. A new one checks the film's numbers against the audit's.
+
 ## 2026-12-24: Challenger again, after the owner's review
 
 What he heard and saw, and where it came from in the code:

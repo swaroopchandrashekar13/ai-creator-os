@@ -1,0 +1,94 @@
+{
+ "checked": "Every page below was read on 24 December 2026. The photographs are marked public domain on Wikimedia Commons (works of the US government); the audit is a publication of the US government.",
+ "sources": [
+  "US General Accounting Office, audit CED-77-85, June 1977 (cracks: page 43; wells and the late report: 50 to 53; drain and filling: 56 to 60; 5 June 1976: 66 to 68), https://www.gao.gov/assets/ced-77-85.pdf",
+  "US Bureau of Reclamation, Teton Dam project history (times of 5 June 1976, height, deaths), https://www.usbr.gov/pn/snakeriver/dams/uppersnake/teton/projhistory.pdf",
+  "Independent Panel to Review Cause of Teton Dam Failure, December 1976 (conclusions), https://damfailures.org/sites/default/files/wp-pdf/IR_Independent-Investigation_Teton.pdf",
+  "US Department of the Interior, Failure of Teton Dam: A Report of Findings (most probable cause), https://damfailures.org/sites/default/files/wp-pdf/IR_Interior_Teton.pdf",
+  "Wayne J. Graham, The Teton Dam Failure (what the engineer thought, the calls, the losses), https://damfailures.org/sites/default/files/wp-pdf/075_The-Teton-Dam-Failure1.pdf"
+ ],
+ "photos": {
+  "hole1": {
+   "shows": "The leak, 5 June 1976, before the hole grew",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Embankment_Leak_-_DPLA_-_45703a51e36d9f4618d89b35c72eae80.jpg",
+   "note": "Border cut off and lined up with the other three pictures of the hole; colours brought closer together. Nothing added or removed."
+  },
+  "hole2": {
+   "shows": "The hole, 5 June 1976, before noon",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Embankment_Leak_-_DPLA_-_2d2674e4dd4cd02405d8f1a7d4afb0ae.jpg",
+   "note": "Border cut off and lined up with the other three pictures of the hole; colours brought closer together. Nothing added or removed."
+  },
+  "hole3": {
+   "shows": "The hole near the top of the dam, 5 June 1976",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Embankment_Leak_-_DPLA_-_fee62ebfb4a83f7a00334af1e3dbc6bc.jpg",
+   "note": "Border cut off and lined up with the other three pictures of the hole; colours brought closer together. Nothing added or removed."
+  },
+  "hole4": {
+   "shows": "The hole reaches the top of the dam, 5 June 1976",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Embankment_Leak_-_DPLA_-_7d121ff5023893a03827fcb49b0d4bd4.jpg",
+   "note": "Border cut off and lined up with the other three pictures of the hole; colours brought closer together. Nothing added or removed."
+  },
+  "breach": {
+   "shows": "The dam has broken, 5 June 1976",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Breach_of_Teton_Dam_-_DPLA_-_657b673aa7b01ea982116a68bef069b4.jpg"
+  },
+  "aerial": {
+   "shows": "Teton Dam and the lake, 21 May 1976 (photo: B. Bockstruck)",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Aerial_View_of_Teton_Dam_Embankment_Looking_Downstream_-_DPLA_-_6c38477b3900f4dd798865e3e95cf8f8_(page_1).jpg"
+  },
+  "after": {
+   "shows": "The dam the day after, 6 June 1976 (photo: Glade Walker)",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Break_-_DPLA_-_0998c6830bca790f010e6ba5552ec4ec_(page_1).jpg"
+  },
+  "rexburg": {
+   "shows": "Rexburg under water, 5 June 1976 (photo: P. Aberle)",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Flooding_of_Rexburg_Idaho_Caused_by_Teton_Dam_Failure_-_DPLA_-_56a24dca0c2049bcab3fe9733b5f8cf3.jpg"
+  },
+  "build": {
+   "shows": "The building site, about 1972",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Construction_of_Teton_Dam_-_DPLA_-_668fdf3268a72df0c6f4e1b670a21b4c.jpg"
+  },
+  "page51": {
+   "shows": "Page 51 of the audit",
+   "author": "US General Accounting Office",
+   "licence": "public domain",
+   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=62"
+  },
+  "page52": {
+   "shows": "Page 52 of the audit: the map of the wells",
+   "author": "US General Accounting Office",
+   "licence": "public domain",
+   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=63"
+  },
+  "page67": {
+   "shows": "Page 67 of the audit: what the sheriff said",
+   "author": "US General Accounting Office",
+   "licence": "public domain",
+   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=78"
+  },
+  "vajont": {
+   "shows": "Vajont Dam after the wave, 1963",
+   "author": "US Army",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Diga_Vajont_1963.jpg"
+  }
+ }
+}

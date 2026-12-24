@@ -167,3 +167,84 @@ class Joint:
         """Where a point of the picture (in parts of it) is on the screen."""
         s = kit.W / cam[2]
         return (u * Joint.W - cam[0]) * s + kit.W / 2, (v * Joint.H - cam[1]) * s + kit.H / 2
+
+
+# ------------------------------------------------------------------------------------------------ water finding a way through soil
+class Seep:
+    """Rock, soil, rock, cut open (films/teton/scenes/src/crack.py). States s00 to s13 open a tunnel through the soil; the gap in them is
+    empty, and the water is painted into it here: clear where it comes in, and carrying the soil away once it has touched it."""
+
+    W, H = 1440, 810
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+        d = np.load(folder / "gap.npz")  # the middle of the gap and half its height, for every column of every state
+        self.mid, self.half, self.soil = d["mid"], d["half"], tuple(d["soil"])
+        self.last = len(self.half) - 1
+        self.get = lru_cache(maxsize=4)(self._get)
+        r = np.random.default_rng(6)
+        self.grains = np.stack([r.random(900), r.random(900), r.uniform(-1, 1, 900), 0.5 + 1.3 * r.random(900) ** 3, r.uniform(0.75, 1.25, 900)], 1)
+
+    def _get(self, k: int) -> tuple[np.ndarray, np.ndarray]:
+        f = cv2.imread(str(self.folder / f"s{k:02d}.webp"), cv2.IMREAD_UNCHANGED)
+        if f is None:
+            raise FileNotFoundError(self.folder / f"s{k:02d}.webp")
+        a = cv2.merge([f[..., 3]] * 3)
+        return cv2.multiply(f[..., :3], a, scale=1 / 255), a
+
+    def ground(self, grow: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        q = self.last * kit.clamp(grow)
+        k = min(self.last - 1, int(q))
+        r = q - k
+        (f, a), (g, b) = self.get(k), self.get(k + 1)
+        h = self.half[k] * (1 - r) + self.half[k + 1] * r
+        return (f, a, h) if r < 0.01 else (cv2.addWeighted(f, 1 - r, g, r, 0), cv2.addWeighted(a, 1 - r, b, r, 0), h)
+
+    def frame(self, t: float, grow: float = 0.0, reach: float = 0.0, mud: float = 0.0, cam: tuple = (720, 405, 1440), lamp: float = 1.0) -> np.ndarray:
+        """grow: how far the tunnel has opened. reach: how far the water has come, 0 left to 1 right. mud: how much soil it carries."""
+        f, a, half = self.ground(grow)
+        if reach < 1 and grow > 0:  # the soil opens where the water has been, not ahead of it
+            f0, a0 = self.get(0)
+            k = np.clip((reach * 1.04 * self.W - np.arange(self.W, dtype=np.float32)) / 70, 0, 1)
+            m = np.repeat(cv2.merge([(255 * k).astype(np.uint8)[None]] * 3), self.H, 0)
+            n = cv2.bitwise_not(m)
+            f, a = (cv2.add(cv2.multiply(p, m, scale=1 / 255), cv2.multiply(q, n, scale=1 / 255)) for p, q in ((f, f0), (a, a0)))
+            half = half * k + self.half[0] * (1 - k)
+        w, h = self.W // 2, self.H // 2
+        x = np.arange(w, dtype=np.float32)[None]
+        y = np.arange(h, dtype=np.float32)[:, None]
+        m, hh = (cv2.resize(np.float32(v)[None], (w, 1), interpolation=cv2.INTER_AREA) / 2 for v in (self.mid, half))
+        v = (y - m) / np.maximum(hh, 3.0)
+        s0, s1 = (q / 2 for q in self.soil)
+        far = np.clip((reach * 1.06 * w - x + 9 * np.sin(y * 0.4 + t * 5)) / 22, 0, 1) * (v * v < 60)
+        way = np.cumsum(0.45 + np.minimum(cv2.blur(hh, (41, 1)), 60) / 45, 1)  # how long the water has been on its way: a narrow place runs faster
+        n = _look(0, *np.broadcast_arrays(way * 0.9 - 190 * t, v * hh * 2.1 + 60 + 9 * np.sin(x * 0.03 - t * 2.4)))
+        n = 0.55 * n + 0.45 * _look(1, *np.broadcast_arrays(way * 2.1 - 460 * t, v * hh * 5.2 + 200))
+        dirt = np.clip((x - s0) / (0.30 * (s1 - s0)) + 0.25, 0, 1) * mud * np.clip(0.55 + 0.9 * n, 0, 1)
+        body = 0.50 + 0.50 * n + 0.30 * np.clip(-v, -1, 1) * 0.5
+        clear, brown = np.float32((168, 142, 104)), np.float32((66, 98, 134))
+        c = (clear * (1 - dirt[..., None]) + brown * dirt[..., None]) * body[..., None]
+        c += (np.clip(n - 0.62, 0, 1) * (210 - 120 * dirt))[..., None]  # light on the moving surface
+        c = np.clip(c * far[..., None] * lamp + np.float32((13, 11, 10)) * (1 - far[..., None]), 0, 255).astype(np.uint8)
+        if grow > 0.005:
+            for p, q, u, r, k in self.grains[: int(900 * min(1.0, 0.2 + grow))]:
+                z = (p + t * 0.34 * k) % 1.0
+                if z > reach:
+                    continue
+                px = s0 + (w - s0 + 30) * z
+                j = int(min(w - 1, max(0, px)))
+                side = u * (0.96 - 0.62 * min(1.0, z * 2.2)) + 0.10 * math.sin(9 * z + 6 * q + t)
+                col = [int(g * (0.68 + 0.52 * q)) for g in (62, 92, 124)]
+                s = r * (0.5 + 0.5 * min(1, hh[0, j] / 14))
+                cv2.ellipse(c, (int(px * 8), int((m[0, j] + side * hh[0, j]) * 8)), (int(s * 12), int(s * 7)), 20 * q - 10, 0, 360, col, -1, cv2.LINE_AA, 3)
+        c = cv2.resize(c, (self.W, self.H), interpolation=cv2.INTER_LINEAR)
+        fills = np.clip((1.0 - np.abs(v)) * hh / 1.2, 0, 1) * far * (hh > 1.0)  # the water stands right up to the cut, not only far behind it
+        o = cv2.max(cv2.bitwise_not(a), cv2.merge([cv2.resize((222 * fills).astype(np.uint8), (self.W, self.H), interpolation=cv2.INTER_LINEAR)] * 3))
+        f = cv2.add(cv2.multiply(f, cv2.bitwise_not(cv2.subtract(o, cv2.bitwise_not(a))), scale=lamp / 255), cv2.multiply(c, o, scale=1 / 255))
+        s = kit.W / cam[2]
+        return cv2.warpAffine(f, np.float32([[s, 0, kit.W / 2 - s * cam[0]], [0, s, kit.H / 2 - s * cam[1]]]), (kit.W, kit.H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+    def to(self, cam: tuple, x: float, y: float) -> tuple[float, float]:
+        """Where a point of the picture (in its own pixels) is on the screen."""
+        s = kit.W / cam[2]
+        return (x - cam[0]) * s + kit.W / 2, (y - cam[1]) * s + kit.H / 2

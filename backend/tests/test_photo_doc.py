@@ -20,8 +20,9 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-FILMS = [produce.Film("vajont"), produce.Film("vajont", short=True), produce.Film("challenger"), produce.Film("challenger", short=True)]
-IDS = ["vajont", "vajont-short", "challenger", "challenger-short"]
+NAMES = ("vajont", "challenger", "teton")
+FILMS = [produce.Film(n, short=s) for n in NAMES for s in (False, True)]
+IDS = [n + s for n in NAMES for s in ("", "-short")]
 LONG = FILMS[::2]
 
 
@@ -345,7 +346,7 @@ def test_every_shot_can_be_drawn(film, drawer):
             assert f.shape == (1080, 1920, 3) and f.dtype == np.uint8, shot.name
 
 
-@pytest.mark.parametrize("k", (1, 3), ids=IDS[1::2])
+@pytest.mark.parametrize("k", range(1, len(FILMS), 2), ids=IDS[1::2])
 def test_the_short_is_drawn_for_a_phone(k, tmp_path):
     """In its own process, because one process draws one picture size."""
     code = f"""
@@ -377,8 +378,8 @@ def test_a_shot_that_shows_a_photograph_says_what_it_is(film, drawer):
     m = film.module("shots")
     for _, _, f in m.SHOTS:
         code = inspect.getsource(f)
-        if re.search(r"\b(pic|pool|paper|lakeside|SCAR|CAKE)\b|P\[", code) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
-            assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames|drawing|fax)", code), f"{f.__name__} shows a photograph without a label"
+        if re.search(r"\b(pic|hole|photo|pool|paper|lakeside|SCAR|CAKE)\b(?!=)|P\[", code) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
+            assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames|drawing|fax|page|map)|\bREAL \+", code), f"{f.__name__} shows a photograph without a label"
         if re.search(r"\b(surge|SCAR|streams)\b", code):
             assert re.search(r"drawn in|drawing on top", code), f"{f.__name__} draws water or rock on a photograph without saying so"
 
@@ -389,9 +390,9 @@ def test_a_rebuilt_scene_never_passes_for_a_record(film):
     shown = 0
     for _, _, f in film.module("shots").SHOTS:
         code = inspect.getsource(f)
-        if re.search(r"\b(rebuilt|fired|LOWER)\b|JOINT\.frame|ROOM\[\"(?!pencil)", code):
+        if re.search(r"\b(rebuilt|fired|seep|tall|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)", code):
             shown += 1
-            assert re.search(r'(tag|note)\([^\n]*("[^"\n]*Reconstruction)', code), f"{f.__name__} shows a reconstruction without saying so"
+            assert re.search(r'(tag|note)\([^\n]*("[^"\n]*Reconstruction|\bSEEPS\))', code), f"{f.__name__} shows a reconstruction without saying so"
     assert shown >= 3
 
 
@@ -414,6 +415,17 @@ def test_the_description_credits_photographs_voice_and_what_was_added(drawer):
     assert "US Army" in text and "commons.wikimedia.org" in text and "drawn on top by us" in text and "synthetic voice" in text and "tone generator" in text
 
 
+@pytest.mark.parametrize("film", LONG, ids=IDS[::2])
+def test_the_description_fits_under_a_video(film, drawer):
+    """YouTube takes 5,000 characters. The credits come last, so a longer text would lose exactly those."""
+    voice = Hum()
+    voice.credit = nar.PocketVoice.credit if isinstance(getattr(nar.PocketVoice, "credit", None), str) else "x" * 160
+    takes = nar.Narration(drawer, [voice]).takes(film.lines, "hum")
+    tl = nar.timeline(takes)
+    film.open(tl)
+    assert len(produce.description(film, takes, {"hum": voice}, tl)) <= 5000
+
+
 def test_scripts_give_people_and_numbers_plainly():
     text = " ".join(x.caption or x.text for x in [*script.LINES, *short_script.LINES])
     assert "1,917 people died" in text and "Tina Merlin" in text and "Longarone" in text
@@ -430,6 +442,18 @@ def test_challenger_says_whose_memory_it_is_and_shows_no_breakup():
     bad, good = m.BAD, m.GOOD
     assert (len([t for t in bad if t < 65]), len([t for t in good if t < 65])) == (4, 0), "below 65 °F: four flights, all damaged"
     assert (len([t for t in bad if t > 65]), len([t for t in bad + good if t > 65])) == (3, 20), "above it: three of twenty"
+
+
+def test_teton_shows_the_numbers_of_the_audit():
+    """Everything the viewer is asked to judge is a number from the audit, turned from feet into metres and never into something rounder."""
+    film = FILMS[4]
+    m, text = film.module("shots"), " ".join(x.text for x in film.lines)
+    assert m.REAL.startswith("Real photograph") and "Reconstruction" in m.SEEPS
+    assert [round(up * 10 / 0.3048) for _, up in m.RISE] == pytest.approx([70, 118, 151], abs=1), "three wells of page 53"
+    assert round(60 * 0.3048) == 18 and "the lake rose by eighteen metres" in text and round(151 * 0.3048) == 46 and "the water rose by forty six" in text
+    assert (11 * 60 + 57) - (10 * 60 + 43) == 74 and "seventy four minutes" in text and (11 * 60 + 57) - (9 * 60 + 30) == 147
+    assert "one of them remembered him saying" in text and "It arrived the day after the failure" in text, "whose memory it is, and the audit's own sentence"
+    assert "some sources say fourteen" in film.module("script").SUMMARY
 
 
 def test_the_kit_refuses_a_cue_that_is_never_spoken(drawer):
