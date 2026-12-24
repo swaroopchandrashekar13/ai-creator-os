@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import itertools
 import json
 import math
 import os
 import re
 import subprocess
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +43,14 @@ class Line:
     text: str
     pause: float = 0.5  # silence after it, in seconds
     caption: str = ""
+    within: str = ""  # the whole passage it belongs to, if it is read in one breath with its neighbours (see passage)
+
+
+def passage(*lines: Line) -> list[Line]:
+    """Lines that are read as one flow and cut apart afterwards. A line recorded alone starts and ends like a speech of its own;
+    five of them in a row sound like five moods. `pause` is then extra time for the picture, on top of the natural pause."""
+    whole = " ".join(x.text for x in lines)
+    return [replace(x, within=whole) for x in lines]
 
 
 @dataclass
@@ -135,12 +144,16 @@ class KokoroVoice(Voice):
         return np.asarray(a, np.float32), sr
 
 
+LIVELY, CALM = (0.80, 0.88, 0.76, 0.84, 0.92, 0.72), (0.50, 0.55, 0.45, 0.60, 0.50, 0.55)  # how far each try may stray from the likeliest reading
+
+
 class PocketVoice(Voice):
     """Kyutai's Pocket TTS on the CPU: it copies the pace and melody of a short reference clip, which is why it sounds
     told rather than read. Each try is a different performance, so several are made and the best one is kept."""
 
     name = "pocket"
     takes = 6
+    reads_passages = True
     warm_up = "Okay. "  # it swallows the first syllable when it starts cold; say something first and cut it off
 
     def __init__(self, model: Path | None = None, reference: Path | None = None):
@@ -154,7 +167,7 @@ class PocketVoice(Voice):
 
     def settings(self, line: Line) -> dict:
         ref = hashlib.sha256(self.reference.read_bytes()).hexdigest()[:16] if self.reference.exists() else ""
-        return {"reference": ref, "warm_up": self.warm_up}
+        return {"reference": ref, "warm_up": self.warm_up} | ({"passage": 2} if line.within else {})
 
     def problem(self) -> str:
         try:
@@ -176,8 +189,8 @@ class PocketVoice(Voice):
         ref, sr = sf.read(str(self.reference), dtype="float32")
         g = so.GenerationConfig()
         g.reference_audio, g.reference_sample_rate, g.num_steps, g.silence_scale = ref if ref.ndim == 1 else ref.mean(1), sr, 10, 1.0
-        g.extra = {"max_reference_audio_len": "12", "seed": str(21 + attempt), "temperature": str((0.80, 0.88, 0.76, 0.84, 0.92, 0.72)[attempt % 6])}
-        r = self._engine.generate(self.warm_up + line.text, g)
+        g.extra = {"max_reference_audio_len": "12", "seed": str(21 + attempt), "temperature": str((CALM if line.within else LIVELY)[attempt % 6])}
+        r = self._engine.generate(line.text if line.within else self.warm_up + line.text, g)
         return np.array(r.samples, np.float32), r.sample_rate
 
 
@@ -281,6 +294,20 @@ def word_times(text: str, heard: Sequence[tuple[str, float]], seconds: float) ->
     return [[w, round(float(np.interp(i, xs, ys)), 3)] for i, w in enumerate(want)]
 
 
+def misheard(want: Sequence[str], got: Sequence[str]) -> list[str]:
+    """The words that did not come across, and "+" for each stretch that was never written. A listener that writes "rocket" for
+    "rockets" has understood; "old" for "cold" means that the first sound is missing, and that is what this is looking for."""
+    wrong = []
+    for op, i, j, p, q in difflib.SequenceMatcher(None, want, got, autojunk=False).get_opcodes():
+        if op == "equal":
+            continue
+        if j - i == q - p:
+            wrong += [a for a, b in zip(want[i:j], got[p:q]) if a[0] != b[0] or difflib.SequenceMatcher(None, a, b).ratio() < 0.7]
+        else:
+            wrong += list(want[i:j]) or ["+"]
+    return wrong
+
+
 def trim(a: np.ndarray, sr: int) -> np.ndarray:
     on = np.flatnonzero(np.abs(a) > 0.010)
     if not len(on):
@@ -351,12 +378,75 @@ def _faded(a: np.ndarray, sr: int, ms: float = 8) -> np.ndarray:
     return a
 
 
-def unhurried(a: np.ndarray, sr: int, words: int, pause: float, most: float = 3.25) -> np.ndarray:
-    """Slow a rushed take to `most` words a second, by 14 % at the most, without changing its pitch."""
+LEAD_IN, BETWEEN = 6, 0.42  # words of the last sentence that lead into the next one; seconds between two sentences
+SENTENCE, COMMA, NOWHERE = (0.36, 0.60), (0.0, 0.28), (0.0, 0.14)  # shortest and longest pause, in seconds
+ONSET = 90  # milliseconds before a word that are never cut
+
+
+def steady(a: np.ndarray, sr: int, text: str, heard: Sequence[tuple[str, float]]) -> np.ndarray:
+    """Pauses where the punctuation has them, and nowhere else. The voice sometimes stops dead before a word it likes; that is
+    what makes a sentence sound performed. Only silence is ever shortened, so no sound is lost."""
+    times, stops, k = word_times(text, heard, len(a) / sr), {}, 0
+    for token in text.split():
+        k += len(spoken(token))
+        if token[-1] in ".?!":
+            stops[k] = SENTENCE
+        elif token[-1] in ",;:":
+            stops[k] = COMMA
+    hop = int(sr * 0.01)
+    env = np.sqrt(np.convolve(a**2, np.ones(hop * 2) / (hop * 2), "same"))[::hop]
+    quiet = env < max(0.003, np.percentile(env, 90) * 0.035)
+    parts, last, i = [], 0, 0
+    while i < len(quiet):
+        j = i
+        while j < len(quiet) and quiet[j]:
+            j += 1
+        if j - i >= 12 and i > 4 and j < len(quiet) - 4:
+            near = [n for n in stops if n < len(times) and abs(times[n][1] - j / 100) < 0.28]
+            least, most = max((stops[n] for n in near), default=NOWHERE)
+            keep = int(min(max((j - i) / 100, least), most) * sr)
+            x0, x1 = i * hop, j * hop
+            head = max(0, min(keep, x1 - x0) - ONSET * sr // 1000)  # the breath of sound before a word belongs to the word
+            parts += [_faded(a[last : x0 + head], sr, 4), np.zeros(max(0, keep - (x1 - x0)), "f4")]
+            last = x1 - (min(keep, x1 - x0) - head)
+        i = max(j, i + 1)
+    return np.concatenate([*parts, _faded(a[last:], sr, 4)])
+
+
+def unevenness(a: np.ndarray, sr: int, words: Sequence[Sequence]) -> float:
+    """How much the stress jumps from word to word: the spread of their loudness in decibels. A calm reading has little."""
+    n = int(0.28 * sr)
+    level = [20 * math.log10(float(np.sqrt((a[int(t * sr) : int(t * sr) + n] ** 2).mean())) + 1e-4) for _, t in words if int(t * sr) + n < len(a)]
+    return float(np.std(level)) if len(level) > 3 else 0.0
+
+
+def _mono(path: Path) -> tuple[np.ndarray, int]:
+    a, sr = sf.read(str(path), dtype="float32")
+    return (a if a.ndim == 1 else a.mean(1)), sr
+
+
+def pitch(a: np.ndarray, sr: int) -> float:
+    """The middle pitch of a voice in hertz, from the frames that are clearly voiced; 0 if there are none."""
+    n, hop, found = int(0.04 * sr), int(0.02 * sr), []
+    lo, hi = int(sr / 400), int(sr / 110)
+    for i in range(0, len(a) - n, hop):
+        x = a[i : i + n] - a[i : i + n].mean()
+        if np.sqrt((x**2).mean()) < 0.015:
+            continue
+        c = np.fft.irfft(np.abs(np.fft.rfft(x * np.hanning(n), 4 * n)) ** 2)[:n]
+        k = lo + int(np.argmax(c[lo:hi]))
+        if c[k] > 0.45 * c[0]:
+            found.append(sr / k)
+    return float(np.median(found)) if len(found) > 10 else 0.0
+
+
+def unhurried(a: np.ndarray, sr: int, words: int, pause: float, most: float = 3.25, semitones: float = 0.0) -> np.ndarray:
+    """Slow a rushed take to `most` words a second, by 14 % at the most. Its pitch stays, unless `semitones` moves it a little."""
     rate = words / max(0.4, len(a) / sr - pause - 0.12)
-    if words <= 3 or rate <= most * 1.04:
+    tempo = 1.0 if words <= 3 or rate <= most * 1.04 else max(0.86, most / rate)
+    if tempo == 1.0 and abs(semitones) < 0.15:
         return a
-    f = f"rubberband=tempo={max(0.86, most / rate):.4f}:pitchq=quality:formant=preserved"
+    f = f"rubberband=tempo={tempo:.4f}:pitch={2 ** (semitones / 12):.5f}:pitchq=quality:formant=preserved"
     p = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-af", f, "-f", "f32le", "-"],
                        input=a.astype("<f4").tobytes(), capture_output=True)
     return np.frombuffer(p.stdout, np.float32).copy() if p.returncode == 0 and p.stdout else a  # an ffmpeg without rubberband: keep the take
@@ -368,6 +458,7 @@ class Narration:
 
     def __init__(self, folder: Path, voices: Sequence[Voice], listen: Callable | None = None):
         self.folder, self.voices, self.listen = Path(folder), {v.name: v for v in voices}, listen
+        self._home: dict[str, float] = {}
 
     def voice(self, name: str) -> Voice:
         if name not in self.voices:
@@ -375,7 +466,7 @@ class Narration:
         return self.voices[name]
 
     def path(self, line: Line, name: str) -> Path:
-        key = hashlib.sha256(json.dumps([line.text, self.voice(name).settings(line)], sort_keys=True).encode()).hexdigest()[:16]
+        key = hashlib.sha256(json.dumps([line.text, self.voice(name).settings(line), *([line.within] if line.within else [])], sort_keys=True).encode()).hexdigest()[:16]
         return self.folder / name / f"{line.id}-{key}.wav"
 
     def take(self, line: Line, name: str) -> Take:
@@ -401,13 +492,91 @@ class Narration:
             heard = self.listen(a, sr)
         seconds = len(a) / sr
         words = word_times(line.text, heard, seconds)
+        return self.keep(line, name, a, sr, words, score)
+
+    def read(self, lines: Sequence[Line], name: str) -> list[Take]:
+        """A passage, sentence by sentence, each one said as the continuation of the one before.
+
+        The voice engine cuts its text at every full stop and begins again from nothing: a new mood each time, and often the first
+        sound is missing ("old rubber" for "cold rubber"). So a sentence is spoken with the last words of the previous one in
+        front of it, joined by a semicolon, and those words are cut off again. It starts in the middle of a flow and still ends
+        like a sentence."""
+        voice, whole = self.voice(name), lines[0].within
+        if all(self.path(x, name).with_suffix(".json").exists() and self.path(x, name).exists() for x in lines):
+            return [self.take(x, name) for x in lines]
+        if problem := voice.problem():
+            raise NarrationError(f"{name}: {problem}")
+        said, before = [], ""  # one entry a sentence: which line it is in, its sound, its words, its score
+        for k, x in enumerate(lines):
+            for s in sentences(x.text):
+                a, sr, words, score = self.continued(voice, name, before, s, whole)
+                said.append((k, a, words, score))
+                before = " ".join(re.sub(r"[.?!]+$", "", s).split()[-LEAD_IN:])
+        level = [float(np.sqrt((a[np.abs(a) > 0.01] ** 2).mean())) + 1e-6 for _, a, _, _ in said]
+        middle, gap = float(np.median(level)), np.zeros(int(BETWEEN * sr), np.float32)
+        parts, starts, at = [], [], 0
+        for (_, a, _, _), v in zip(said, level):
+            starts.append(at)
+            parts += [a * float(np.clip(middle / v, 0.75, 1.35)), gap]  # no sentence louder than its neighbours
+            at += len(a) + len(gap)
+        a = np.concatenate(parts[:-1])
+        b = unhurried(a, sr, len(spoken(whole)), 0.0, 2.62, semitones=float(np.clip(-self.from_home(name, a, sr), -2.0, 2.0)))
+        z = len(b) / len(a)
+        found = []
+        for k, x in enumerate(lines):
+            mine = [j for j, y in enumerate(said) if y[0] == k]
+            c0 = 0 if k == 0 else int(z * (starts[mine[0]] - len(gap) // 2))
+            c1 = len(b) if k == len(lines) - 1 else int(z * (starts[mine[-1] + 1] - len(gap) // 2))
+            words = [[w, round(max(0.0, (starts[j] / sr + u) * z - c0 / sr), 3)] for j in mine for w, u in said[j][2]]
+            found.append(self.keep(x, name, _faded(b[c0:c1], sr, 4), sr, words, min(said[j][3] for j in mine)))
+        return found
+
+    def continued(self, voice: Voice, name: str, before: str, sentence: str, whole: str) -> tuple:
+        """One sentence said after `before`. Tries until every word is there, and keeps the best."""
+        lead, best = before or spoken(getattr(voice, "warm_up", "") or "okay")[0], None
+        text = f"{lead}{';' if before else ','} {sentence}"
+        spelled = {w for token in sentence.split() if "-" in token for w in spoken(token)}  # names: no listener writes those as we do
+        for attempt in range(max(1, min(4, voice.takes))):
+            a, sr = voice.speak(Line("", text, within=whole), attempt)
+            times, n = word_times(text, self.listen(a, sr), len(a) / sr), len(spoken(lead))
+            env = np.sqrt(np.convolve(a**2, np.ones(480) / 480, "same"))
+            lo, hi = int((times[n - 1][1] + 0.12) * sr), int((times[n][1] + 0.05) * sr)
+            q = env[lo : max(hi, lo + int(0.08 * sr))]
+            still = np.flatnonzero(q <= q.min() + 0.10 * max(0.0, float(np.percentile(env, 90)) - q.min()))
+            a = trim(a[lo + int(still[-1]) :], sr)
+            a = steady(a, sr, sentence, self.listen(a, sr))
+            heard = self.listen(a, sr)
+            want = spoken(sentence)
+            wrong = [w for w in misheard(want, [w for w, _ in heard]) if w not in spelled]
+            words = word_times(sentence, heard, len(a) / sr)
+            off = abs(self.from_home(name, a, sr))
+            score = 1 - len(wrong) / len(want) - 0.10 * (want[0] in wrong) - 0.008 * unevenness(a, sr, words) - 0.02 * max(0.0, off - 1.5)
+            if best is None or score > best[3]:
+                best = (a, sr, words, score)
+            if not wrong and off < 3:
+                break
+        return best
+
+    def from_home(self, name: str, a: np.ndarray, sr: int) -> float:
+        """How many semitones this reading sits above the reference clip. Passages far apart sound like a narrator who has left the
+        room and come back in another mood."""
+        ref = getattr(self.voice(name), "reference", None)
+        if not ref:
+            return 0.0
+        if name not in self._home:
+            self._home[name] = pitch(*_mono(ref))
+        here, home = pitch(a, sr), self._home[name]
+        return 12 * math.log2(here / home) if here and home else 0.0
+
+    def keep(self, line: Line, name: str, a: np.ndarray, sr: int, words: list, score: float) -> Take:
+        out = self.path(line, name)
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.with_name(out.stem + ".part.wav")  # a stopped run must never leave half a take that looks finished
         sf.write(str(tmp), a, sr)
         os.replace(tmp, out)
-        meta.write_text(json.dumps({"text": line.text, "seconds": seconds, "score": round(score, 3), "words": words}))
-        log.info("take", extra={"data": {"line": line.id, "voice": name, "score": round(score, 3), "seconds": round(seconds, 2)}})
-        return Take(line, name, out, seconds, words)
+        out.with_suffix(".json").write_text(json.dumps({"text": line.text, "seconds": len(a) / sr, "score": round(score, 3), "words": words}))
+        log.info("take", extra={"data": {"line": line.id, "voice": name, "score": round(score, 3), "seconds": round(len(a) / sr, 2)}})
+        return Take(line, name, out, len(a) / sr, words)
 
     def perform(self, voice: Voice, line: Line) -> tuple:
         """Up to voice.takes tries at a line. Returns the best: its score, the audio, the sample rate, the words heard."""
@@ -438,7 +607,12 @@ class Narration:
         swap = swap or {}
         if unknown := set(swap) - {x.id for x in lines}:
             raise NarrationError(f"No such line: {', '.join(sorted(unknown))}")
-        return [self.take(x, swap.get(x.id, default)) for x in lines]
+        found: list[Take] = []
+        for (whole, name), group in itertools.groupby(lines, key=lambda x: (x.within, swap.get(x.id, default))):
+            some = list(group)
+            together = whole and self.listen and getattr(self.voice(name), "reads_passages", False) and " ".join(x.text for x in some) == whole
+            found += self.read(some, name) if together else [self.take(x, name) for x in some]
+        return found
 
     def estimate(self, lines: Sequence[Line], default: str, swap: dict[str, str] | None = None) -> dict:
         """What takes() would still have to make, and what that would cost. Nothing is sent anywhere."""

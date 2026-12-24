@@ -53,6 +53,20 @@ Copy `films/vajont` and replace the content:
 - `photos.json` and `photos/`: every picture needs its page, author and licence. The tests refuse one without.
 - `shots.py`: `SHOTS` lists which line each shot starts with. A shot is one function that draws frame `T`.
 - `score.py`: the sound, tied to the same words.
+- `scenes/`: reconstructions, if the film needs any (see below). The Blender scripts are in `scenes/src`.
+
+Lines that belong together go into one `passage(...)`. Each sentence is then spoken as the continuation of the one before. A line
+recorded alone starts and ends like a speech of its own, and ten of them in a row sound like ten moods. Pauses where there is no
+punctuation are closed automatically (`steady`), so punctuate the way it should be said, and no comma just for effect.
+
+## Reconstructions
+
+`photo_doc/scenes.py` moves and lights pictures that were rendered in 3D beforehand. A room is rendered once, with a picture of
+how far away everything is, and the camera moves a hand's width through it. What really changes, like the joint that opens, is a
+row of states. Fire is drawn while the film is drawn. It costs nothing and needs no graphics card: about a minute or two for a
+room, 13 seconds for one light of one state of the joint, on two processor cores.
+
+Use one only for what no photograph shows and words explain badly: how the part fails, or a room nobody photographed.
 
 `tests/test_photo_doc.py` checks a new film without being told about it if you add it to `FILMS`.
 
@@ -64,3 +78,12 @@ Copy `films/vajont` and replace the content:
 4. The person who died is never the punchline: no music, no drawing, no text effect on that shot.
 5. No effect may hide a word. The mix pushes everything 10 dB under the voice while she speaks (`make_room` in `sound.py`).
 6. No empty board and no chart for more than about half a minute: cut to a photograph.
+7. The viewer is the investigator. The film opens with two or three questions in the first 15 seconds, hands over numbered
+   evidence cards with their source, asks for a decision, and answers every question it opened.
+8. One lesson at the end that is useful outside the disaster, and only one.
+9. Nothing in the sound scratches, sweeps or hits. Sounds come from things on the screen; music is one quiet chord or nothing. A
+   countdown is a clock. (From the owner's review of the first Challenger version; a test checks it.)
+10. She says it plainly. No sentence is there for effect, and what happened is not made more dramatic than it was.
+11. A chart is one line with dots. If it needs explaining for longer than one sentence, it is too much.
+12. A reconstruction says "Reconstruction" on the screen for as long as it is there, and shows no person. A test checks the label.
+13. Quote marks only around words that somebody is on record as having said.

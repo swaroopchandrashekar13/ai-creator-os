@@ -318,6 +318,19 @@ def pad(notes, sec, a=1.8, r=2.2, bright=1.5):
     return x * (np.minimum(1, t / a) * np.minimum(1, (sec - t) / r))[:, None] ** 1.2 * 0.030
 
 
+def warm(notes, sec, a=3.0, r=3.5):
+    """A held chord that stays out of the way: almost pure tones, no beating, nothing below 80 Hz and nothing that moves."""
+    t = T(sec)
+    x = np.zeros((len(t), 2))
+    for j, n in enumerate(notes):
+        f = max(note(n), 80.0)
+        for k, g in ((1, 1.0), (2, 0.22), (3, 0.06)):
+            s = np.sin(2 * np.pi * f * k * t + 1.7 * j + k) * (1 + 0.10 * np.sin(2 * np.pi * (0.05 + 0.013 * j) * t + j))
+            x += s[:, None] * g * np.array([1.0 + 0.25 * (-1) ** j, 1.0 - 0.25 * (-1) ** j])
+    up, down = np.clip(t / a, 0, 1), np.clip((sec - t) / r, 0, 1)
+    return x * (np.sin(up * np.pi / 2) ** 2 * np.sin(down * np.pi / 2) ** 2)[:, None] * 0.028
+
+
 # ---- voice chain
 def voice_track(tl, sec):
     """The takes on their places, warmed a little, with the esses tamed and the level evened out."""

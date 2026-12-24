@@ -8,7 +8,7 @@ Read this first in a new chat. Updated 24 December 2026. The Vajont film is on `
 | --- | --- |
 | Thumbnails of all 26 long videos | Live since 23 December 2026: real photographs, two to five words. Nothing else on the channel was changed. |
 | Vajont remake, film and Short | Finished: 6:33 and 0:48, made by `creator_os/photo_doc` (see [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md)). Both are private drafts in YouTube Studio with title and description; the film also has its thumbnail and subtitles. The owner answers YouTube's questions and publishes. |
-| Challenger remake, film and Short | Finished on 24 December: `films/challenger`, about 6:49 and 0:43. Sent to the owner in the chat for review. Not uploaded. |
+| Challenger remake, film and Short | Second version, rebuilt on 24 December after the owner's review of the first: `films/challenger`, about 6:00 and 0:47. Sent to him in the chat. Not uploaded. |
 | Other 24 long videos | Not remade yet. Nine remakes at most, order below; two before the decision on 22 January 2027. |
 | GPU footage | Not used. Real photographs with drawing on top need none, and cost nothing. |
 
@@ -26,10 +26,15 @@ could guess at halfway. The film chat checks all of it again.
 
 ## What the owner asked for (keep to it)
 
-- Real photographs and natural colour. "AI looking" pictures, strong colour and 3D models were rejected.
-- A mix of real pictures and animation drawn on them.
-- Narration that sounds like a person: a young woman's voice, calm, short sentences.
-- A guess for the viewer in the middle of each film, answered later in the film.
+- What makes the channel different, in his words: the viewer becomes the investigator; the evidence comes from real historical
+  records; every episode leaves a lesson that applies beyond the disaster.
+- Real photographs and natural colour. "AI looking" pictures and strong colour were rejected.
+- Selective cinematic reconstructions next to the real pictures, for what no photograph shows. Labelled, no people.
+- Narration that sounds like a person: a young woman's voice, natural pauses, steady emphasis, nothing theatrical.
+- Quiet sound. No scratching or sweeping, no music that asks for attention, a countdown that is only a clock.
+- Two or three questions in the viewer's mind within the first seconds. A guess in the middle, answered later in the film.
+- Simple charts. The Short has to lead into the film.
+- The full rules are in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md), "House rules".
 - One film at a time. Titles, descriptions, visibility and uploads only after a clear yes. No paid calls without a yes.
 
 ## First version and remake, measured the same way
@@ -66,7 +71,10 @@ These measure craft, not success. Whether people stay is only known after the up
 - Temperatures: 36 °F in the air at launch; the joint about 28 °F, plus or minus 5 (chapter IV), 31 °F in the table of chapter VI.
   The film says "about −2 °C". The forecast was 18 °F for the night, and the engineers asked for 53 °F.
 - No pictures of the breakup, and the monitor in the Mission Control photograph is blurred. Keep it that way.
-- No portrait of Bob Lund, Allan McDonald or Roger Boisjoly is free, and a drawn face would be invented. The film shows two hats.
+- No portrait of Bob Lund, Allan McDonald or Roger Boisjoly is free, and a drawn face would be invented. The film shows a hard hat
+  on an empty table.
+- The meeting room, the phone and the clock are invented and labelled "Reconstruction". Only the time is on record: the engineers
+  and managers in Utah left the call at about 8:30 pm their time, for about half an hour.
 
 ## How to continue
 

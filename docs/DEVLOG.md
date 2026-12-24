@@ -1,5 +1,21 @@
 # Development log
 
+## 2026-12-24: Challenger again, after the owner's review
+
+What he heard and saw, and where it came from in the code:
+
+| Complaint | Cause | Change |
+| --- | --- | --- |
+| Unnatural pauses, changing emphasis | The voice engine cuts its text at every full stop and starts from nothing each time: a new mood, and often a missing first sound ("old rubber" for "cold rubber"). Each line also had its own seed, commas were used as pauses, and `breathe` stretched every full stop | `passage`: each sentence is spoken with the end of the previous one in front of it, which is cut off again. `steady`: no pause without punctuation. Calmer sampling, one pitch, one loudness |
+| Effects compete with the voice; scratching and sweeping opening | A pen or whoosh sound on every drawn line | None left. `score.py` was rewritten; `warm` in `sound.py` is the only music |
+| Theatrical countdown and delivery | Tick, thud and bell at once; sentences like "Black, like coal" | One soft tick a second; the script rewritten in plain sentences |
+| Chart too complicated | Two axes, a damage scale, a moving camera | One line from cold to warm |
+| Only photographs | – | `scenes.py` and `films/challenger/scenes`: the joint, the ring, the rocket pieces, the empty room |
+| Weak first seconds | – | Voice from the first tenth of a second, fire at the seal, three questions in 15 seconds |
+| The Short ended without leading anywhere | It looped | It solves the chart, then opens a question that only the film answers |
+
+- `misheard` counts a missing first sound as an error and a missing plural not. The old score took "old" for "cold" as nearly right.
+
 ## 2026-12-24: Challenger, the second film on archive photographs
 
 - `films/challenger`: 45 shots, its Short, music and sound. All pictures are NASA's or the Commission's.

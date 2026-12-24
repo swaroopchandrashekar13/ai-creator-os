@@ -12,6 +12,8 @@ import pytest
 for package in ("cv2", "cairocffi", "scipy", "soundfile"):
     pytest.importorskip(package, reason="pip install -e '.[photo-doc]'")
 
+import soundfile as sf  # noqa: E402
+
 from creator_os import costs  # noqa: E402
 from creator_os.config import reset_settings  # noqa: E402
 from creator_os.photo_doc import kit, produce  # noqa: E402
@@ -133,6 +135,73 @@ def test_pauses_are_added_and_nothing_is_cut_away():
     assert [w for w, _ in code(b, nar.RATE)] == words and 0.38 < pause < 0.45
     assert len(b) - len(a) == pytest.approx(0.35 * nar.RATE, rel=0.1)
     assert np.abs(b).sum() == pytest.approx(np.abs(a).sum(), rel=0.01)  # every sound is still there
+
+
+class Reader(nar.Voice):
+    """Says one beep per word, and stops dead in the middle of the first sentence, as a synthetic narrator will."""
+
+    name, takes, reads_passages, warm_up = "reader", 1, True, ""
+    SR = 24000
+
+    def speak(self, line, attempt):
+        self.last = line.text
+        beep = 0.3 * np.sin(2 * np.pi * 200 * np.arange(int(0.2 * self.SR)) / self.SR).astype("f4")
+        out = [np.zeros(int(0.1 * self.SR), "f4")]
+        for k, w in enumerate(line.text.split()):
+            out += [beep, np.zeros(int((0.9 if k == 2 else 0.5 if w[-1] in ".?!" else 0.05) * self.SR), "f4")]
+        return np.concatenate(out), self.SR
+
+
+def beeps(text):
+    """A listener that knows the words and hears where each beep begins."""
+    def listen(a, sr):
+        loud = np.convolve(np.abs(a), np.ones(240) / 240, "same") > 0.05
+        at = np.flatnonzero(loud[1:] & ~loud[:-1])
+        return [(w, k / sr) for w, k in zip(nar.spoken(text), at)]
+    return listen
+
+
+class Overheard:
+    """A listener for the passage: it knows what was asked for last, and that the lead-in is gone once the sound is shorter."""
+
+    def __init__(self, reader):
+        self.reader = reader
+
+    def __call__(self, a, sr):
+        want = nar.spoken(self.reader.last)
+        n = len(beeps(" ".join(["x"] * 99))(a, sr))
+        return beeps(" ".join(want[-n:]))(a, sr)
+
+
+def test_sentences_of_a_passage_continue_each_other_and_are_cut_between_words(tmp_path):
+    lines = nar.passage(nar.Line("a1", "One two three four five."), nar.Line("a2", "Six seven eight."), nar.Line("a3", "Nine ten."))
+    reader = Reader()
+    takes = nar.Narration(tmp_path, [reader], Overheard(reader)).takes(lines, "reader")
+    assert [[w for w, _ in t.words] for t in takes] == [nar.spoken(x.text) for x in lines]
+    for t in takes:
+        a, sr = sf.read(t.audio)
+        inside = np.abs(a) > 0.05
+        assert not inside[: int(0.01 * sr)].any() or t is takes[0], "a line begins in the middle of a word"
+        assert abs(inside.sum() / sr - 0.2 * len(t.words) * 0.9) < 0.09 * len(t.words), "a word was lost or came along from the next line"
+    assert nar.Narration(tmp_path, [Reader()], beeps("")).takes(lines, "reader")[1].cached
+
+
+def test_a_missing_first_sound_counts_and_a_missing_plural_does_not():
+    assert nar.misheard("cold rubber is slow".split(), "old rubber is slow".split()) == ["cold"]
+    assert nar.misheard("the rockets lights".split(), "the rocket lights".split()) == []
+    assert nar.misheard("the pattern was there".split(), "was there".split()) == ["the", "pattern"]
+    assert nar.misheard("it held".split(), "um it held".split()) == ["+"]
+
+
+def test_a_pause_without_punctuation_is_closed_and_no_sound_is_lost():
+    text = "One two three four five. Six seven."
+    a, sr = Reader().speak(nar.Line("x", text), 0)
+    b = nar.steady(a, sr, text, beeps(text)(a, sr))
+    at = [t for _, t in beeps(text)(b, sr)]
+    gaps = [y - x - 0.2 for x, y in zip(at, at[1:])]
+    assert gaps[2] < 0.2, "the stop in the middle of the sentence is still there"
+    assert gaps[4] > 0.33, "the pause at the full stop has to stay"
+    assert (np.abs(b) > 0.05).sum() == pytest.approx((np.abs(a) > 0.05).sum(), rel=0.01)
 
 
 def test_elevenlabs_asks_nobody_until_paid_calls_and_a_budget_are_set(tmp_path, monkeypatch):
@@ -314,6 +383,25 @@ def test_a_shot_that_shows_a_photograph_says_what_it_is(film, drawer):
             assert re.search(r"drawn in|drawing on top", code), f"{f.__name__} draws water or rock on a photograph without saying so"
 
 
+@pytest.mark.parametrize("film", FILMS[2:], ids=IDS[2:])
+def test_a_rebuilt_scene_never_passes_for_a_record(film):
+    """Our 3D pictures look like photographs, so each one has to say what it is, on the screen."""
+    shown = 0
+    for _, _, f in film.module("shots").SHOTS:
+        code = inspect.getsource(f)
+        if re.search(r"\b(rebuilt|fired|LOWER)\b|JOINT\.frame|ROOM\[\"(?!pencil)", code):
+            shown += 1
+            assert re.search(r'(tag|note)\([^\n]*("[^"\n]*Reconstruction)', code), f"{f.__name__} shows a reconstruction without saying so"
+    assert shown >= 3
+
+
+@pytest.mark.parametrize("film", FILMS[2:], ids=IDS[2:])
+def test_nothing_scratches_sweeps_or_hits(film):
+    """The rule from the first review of this film: no sound that tells people what to feel."""
+    code = inspect.getsource(film.module("score"))
+    assert not re.search(r"\b(pen|whoosh|riser|boom|brass|pluck|key_click|crackle|bell|pop|drone)\(", code)
+
+
 def test_the_description_credits_photographs_voice_and_what_was_added(drawer):
     film = FILMS[0]
     voice = Hum()
@@ -335,11 +423,11 @@ def test_challenger_says_whose_memory_it_is_and_shows_no_breakup():
     """What was said in the closed room is known from testimony only, and the pictures of the breakup stay out."""
     film = FILMS[2]
     text = " ".join(x.caption or x.text for x in film.lines)
-    assert "the way Boisjoly remembered it" in text and "as the engineers remembered it" in inspect.getsource(film.module("shots").pushback)
+    assert "The way Boisjoly remembered it" in text and "as witnesses remembered it" in inspect.getsource(film.module("shots").pushback)
     here = Path(produce.__file__).parent / "films" / "challenger"
     assert not re.search(r"explosion|breakup", (here / "photos.json").read_text(encoding="utf-8"), re.I)
     m = film.module("shots")
-    bad, good = [t for t, _ in m.BAD], m.GOOD
+    bad, good = m.BAD, m.GOOD
     assert (len([t for t in bad if t < 65]), len([t for t in good if t < 65])) == (4, 0), "below 65 °F: four flights, all damaged"
     assert (len([t for t in bad if t > 65]), len([t for t in bad + good if t > 65])) == (3, 20), "above it: three of twenty"
 

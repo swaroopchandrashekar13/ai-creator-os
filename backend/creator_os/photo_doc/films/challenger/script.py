@@ -1,105 +1,171 @@
-"""The Challenger film, line by line: what she says, the pause after it, and the caption if it should read differently.
+"""The Challenger film, line by line: what she says, the extra pause after it, and the caption if it should read differently.
+
+The viewer is the investigator: four pieces of evidence, each with its source on the screen, then a vote, then what was missing.
+One lesson at the end, and only one.
 
 Checked on 24 December 2026 against the report of the Presidential Commission (1986) and its hearings. Temperatures are spoken
 in Celsius and shown in both scales. Who said what in the closed room is known only from testimony, so the film names whose
-memory it is. The chart is the Commission's own, drawn after the accident: the film never says it was on the table that night."""
+memory it is. The chart is the Commission's own, drawn after the accident; what the Commission says of that night is that only
+the flights with damage were compared, and that is all the film claims."""
 
-from ...narration import Line
+from ...narration import Line, passage
 
-SUMMARY = """On the night of 27 January 1986, the company that built the shuttle's boosters told NASA not to launch Challenger: it was too cold. Thirty minutes later it said go. This film puts you in that room with the evidence they had, and asks you to vote.
+SUMMARY = """On the night of 27 January 1986, the engineers who built the space shuttle's boosters said it was too cold to launch Challenger. Thirty minutes later, their company said yes.
 
-Then it shows what was missing from that evidence. It took investigators to notice.
+This film gives you the evidence one piece at a time, with its source on the screen, and asks you to decide: launch, or wait? Then it shows what was missing. It took investigators to notice.
 
 Out of respect for the crew and their families, the film does not show the moment the shuttle broke apart.
 
 The chart is redrawn from figures 6 and 7 of the Commission's report. It was made after the accident. The comparison it shows, only the flights with damage, is the one the Commission says the managers made that night."""
-DRAWN = "The photographs are real. Lines, labels, the fire inside the rocket and the soot are drawn on top by us. We blurred one screen."
+DRAWN = "The photographs are real. Scenes marked “Reconstruction” are computer animation made by us: the joint follows the drawings in the report, the meeting room is our own. Lines and labels are drawn on top. We blurred one screen."
 CHAPTERS = {
-    "o1": "The morning",
-    "r1": "A rubber ring",
-    "k1": "The phone call",
+    "o1": "Three questions",
+    "r1": "Evidence 1: the rubber ring",
+    "s1": "Evidence 2: the soot",
+    "k1": "Evidence 3: the forecast",
     "v1": "Your vote: launch or wait?",
     "h1": "Thirty minutes",
     "m1": "28 January 1986",
+    "t1": "Why they said yes",
     "x1": "What was missing",
-    "t1": "The question that got turned around",
+    "e1": "The question to keep",
 }  # line: chapter that starts there
+LEAD = 0.10  # she starts at once: there is no slow opening
 LINES = [
-    Line("o1", "That's ice. On a launch pad.", 0.45),
-    Line("o1b", "In Florida.", 0.8),
-    Line("o2", "And right behind it, is Space Shuttle Challenger. This is the morning it launched.", 0.7, "And right behind it is Space Shuttle Challenger. This is the morning it launched."),
-    Line("o3", "The night before, the people who built its rockets looked at the weather forecast. And they said, don't launch.", 0.7, "The night before, the people who built its rockets looked at the weather forecast. And they said: don't launch."),
-    Line("o4", "Thirty minutes later, they said go.", 0.9, "30 minutes later, they said go."),
-    Line("o5", "The forecast was the same. The rocket was the same.", 0.5),
-    Line("o6", "So what happened in those thirty minutes?", 0.7, "So what happened in those 30 minutes?"),
-    Line("o7", "I'm going to put you in that room, with the evidence they had. And you're going to vote.", 1.3),
-    Line("r1", "See these two white rockets? They were built in Utah, sent by train in pieces, and joined together in Florida.", 0.6),
-    Line("r2", "And every join needs a seal. Because the inside is about to be on fire.", 0.6),
-    Line("r3", "The seal, is a rubber ring.", 0.5, "The seal is a rubber ring."),
-    Line("r3b", "It goes all the way around the rocket. And it's about as thick as a pencil.", 0.8),
-    Line("r4", "When the rocket lights, the pressure bends the metal. And for a moment, that gap opens up.", 0.5),
-    Line("r5", "So the rubber has to spring back, and fill it. In a fraction of a second.", 0.7),
-    Line("r6", "Warm rubber can do that. But cold rubber?", 1.4),
-    Line("r7", "Five times slower.", 0.9, "5 times slower."),
-    Line("r8", "And they knew. A year earlier, they had their coldest launch so far. And when they opened up the boosters, there was soot behind the ring.", 0.35),
-    Line("r8b", "Black, like coal.", 0.7),
-    Line(
-        "r9",
-        "So one of the engineers, Roger Bo-zha-lay, wrote a memo to his bosses. He said, if this joint fails, we lose the crew.",
-        1.1,
-        "So one of the engineers, Roger Boisjoly, wrote a memo to his bosses. He said: if this joint fails, we lose the crew.",
+    *passage(
+        Line("o1", "The night before Challenger launched, the engineers who built its rockets said no.", 0.05),
+        Line("o2", "Thirty minutes later, their company said yes.", 0.25, "30 minutes later, their company said yes."),
     ),
-    Line("k1", "The twenty seventh of January. Quarter to nine at night.", 0.6, "The 27th of January. 8:45 at night."),
-    Line("k2", "It's a phone call. The engineers are in Utah. NASA is in Alabama, and Florida.", 0.6),
-    Line(
-        "k3",
-        "The forecast is minus eight. And the engineers say, the coldest we've ever flown is twelve. Don't launch below that.",
-        0.8,
-        "The forecast is minus 8. And the engineers say: the coldest we've ever flown is 12. Don't launch below that.",
+    *passage(
+        Line("q1", "So what happened in those thirty minutes?", 0.15, "So what happened in those 30 minutes?"),
+        Line("q2", "What was missing from the evidence?", 0.15),
+        Line("q3", "And would you have noticed?", 0.7),
     ),
-    Line("k4", "NASA does not like it. One manager says he's appalled.", 0.6, "NASA does not like it. One manager says he's “appalled”."),
-    Line("k5", "And then they make a really good point. That ring had been damaged on a warm day, too.", 0.8),
-    Line("k6", "So the company asks for five minutes, to talk it over. And they put the call on mute.", 1.2, "So the company asks for 5 minutes, to talk it over. And they put the call on mute."),
-    Line("v1", "And this is where you come in.", 0.6),
-    Line("v2", "Every dot is a flight where that ring got damaged. The cold flights are on this side. The warm ones are over here. And the higher the dot, the more damage.", 0.7),
-    Line("v3", "So here's the cold one. Twelve degrees. That's the worst.", 0.6, "So here's the cold one. 12 degrees. That's the worst."),
-    Line("v4", "But look at this one. Twenty four degrees. A lovely warm day. And it's the second worst.", 0.7, "But look at this one. 24 degrees. A lovely warm day. And it's the second worst."),
-    Line("v5", "So is it the cold? Or is it just bad luck?", 0.7),
-    Line("v6", "The launch is in the morning. And everybody is waiting for your answer.", 0.6),
-    Line("v7", "Launch? Or wait? You've got five seconds.", 5.6, "Launch? Or wait? You've got 5 seconds."),
-    Line("v8", "Put your vote in the comments, before you see what they did.", 1.2),
-    Line("h1", "The five minutes turned into thirty.", 0.7, "The 5 minutes turned into 30."),
-    Line("h2", "Two engineers kept arguing. Roger Bo-zha-lay only stopped, when he could see that nobody was listening.", 0.7, "Two engineers kept arguing. Roger Boisjoly only stopped when he could see that nobody was listening."),
-    Line("h3", "Then one of the bosses turned to the chief engineer, Bob Lund. And the way Bo-zha-lay remembered it, he said this.", 0.6, "Then one of the bosses turned to the chief engineer, Bob Lund. And the way Boisjoly remembered it, he said this."),
-    Line("h4", "Take off your engineering hat. And put on your management hat.", 1.4, "“Take off your engineering hat. And put on your management hat.”"),
-    Line("h5", "Four managers made the decision. The engineers were not asked again.", 0.6, "4 managers made the decision. The engineers were not asked again."),
-    Line("h6", "They unmuted the phone. And they said go.", 0.8),
-    Line("h7", "This is the actual fax. Temperature data, not conclusive. Recommends launch.", 0.8, "This is the actual fax. Temperature data: not conclusive. Recommends launch."),
-    Line("h8", "Their own man in Florida thought he would have to sign it. And he said, I won't.", 1.2, "Their own man in Florida thought he would have to sign it. And he said: I won't."),
-    Line("m1", "The next morning, it was two degrees. No shuttle had ever launched in that kind of cold.", 0.9, "The next morning, it was 2 degrees. No shuttle had ever launched in that kind of cold."),
-    Line("m2", "Eleven thirty eight.", 1.7, "11:38."),
-    Line("m3", "Less than a second later. There. That smoke is coming out of the joint.", 0.9),
-    Line("m4", "And then, it stopped. The investigators thought the gap may have clogged up, with burnt fuel.", 0.6, "And then, it stopped. The investigators thought the gap may have clogged up with burnt fuel."),
-    Line("m5", "For almost a minute, it held.", 1.3),
-    Line("m6", "And then, a flame. Right next to the fuel tank.", 1.6),
-    Line("m7", "Seventy three seconds.", 3.4, "73 seconds."),
-    Line("m8", "There were seven people on board.", 7.6, "There were 7 people on board."),
-    Line("x1", "I want to go back to that chart. The one you voted on.", 0.6),
-    Line("x2", "Something is missing from it. And it took the investigators to notice.", 0.7),
-    Line("x3", "These are only the flights with damage. So where are all the flights where nothing went wrong?", 1.6),
-    Line("x4", "Here they are.", 2.2),
-    Line("x5", "Every single one of them was warm.", 0.9),
-    Line("x6", "Below eighteen degrees, there were four flights. And all four had damage.", 0.6, "Below 18 degrees, there were 4 flights. And all 4 had damage."),
-    Line("x7", "Above it, twenty flights. Only three did.", 0.9, "Above it, 20 flights. Only 3 did."),
-    Line("x8", "And that morning? The ring was all the way over here.", 1.8),
-    Line("x9", "It was never bad luck.", 1.3),
-    Line("t1", "But I don't think the chart is the worst part.", 0.5),
-    Line("t2", "They asked Bob Lund why he changed his mind. And I can't stop thinking about his answer.", 0.7),
-    Line("t3", "He was used to proving that it was safe to fly. But that night, he was trying to prove that it wasn't. And he couldn't.", 0.9),
-    Line("t4", "Somebody had turned the question around. And he only noticed days later.", 1.0),
-    Line("t5", "And the people at the very top, who gave the final go? They never knew the engineers had said no.", 1.1),
-    Line("t6", "So if anyone ever asks you to prove that something isn't safe, turn it back around.", 0.6),
-    Line("t7", "Ask them to prove that it is.", 1.8),
-    Line("e1", "So. What was your vote? Launch, or wait? And be honest.", 0.8, "So. What was your vote? Launch or wait? And be honest."),
-    Line("e2", "Next, a dam that started leaking at breakfast. And by lunchtime, it was gone.", 1.2),
+    *passage(Line("q4", "I'll give you the evidence one piece at a time, and then you decide whether to launch.", 1.1)),
+    # ---------------------------------------------------------------- evidence 1
+    *passage(
+        Line("r1", "Let's start with the two white rockets. They were built in Utah, sent to Florida in pieces, and joined together there.", 0.2),
+        Line("r2", "Every joint was sealed with rubber rings that went all the way around the rocket.", 0.1),
+        Line("r3", "They were about as thick as a pencil.", 0.6),
+    ),
+    *passage(
+        Line("g1", "When the rocket lights, the pressure inside bends the metal, and for a moment a small gap opens.", 0.3),
+        Line("g2", "The rubber has to spring out and close that gap before the hot gas gets through.", 0.6),
+        Line("g3", "Warm rubber springs back quickly.", 0.3),
+        Line("g4", "Cold rubber is about five times slower.", 1.1, "Cold rubber is about 5 times slower."),
+    ),
+    # ---------------------------------------------------------------- evidence 2
+    *passage(
+        Line("s1", "The second piece of evidence came a year earlier, after the coldest launch so far.", 0.1),
+        Line("s2", "When they took the rockets apart, they found black soot behind the ring. Hot gas had already got past it.", 0.7),
+    ),
+    *passage(
+        Line(
+            "b1",
+            "One of the engineers, Roger Bo-zha-lay, wrote to his bosses. If this joint failed, he said, it would mean the loss of human life.",
+            1.2,
+            "One of the engineers, Roger Boisjoly, wrote to his bosses. If this joint failed, he said, it would mean the loss of human life.",
+        ),
+    ),
+    # ---------------------------------------------------------------- evidence 3
+    *passage(
+        Line("k1", "The third piece of evidence is the weather.", 0.3),
+        Line(
+            "k2",
+            "It's the twenty seventh of January, at a quarter to nine in the evening, and the engineers in Utah are on a phone call with NASA.",
+            0.3,
+            "It's the 27th of January, at a quarter to nine in the evening, and the engineers in Utah are on a phone call with NASA.",
+        ),
+    ),
+    *passage(
+        Line("k3", "The forecast for the night is minus eight degrees.", 0.2, "The forecast for the night is −8 degrees."),
+        Line("k4", "On the coldest launch so far, the rubber was at twelve.", 0.2, "On the coldest launch so far, the rubber was at 12."),
+        Line("k5", "So the engineers say, wait until it's at least that warm.", 0.6, "So the engineers say: wait until it's at least that warm."),
+    ),
+    *passage(
+        Line("k6", "NASA's managers push back. One of them says he's appalled.", 0.2, "NASA's managers push back. One of them says he's “appalled”."),
+        Line("k7", "And they make a fair point. A ring had been damaged on a warm day too.", 0.5),
+        Line("k8", "So the company asks for five minutes to talk it over, and puts the call on mute.", 1.3, "So the company asks for 5 minutes to talk it over, and puts the call on mute."),
+    ),
+    # ---------------------------------------------------------------- the vote
+    *passage(
+        Line("v1", "This is where you come in. These are the flights they compared that night.", 0.3),
+        Line("v2", "Every dot is a flight that came back with a damaged ring. The cold ones are on the left, and the warm ones are on the right.", 0.6),
+    ),
+    *passage(
+        Line("v3", "The coldest one was at twelve degrees.", 0.2, "The coldest one was at 12 degrees."),
+        Line("v4", "But this one was at twenty four, on a warm day.", 0.5, "But this one was at 24, on a warm day."),
+        Line("v5", "And tomorrow will be colder than any of them.", 0.7),
+    ),
+    *passage(
+        Line("v6", "So would you launch, or would you wait?", 0.2),
+        Line("v7", "You have five seconds.", 5.7, "You have 5 seconds."),
+    ),
+    *passage(Line("v8", "Write your answer in the comments before you see theirs.", 1.2)),
+    # ---------------------------------------------------------------- thirty minutes
+    *passage(
+        Line("h1", "Those five minutes turned into thirty.", 0.3, "Those 5 minutes turned into 30."),
+        Line(
+            "h2",
+            "Two of the engineers kept asking them to wait. Bo-zha-lay said he only stopped when it was clear that nobody was listening.",
+            0.6,
+            "Two of the engineers kept asking them to wait. Boisjoly said he only stopped when it was clear that nobody was listening.",
+        ),
+    ),
+    *passage(
+        Line("h3", "Then one of the managers turned to Bob Lund, the head of engineering.", 0.2),
+        Line(
+            "h4",
+            "The way Bo-zha-lay remembered it, he told Lund to take off his engineering hat, and put on his management hat.",
+            0.9,
+            "The way Boisjoly remembered it, he told Lund to take off his engineering hat, and put on his management hat.",
+        ),
+        Line("h5", "Four managers made the decision. The engineers were not asked again.", 0.7, "4 managers made the decision. The engineers were not asked again."),
+    ),
+    *passage(
+        Line("f1", "When the call came back, the company said launch.", 0.3),
+        Line("f2", "This is the document they sent. It calls the temperature data not conclusive.", 0.6, "This is the document they sent. It calls the temperature data “not conclusive”."),
+    ),
+    *passage(
+        Line("f3", "Their own man at the launch site, Allan McDonald, refused to sign it.", 0.3),
+        Line("f4", "And the people who gave the final go were never told that the engineers had said no.", 1.2),
+    ),
+    # ---------------------------------------------------------------- the launch
+    *passage(Line("m1", "The next morning, the air was at two degrees. No shuttle had ever launched in that kind of cold.", 0.9, "The next morning, the air was at 2 degrees. No shuttle had ever launched in that kind of cold.")),
+    *passage(Line("m2", "At eleven thirty eight, Challenger lifted off.", 1.6, "At 11:38, Challenger lifted off.")),
+    *passage(
+        Line("m3", "This is less than a second later. That dark smoke is coming out of the joint.", 0.8),
+        Line("m4", "Then it stopped. Investigators think that burnt fuel plugged the gap.", 0.5),
+        Line("m5", "For almost a minute, it held.", 1.0),
+    ),
+    *passage(Line("m6", "Then a flame appeared, right beside the main fuel tank.", 1.6)),
+    *passage(Line("m7", "Seventy three seconds after launch, Challenger was lost, with seven people on board.", 6.8, "73 seconds after launch, Challenger was lost, with 7 people on board.")),
+    # ---------------------------------------------------------------- why
+    *passage(
+        Line("t1", "Afterwards, the investigators asked Bob Lund why he had changed his mind.", 0.3),
+        Line("t2", "He said he was used to proving that it was safe to fly. That night, he was trying to prove that it wasn't, and he couldn't.", 0.5),
+        Line("t3", "The question had been turned around, and he didn't realise it until days later.", 1.0),
+    ),
+    # ---------------------------------------------------------------- what was missing
+    *passage(
+        Line("x1", "Then they went back to the evidence. The same dots you voted on. And something was missing.", 0.6),
+        Line("x2", "These are only the flights with damage. So where are the flights where nothing went wrong?", 1.5),
+    ),
+    *passage(
+        Line("x3", "Here they are. Every one of them was warm.", 0.7),
+        Line(
+            "x4",
+            "Below eighteen degrees, every flight had damage. Four out of four. Above it, only three out of twenty.",
+            0.8,
+            "Below 18 degrees, every flight had damage. 4 out of 4. Above it, only 3 out of 20.",
+        ),
+    ),
+    *passage(
+        Line("x5", "And this is where Challenger was that morning.", 1.9),
+        Line("x6", "The pattern was there. They were only looking at part of the evidence.", 1.1),
+    ),
+    # ---------------------------------------------------------------- the lesson
+    *passage(Line("e1", "So the next time someone shows you evidence, for anything, ask one more question. What am I not seeing?", 1.4)),
+    *passage(Line("e2", "Did you notice what was missing? Tell me honestly, and tell me how you voted.", 0.7)),
+    *passage(Line("e3", "Next, a dam that started leaking at breakfast, and was gone by noon.", 1.2)),
 ]
