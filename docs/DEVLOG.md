@@ -1,5 +1,15 @@
 # Development log
 
+## 2026-12-24: Challenger, the second film on archive photographs
+
+- `films/challenger`: 45 shots, its Short, music and sound. All pictures are NASA's or the Commission's.
+- `photo_doc/colour.py`: photographs that keep their colour. It is a file of its own because every shot's fingerprint covers `kit.py`,
+  and a change there would redraw Vajont too.
+- The listener wrote "that's" and the script was compared as "thats", so every line with an apostrophe looked misread and was
+  recorded up to six times. Fixed, with a test.
+- The sentence in the description that says what we drew is now each film's own (`DRAWN` in its script).
+- The tests for cues, labels, licences and drawing run on both films.
+
 ## 2026-12-24: films made from archive photographs (photo-doc), Vajont remade
 
 The owner's verdict on the uploaded films: template pictures, a flat voice, "only the thumbnails look real". So the Vajont

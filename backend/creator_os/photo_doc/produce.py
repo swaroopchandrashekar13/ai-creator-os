@@ -219,7 +219,7 @@ def description(film: Film, takes: list[nar.Take], voices: dict[str, nar.Voice],
     chapters = [f"{int(first[i] if k else 0) // 60}:{int(first[i] if k else 0) % 60:02d} {name}"
                 for k, (i, name) in enumerate(getattr(film.module("script"), "CHAPTERS", {}).items())]
     return "\n".join([film.module("script").SUMMARY, "", *([*chapters, ""] if chapters else []), "Sources", *(f"- {s}" for s in info["sources"]), "", "Photographs", *photos, "",
-                      "The photographs are real. Water, lines, labels and the falling slope are drawn on top by us.", *ai, *credit]) + "\n"
+                      getattr(film.module("script"), "DRAWN", "The photographs are real. Lines and labels are drawn on top by us."), *ai, *credit]) + "\n"
 
 
 def home(film: Film) -> Path:

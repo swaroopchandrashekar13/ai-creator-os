@@ -18,7 +18,9 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-FILMS = [produce.Film("vajont"), produce.Film("vajont", short=True)]
+FILMS = [produce.Film("vajont"), produce.Film("vajont", short=True), produce.Film("challenger"), produce.Film("challenger", short=True)]
+IDS = ["vajont", "vajont-short", "challenger", "challenger-short"]
+LONG = FILMS[::2]
 
 
 class Hum(nar.Voice):
@@ -191,6 +193,18 @@ def test_every_written_word_gets_a_time_even_if_the_listener_misheard_it():
     assert times[3][1] == pytest.approx(1.25) and [t for _, t in times] == sorted(t for _, t in times)
 
 
+def test_an_apostrophe_is_not_a_misheard_word():
+    """The recogniser writes "that's"; the script is compared as "thats". Good takes were thrown away over it."""
+    class Stream:
+        result = type("R", (), {"tokens": [" That", "'", "s", " ice"], "timestamps": [0.3, 0.4, 0.5, 0.7]})
+        accept_waveform = lambda *a: None
+    ear = nar.Listener.__new__(nar.Listener)
+    ear.rec = type("Rec", (), {"create_stream": lambda s: Stream(), "decode_stream": lambda s, x: None})()
+    heard = ear(np.zeros(1600, "f4"), 16000)
+    line = nar.Line("a", "That's ice.")
+    assert [w for w, _ in heard] == nar.spoken(line.text) and nar.Narration.score(line, heard, 0.8) == 1.0
+
+
 def test_subtitles_keep_sentences_whole_and_rows_short(tmp_path):
     takes = nar.Narration(tmp_path, [Hum()]).takes(script.LINES, "hum")
     srt = nar.subtitles(nar.timeline(takes))
@@ -210,7 +224,7 @@ def table(film, drawer, slow=()):
     return nar.timeline(n.takes(film.lines, "hum", dict.fromkeys(slow, "slow")))
 
 
-@pytest.mark.parametrize("film", FILMS, ids=["film", "short"])
+@pytest.mark.parametrize("film", FILMS, ids=IDS)
 def test_every_cue_hangs_on_a_word_that_is_really_said(film):
     said = {x.id: nar.spoken(x.text) for x in film.lines}
     for part in ("shots", "score"):
@@ -253,8 +267,8 @@ def test_a_shot_looks_the_same_wherever_it_sits_in_the_film(drawer):
     assert np.array_equal(*frames)
 
 
-def test_every_shot_can_be_drawn(drawer):
-    film = FILMS[0]
+@pytest.mark.parametrize("film", LONG, ids=IDS[::2])
+def test_every_shot_can_be_drawn(film, drawer):
     tl = table(film, drawer)
     for shot in film.plan(tl):
         for j in (0, shot.frames // 2, shot.frames - 1):
@@ -262,13 +276,14 @@ def test_every_shot_can_be_drawn(drawer):
             assert f.shape == (1080, 1920, 3) and f.dtype == np.uint8, shot.name
 
 
-def test_the_short_is_drawn_for_a_phone(tmp_path):
+@pytest.mark.parametrize("k", (1, 3), ids=IDS[1::2])
+def test_the_short_is_drawn_for_a_phone(k, tmp_path):
     """In its own process, because one process draws one picture size."""
     code = f"""
 import sys; sys.path.insert(0, {str(Path(__file__).parent)!r})
 from pathlib import Path
 from test_photo_doc import FILMS, produce, table
-film = FILMS[1]; tl = table(film, Path({str(tmp_path)!r}))
+film = FILMS[{k}]; tl = table(film, Path({str(tmp_path)!r}))
 for s in film.plan(tl):
     for j in (0, s.frames // 2, s.frames - 1): assert produce.draw(film, tl, s, j).shape == (1920, 1080, 3), s.name
 print("drawn")"""
@@ -277,23 +292,24 @@ print("drawn")"""
 
 
 # ------------------------------------------------------------------------------------------------ honesty
-def test_every_photograph_has_a_source_and_a_free_licence():
-    here = Path(produce.__file__).parent / "films" / "vajont"
+@pytest.mark.parametrize("film", LONG, ids=IDS[::2])
+def test_every_photograph_has_a_source_and_a_free_licence(film):
+    here = Path(produce.__file__).parent / "films" / film.name
     info = json.loads((here / "photos.json").read_text(encoding="utf-8"))["photos"]
     on_disk = {p.stem for p in (here / "photos").glob("*.jpg")}
-    used = {n for n in re.findall(r'"([a-z0-9]+)"', inspect.getsource(FILMS[0].module("shots"))) if n in on_disk}
+    used = {n for n in re.findall(r'"([a-z0-9]+)"', inspect.getsource(film.module("shots"))) if n in on_disk}
     assert on_disk == set(info) == used, "a photograph is missing its source, or is no longer used"
     for name, p in info.items():
-        assert p["licence"] in ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0") and p["page"].startswith("https://") and p["author"] and p["shows"], name
+        assert p["licence"] in ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0", "as printed in a US government report") and p["page"].startswith("https://") and p["author"] and p["shows"], name
 
 
-@pytest.mark.parametrize("film", FILMS, ids=["film", "short"])
+@pytest.mark.parametrize("film", FILMS, ids=IDS)
 def test_a_shot_that_shows_a_photograph_says_what_it_is(film, drawer):
     m = film.module("shots")
     for _, _, f in m.SHOTS:
         code = inspect.getsource(f)
-        if re.search(r"\b(pic|pool|lakeside|SCAR|CAKE)\b|P\[", code) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
-            assert re.search(r"Real (aerial )?photograph", code), f"{f.__name__} shows a photograph without a label"
+        if re.search(r"\b(pic|pool|paper|lakeside|SCAR|CAKE)\b|P\[", code) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
+            assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames|drawing|fax)", code), f"{f.__name__} shows a photograph without a label"
         if re.search(r"\b(surge|SCAR|streams)\b", code):
             assert re.search(r"drawn in|drawing on top", code), f"{f.__name__} draws water or rock on a photograph without saying so"
 
@@ -313,6 +329,19 @@ def test_the_description_credits_photographs_voice_and_what_was_added(drawer):
 def test_scripts_give_people_and_numbers_plainly():
     text = " ".join(x.caption or x.text for x in [*script.LINES, *short_script.LINES])
     assert "1,917 people died" in text and "Tina Merlin" in text and "Longarone" in text
+
+
+def test_challenger_says_whose_memory_it_is_and_shows_no_breakup():
+    """What was said in the closed room is known from testimony only, and the pictures of the breakup stay out."""
+    film = FILMS[2]
+    text = " ".join(x.caption or x.text for x in film.lines)
+    assert "the way Boisjoly remembered it" in text and "as the engineers remembered it" in inspect.getsource(film.module("shots").pushback)
+    here = Path(produce.__file__).parent / "films" / "challenger"
+    assert not re.search(r"explosion|breakup", (here / "photos.json").read_text(encoding="utf-8"), re.I)
+    m = film.module("shots")
+    bad, good = [t for t, _ in m.BAD], m.GOOD
+    assert (len([t for t in bad if t < 65]), len([t for t in good if t < 65])) == (4, 0), "below 65 °F: four flights, all damaged"
+    assert (len([t for t in bad if t > 65]), len([t for t in bad + good if t > 65])) == (3, 20), "above it: three of twenty"
 
 
 def test_the_kit_refuses_a_cue_that_is_never_spoken(drawer):

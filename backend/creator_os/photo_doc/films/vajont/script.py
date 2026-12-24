@@ -11,6 +11,7 @@ The tests said 700 metres was a level of “absolute safety”. On 9 October 196
 This film shows you the engineers' own results, and asks whether you can see what was missing.
 
 A note on one number: published sources disagree on how much water went over the model dam in the worst test, 21,000 or 210,000 cubic metres. We drew the larger one."""
+DRAWN = "The photographs are real. Water, lines, labels and the falling slope are drawn on top by us."
 CHAPTERS = {
     "c1": "The test",
     "a1": "The dam",

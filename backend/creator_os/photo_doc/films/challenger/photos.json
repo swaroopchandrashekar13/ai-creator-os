@@ -1,0 +1,86 @@
+{
+ "checked": "Every page below was read on 24 December 2026. All photographs are marked public domain on Wikimedia Commons.",
+ "sources": [
+  "Report of the Presidential Commission on the Space Shuttle Challenger Accident, 1986, chapter III (smoke, flame and times), https://www.nasa.gov/history/rogersrep/v1ch3.htm",
+  "The same report, chapter IV (temperatures; a ring at 75 °F springs back five times faster than one at 30 °F), https://www.nasa.gov/history/rogersrep/v1ch4.htm",
+  "The same report, chapter V (the telephone conference, the caucus, the fax, who was not told), https://www.nasa.gov/history/rogersrep/v1ch5.htm",
+  "The same report, chapter VI (the January 1985 flight, the memo of 31 July 1985, figures 6 and 7), https://www.nasa.gov/history/rogersrep/v1ch6.htm",
+  "Hearings, February 1986 (Roger Boisjoly, Allan McDonald and Robert Lund), https://www.nasa.gov/history/rogersrep/v4part7.htm",
+  "Allan McDonald's notes on 27 January 1986, https://www.nasa.gov/history/rogersrep/v4p740.htm"
+ ],
+ "photos": {
+  "ice": {
+   "shows": "Icicles on the launch tower, 28 January 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Icicles_on_the_Launch_Tower_-_GPN-2000-001348.jpg"
+  },
+  "crawler": {
+   "shows": "Challenger on its way to the pad, 22 December 1985",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:STS-51-L_-_Space_Shuttle_Challenger_on_the_Crawler-Transporter.jpg"
+  },
+  "joint": {
+   "shows": "The joint, cut through",
+   "author": "Presidential Commission",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:RogersCommission-v1p57_cropped.jpg"
+  },
+  "fax": {
+   "shows": "The fax of 27 January 1986",
+   "author": "Morton Thiokol",
+   "licence": "as printed in a US government report",
+   "page": "https://www.nasa.gov/history/rogersrep/v1p97.htm"
+  },
+  "launch": {
+   "shows": "Challenger lifts off, 28 January 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:STS-51-L.jpg"
+  },
+  "smoke": {
+   "shows": "Smoke at the joint, less than three seconds after ignition",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:STS-51-L_grey_smoke_on_SRB.jpg"
+  },
+  "frame70": {
+   "shows": "Challenger climbing, a frame of 70 mm film",
+   "author": "NASA (camera operator unknown)",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:70mm_frame_of_Challenger_during_ascent.png"
+  },
+  "flame": {
+   "shows": "The flame, four film frames",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:STS51L-flame.jpg"
+  },
+  "control": {
+   "shows": "Mission Control, Houston, 28 January 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:STS-51L_riadiace_stredisko.jpg",
+   "note": "The film blurs the monitor, because it shows the shuttle breaking up."
+  },
+  "crew": {
+   "shows": "The crew at the pad, January 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:51-L_Challenger_Crew_in_White_Room_-_GPN-2000-001867.jpg"
+  },
+  "tracks": {
+   "shows": "A joint of the right-hand booster, recovered from the sea, March 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:STS-51-L_Recovered_Debris_(O-Ring_Tracks_on_Right_SRB_Joint)_-_GPN-2004-00010.jpg"
+  },
+  "commission": {
+   "shows": "Members of the Commission arrive in Florida, 7 March 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Rogers_Commission_members_arrive_at_Kennedy_Space_Center.jpg"
+  }
+ }
+}

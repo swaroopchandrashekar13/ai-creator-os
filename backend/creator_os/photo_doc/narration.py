@@ -259,7 +259,8 @@ class Listener:
                 out.append([token.strip(" ▁").lower(), max(0.0, at - 0.2)])
             else:
                 out[-1][0] += token.lower()
-        return [(w, round(t, 3)) for w, t in out]
+        # spoken() writes "that's" as "thats". Left in, an apostrophe made every such word count as misheard.
+        return [(w.replace("'", "").replace("’", ""), round(t, 3)) for w, t in out]
 
 
 def resample(a: np.ndarray, sr: int, to: int) -> np.ndarray:

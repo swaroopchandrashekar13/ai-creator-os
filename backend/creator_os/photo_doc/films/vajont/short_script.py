@@ -3,6 +3,7 @@
 from ...narration import Line
 
 SUMMARY = """Engineers tested this landslide with gravel, again and again, and wrote down “absolute safety”. What did they forget to test?"""
+DRAWN = "The photographs are real. Water, lines, labels and the falling slope are drawn on top by us."
 SIZE = (1080, 1920)
 LEAD = 0.05
 LINES = [

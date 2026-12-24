@@ -1,6 +1,6 @@
 # Handoff: Fatal Flaws remakes
 
-Read this first in a new chat. Updated 24 December 2026, branch `feature/vajont-flagship`.
+Read this first in a new chat. Updated 24 December 2026. The Vajont film is on `feature/vajont-flagship`, Challenger on `film/challenger`.
 
 ## Where things stand
 
@@ -8,7 +8,8 @@ Read this first in a new chat. Updated 24 December 2026, branch `feature/vajont-
 | --- | --- |
 | Thumbnails of all 26 long videos | Live since 23 December 2026: real photographs, two to five words. Nothing else on the channel was changed. |
 | Vajont remake, film and Short | Finished: 6:33 and 0:48, made by `creator_os/photo_doc` (see [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md)). Both are private drafts in YouTube Studio with title and description; the film also has its thumbnail and subtitles. The owner answers YouTube's questions and publishes. |
-| Other 25 long videos | Not remade yet. Nine at most, order below; two before the decision on 22 January 2027. |
+| Challenger remake, film and Short | Finished on 24 December: `films/challenger`, about 6:49 and 0:43. Sent to the owner in the chat for review. Not uploaded. |
+| Other 24 long videos | Not remade yet. Nine remakes at most, order below; two before the decision on 22 January 2027. |
 | GPU footage | Not used. Real photographs with drawing on top need none, and cost nothing. |
 
 ## Who does what
@@ -55,6 +56,17 @@ These measure craft, not success. Whether people stay is only known after the up
 - Sources disagree on the water that went over the model dam in that test: 21,000 m³ (Politecnico di Milano) or 210,000 m³
   (a University of Padua thesis). The film draws the larger one, so it says "more than a hundred times bigger", not a thousand.
 - No source gives the model's length, so the film shows its scale (200 times smaller) and no metres.
+
+## Facts to know before touching Challenger
+
+- The chart is redrawn from figures 6 and 7 of the Commission's report. It was made after the accident. The film never says it was
+  on the table that night, only that the managers compared the flights with damage, which is what chapter VI says.
+- What was said while the phone was muted is known from testimony only. "Take off your engineering hat" is Roger Boisjoly's memory,
+  "appalled" is how the engineers remembered a NASA manager. The film says so.
+- Temperatures: 36 °F in the air at launch; the joint about 28 °F, plus or minus 5 (chapter IV), 31 °F in the table of chapter VI.
+  The film says "about −2 °C". The forecast was 18 °F for the night, and the engineers asked for 53 °F.
+- No pictures of the breakup, and the monitor in the Mission Control photograph is blurred. Keep it that way.
+- No portrait of Bob Lund, Allan McDonald or Roger Boisjoly is free, and a drawn face would be invented. The film shows two hats.
 
 ## How to continue
 
