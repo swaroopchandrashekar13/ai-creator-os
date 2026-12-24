@@ -7,8 +7,8 @@ Read this first in a new chat. Updated 24 December 2026, branch `feature/vajont-
 | What | State |
 | --- | --- |
 | Thumbnails of all 26 long videos | Live since 23 December 2026: real photographs, two to five words. Nothing else on the channel was changed. |
-| Vajont remake, film and Short | Finished: 6:33 and 0:48, made by `creator_os/photo_doc` (see [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md)). Sent to the owner in the chat on 24 December. Not uploaded. |
-| Other 25 long videos | Not remade yet. Suggested order below. |
+| Vajont remake, film and Short | Finished: 6:33 and 0:48, made by `creator_os/photo_doc` (see [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md)). Both are private drafts in YouTube Studio with title and description; the film also has its thumbnail and subtitles. The owner answers YouTube's questions and publishes. |
+| Other 25 long videos | Not remade yet. Nine at most, order below; two before the decision on 22 January 2027. |
 | GPU footage | Not used. Real photographs with drawing on top need none, and cost nothing. |
 
 ## What the owner asked for (keep to it)
@@ -48,13 +48,38 @@ These measure craft, not success. Whether people stay is only known after the up
 
 1. `creator-os photo-doc vajont --stills 24`, look, change `films/vajont/shots.py`, run again. Only changed shots are drawn.
 2. For a new film copy the folder and write the script first. Check every number against a source you can open.
-3. Order by what the channel's numbers say works (openings with something already going wrong) and by free photographs:
-   Quebec Bridge 1907, Tay Bridge 1879, Tacoma Narrows 1940, then the NASA films (Challenger, Columbia, Apollo 13, Hubble).
-   Teton, Malpasset, Hartford, Kemper and Citicorp only have photographs under share-alike licences: find others or ask.
+3. Then the next film in the table. Look at the project note `claude/fatal-flaws-remakes-2026-12-24.md` (Claude project
+   "swaroop") for a research pack from Claude Duet, and check its facts and licences again before using them.
+
+## Next films
+
+Chosen on 24 December 2026 from the views of each topic's Shorts and from a search of Wikimedia Commons for photographs that are
+public domain, CC0 or CC BY. The film goes out on a Sunday at 7:30 PM IST, its Short on Monday at 8 PM.
+
+| Film | Its Shorts' views | Free photographs found | Date |
+| --- | --- | --- | --- |
+| Challenger 1986 | 1,000 and 25 | NASA: launch, crew, recovered wreckage | 3 January |
+| Teton Dam 1976 | 826 and 699 | 11 by the Bureau of Reclamation ("DPLA" in the title): leak, breach, Rexburg | 10 January |
+| Columbia 2003 | 335 and 144 | NASA | 24 January |
+| Sayano-Shushenskaya 2009 | 1 | at least 12 of the accident, CC BY | 31 January |
+| Oroville Dam 2017 | 113, 90 and 47 | at least 9 of the damage | 7 February |
+| Apollo 13 1970 | 50 and 25 | NASA | 14 February |
+| Tay Bridge 1879 | 54 and 21 | at least 12 of the bridge and wreckage | 21 February |
+| Tacoma Narrows 1940 | 4 | 9, with frames of the film | 28 February |
+| Hubble 1990 | 39 and 6 | 7 of the mirror | 7 March |
+
+- From Columbia down only if the numbers of 22 January say go on (goals: average time watched 2:30, 2 % clicked when shown).
+- The well-known minute-by-minute Teton pictures are by Eunice Olson, a private person: not free. Use the government's own.
+- Kemper Arena, Hartford and Malpasset have good Shorts (up to 1,200 views) but no free photograph of the disaster was found.
+  Their owners have to be asked.
+- Quebec Bridge was first in an earlier list. Only three free photographs of it turned up, so it stays as it is, like the
+  remaining twelve.
+- Twelve Shorts were released within two minutes on 14 December and got almost no views, so a low number says little.
 
 ## Waiting for the owner
 
-- Watch the film and the Short, then upload them as new videos. YouTube cannot swap the picture of a published one.
+- Watch the Vajont drafts, answer YouTube's two questions, schedule them (film 27 December 7:30 PM IST, Short 28 December
+  8 PM). Afterwards link the Short to the film. YouTube cannot swap the picture of a published video, so remakes are new uploads.
 - Decide what happens to the old Vajont video.
 - Photo credits for eleven of the new thumbnails belong in those videos' descriptions, because the licences ask for it:
 
