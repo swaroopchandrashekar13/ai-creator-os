@@ -1,5 +1,8 @@
 # The engineer's cut (Fatal Flaws, from 28 Dec 2026)
 
+> **Paused for Fatal Flaws until the decision on 22 January 2027.** The current plan is in [HANDOFF.md](HANDOFF.md): films on real
+> photographs, one a week. Don't start engineer's-cut episodes for the channel meanwhile. The code still works and stays.
+
 Growth strategy v2 ("Four channels: subscriber growth strategy v2") moves Fatal Flaws from 4-6 minute videos with two
 standalone Shorts to two 12-20 minute episodes a week, each cut into a three-part cliffhanger Shorts series that ends by
 handing viewers to the full episode. This is the default for this app's own channel. Studio runs from yt-automation (Hard

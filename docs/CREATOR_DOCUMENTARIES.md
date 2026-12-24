@@ -1,5 +1,8 @@
 # Creator-led documentaries
 
+> **Paused for Fatal Flaws until the decision on 22 January 2027.** The current plan is in [HANDOFF.md](HANDOFF.md): films on real
+> photographs, one a week. The Vajont film in it was replaced by the one described in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md).
+
 The creator route is opt-in and uses the existing production graph. Classic, Engineer's Cut and portal projects retain their original script flows. Run the following commands from backend with the project environment active.
 
 ## Vajont cinematic pilot

@@ -11,6 +11,18 @@ Read this first in a new chat. Updated 24 December 2026, branch `feature/vajont-
 | Other 25 long videos | Not remade yet. Nine at most, order below; two before the decision on 22 January 2027. |
 | GPU footage | Not used. Real photographs with drawing on top need none, and cost nothing. |
 
+## Who does what
+
+| Who | Job | Branch |
+| --- | --- | --- |
+| Film chat (claude.ai) | Script, photographs, voice, drawing, checks, private drafts in YouTube Studio | `feature/vajont-flagship`, then `film/<name>` |
+| Claude Code in VS Code | Code and tests on Windows, research packs in `docs/research/<film>.md`, the numbers in `docs/RESULTS.md` | one branch a job, for example `research/teton` |
+| Owner | Watches, answers YouTube's questions, publishes, merges | `main` |
+
+A research pack holds: what happened in order, with two linked sources for each number (or "one source"); 15 to 20 real
+photographs with page link, photographer, date, licence as the page states it and what the picture shows; one question a viewer
+could guess at halfway. The film chat checks all of it again.
+
 ## What the owner asked for (keep to it)
 
 - Real photographs and natural colour. "AI looking" pictures, strong colour and 3D models were rejected.
@@ -48,8 +60,8 @@ These measure craft, not success. Whether people stay is only known after the up
 
 1. `creator-os photo-doc vajont --stills 24`, look, change `films/vajont/shots.py`, run again. Only changed shots are drawn.
 2. For a new film copy the folder and write the script first. Check every number against a source you can open.
-3. Then the next film in the table. Look at the project note `claude/fatal-flaws-remakes-2026-12-24.md` (Claude project
-   "swaroop") for a research pack from Claude Duet, and check its facts and licences again before using them.
+3. Then the next film in the table. Look for its pack in `docs/research/` or on a `research/*` branch, and check
+   its facts and licences again before using them.
 
 ## Next films
 

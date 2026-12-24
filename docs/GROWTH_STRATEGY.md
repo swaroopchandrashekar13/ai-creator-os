@@ -1,5 +1,8 @@
 # Growth strategy: getting Fatal Flaws videos found
 
+> **Paused for Fatal Flaws until the decision on 22 January 2027.** The current plan is in [HANDOFF.md](HANDOFF.md): films on real
+> photographs, one a week. Its measurements and its notes on where viewers leave are still useful when writing a new opening.
+
 **December 22 update** — Use the [four-week operating plan](FATAL_FLAWS_28_DAYS.md)
 and [seven-day scorecard](fatal-flaws-scorecard.html) for the next test. All five new
 Oroville and Banqiao Shorts now have their matching Related video saved in Studio.

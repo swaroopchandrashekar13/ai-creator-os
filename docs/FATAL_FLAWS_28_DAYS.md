@@ -1,5 +1,9 @@
 # Fatal Flaws • Four weeks to earn repeat viewers
 
+> **Paused for Fatal Flaws until the decision on 22 January 2027.** The current plan is in [HANDOFF.md](HANDOFF.md): films on real
+> photographs, one a week. Don't follow its Tuesday, Thursday and Sunday calendar; two tests at once would hide which one worked. Its evidence
+> and its rules for reading the numbers still hold.
+
 **Decision on 22 December 2026** · Run the first 28 days organically. Keep the channel name and English narration. Test a recognizable recurring game called **Spot the Flaw**. A viewer gets a drawing, makes a prediction, and sees the failure unfold. Every Short resolves its own question. The invitation to subscribe promises another puzzle they can solve.
 
 [Open the seven-day scorecard](fatal-flaws-scorecard.html) · [Studio Content](https://studio.youtube.com/channel/UCdamncuWUXoPdnPfo6QncqQ/analytics/hub_content) · [Channel](https://www.youtube.com/@fatalflawsdocs)
