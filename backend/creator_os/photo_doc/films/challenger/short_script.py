@@ -1,6 +1,7 @@
 """The vertical Short. The viewer solves the chart, and the answer opens the next question: that one is answered in the film."""
 
 from ...narration import Line, passage
+from .script import DRAWN  # noqa: F401 - the same words about what is real go under the Short
 
 SUMMARY = """Something is missing from this chart. Can you spot it? The night before Challenger launched, only the flights with damage were compared.
 
