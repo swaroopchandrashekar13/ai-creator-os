@@ -561,6 +561,8 @@ class Narration:
         spelled = {w for token in as_heard.split() if "-" in token for w in spoken(token)}  # no listener writes those as we do
         for attempt in range(max(1, min(4, voice.takes)) * (3 if mine else 1)):
             a, sr = voice.speak(Line("", text, within=whole), attempt)
+            if len(a) / sr > 4 + 1.2 * len(spoken(text)):
+                continue  # now and then the voice misses its own full stop and talks on for minutes, which the listener can't take in
             times, n = word_times(text, self.listen(a, sr), len(a) / sr), len(spoken(lead))
             env = np.sqrt(np.convolve(a**2, np.ones(480) / 480, "same"))
             lo, hi = int((times[n - 1][1] + 0.12) * sr), int((times[n][1] + 0.05) * sr)
@@ -579,6 +581,8 @@ class Narration:
                 best = (a, sr, words, score)
             if not wrong and off < 3:
                 break
+        if best is None:
+            raise NarrationError(f"{name} never came to an end: {sentence}")
         return best
 
     def from_home(self, name: str, a: np.ndarray, sr: int) -> float:

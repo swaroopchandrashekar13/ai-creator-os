@@ -1,0 +1,114 @@
+{
+ "photos": {
+  "spintest": {
+   "shows": "The orbiter before its spin test, 16 November 1998",
+   "author": "NASA/Kennedy Space Center",
+   "licence": "public domain",
+   "page": "https://images.nasa.gov/details/KSC-98pc1722"
+  },
+  "arrival": {
+   "shows": "The orbiter on its workstand, 14 September 1998",
+   "author": "NASA/Kennedy Space Center",
+   "licence": "public domain",
+   "page": "https://images.nasa.gov/details/KSC-98pc1085"
+  },
+  "workroom": {
+   "shows": "Technicians at work around the orbiter, October 1998",
+   "author": "NASA/Kennedy Space Center",
+   "licence": "public domain",
+   "page": "https://images.nasa.gov/details/KSC-98pc1351"
+  },
+  "launch": {
+   "shows": "A Delta II lifts off with the orbiter, 11 December 1998",
+   "author": "NASA/Kennedy Space Center",
+   "licence": "public domain",
+   "page": "https://images.nasa.gov/details/KSC-98pc1838"
+  },
+  "antenna": {
+   "shows": "The 70-metre antenna at Goldstone, California",
+   "author": "NASA/JPL",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Goldstone_DSN_antenna.jpg"
+  },
+  "limb": {
+   "shows": "The thin air of Mars over the Argyre basin, taken by Viking 1 in 1976 (image 040A63)",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Mars_atmosphere.jpg"
+  },
+  "mars": {
+   "shows": "Mars, put together from pictures by the Viking orbiters (PIA00407)",
+   "author": "NASA/JPL/USGS",
+   "licence": "public domain",
+   "page": "https://images.nasa.gov/details/PIA00407"
+  },
+  "onlypicture": {
+   "shows": "The only picture of Mars that the orbiter took, 7 September 1999",
+   "author": "NASA/JPL/MSSS",
+   "licence": "public domain",
+   "page": "https://images.nasa.gov/details/PIA02330"
+  },
+  "pslv": {
+   "shows": "Launch of India's Mars Orbiter Mission on PSLV-C25, 5 November 2013",
+   "author": "ISRO, Department of Space",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:Mars_Orbitor_Mission_Launch.jpg"
+  },
+  "firstpicture": {
+   "shows": "One of the first pictures of Mars by India's Mars Orbiter Mission, 25 September 2014",
+   "author": "ISRO",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:One_of_the_first_images_of_the_surface_of_Mars_taken_by_the_Mangalyaan_on_September_25,_2014.jpg"
+  },
+  "chandrayaan": {
+   "shows": "Vikram on top of the orbiter of Chandrayaan-2, before the launch in 2019",
+   "author": "ISRO",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:GSLV_Mk_III_M1,_Chandrayaan-2_-_Vikram_lander_mounted_on_top_of_orbiter.jpg"
+  },
+  "concerns": {
+   "shows": "Page 13 of the report: concerns, noted but only informally reported",
+   "author": "NASA investigation board",
+   "licence": "public domain",
+   "page": "https://discovery.larc.nasa.gov/PDF_FILES/MCO_report_2.pdf#page=13"
+  },
+  "signal": {
+   "shows": "Page 13 of the report: the signal, 49 seconds early, and how the mistake was found",
+   "author": "NASA investigation board",
+   "licence": "public domain",
+   "page": "https://discovery.larc.nasa.gov/PDF_FILES/MCO_report_2.pdf#page=13"
+  },
+  "pounds": {
+   "shows": "Page 16 of the report: the root cause",
+   "author": "NASA investigation board",
+   "licence": "public domain",
+   "page": "https://discovery.larc.nasa.gov/PDF_FILES/MCO_report_2.pdf#page=16"
+  },
+  "correction": {
+   "shows": "Page 19 of the report: the last correction that was talked about and not done",
+   "author": "NASA investigation board",
+   "licence": "public domain",
+   "page": "https://discovery.larc.nasa.gov/PDF_FILES/MCO_report_2.pdf#page=19"
+  },
+  "email": {
+   "shows": "Page 21 of the report: emails, and the numbers that the spacecraft had sent home",
+   "author": "NASA investigation board",
+   "licence": "public domain",
+   "page": "https://discovery.larc.nasa.gov/PDF_FILES/MCO_report_2.pdf#page=21"
+  },
+  "weiler": {
+   "shows": "NASA press release 99-113, 30 September 1999",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://nssdc.gsfc.nasa.gov/planetary/text/mco_pr_19990930.txt"
+  }
+ },
+ "sources": [
+  "NASA, Mars Climate Orbiter Mishap Investigation Board, Phase I Report, 10 November 1999, https://discovery.larc.nasa.gov/PDF_FILES/MCO_report_2.pdf (all numbers, the signal, the units, the emails, the last correction)",
+  "NASA press release 99-113, 30 September 1999, https://nssdc.gsfc.nasa.gov/planetary/text/mco_pr_19990930.txt (what NASA's head of space science said)",
+  "Malin Space Science Systems, https://www.msss.com/all_projects/mars-climate-orbiter-marci.php (the only picture it took of Mars)",
+  "The Planetary Society, 4 and 22 September 2014, https://www.planetary.org/articles/09041052-mom-maven-update and https://www.planetary.org/articles/0922-laxman-mars-orbiter-mission-test (the test of the engine of India's spacecraft)",
+  "Universe Today, 22 September 2014, https://www.universetoday.com/articles/2-days-out-from-the-red-planet-indias-mom-probe-test-fires-main-engine-for-mars-orbit-insertion (3.968 seconds, asleep since December)",
+  "ISRO, https://www.isro.gov.in/ISRO_EN/MarsOrbiterMissionSpacecraft.html (India's Mars Orbiter Mission)"
+ ]
+}

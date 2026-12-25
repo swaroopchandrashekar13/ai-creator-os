@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-12-25: Mars Climate Orbiter, the sixth film
+
+- `films/mars`: 47 shots, no Short of its own. The first film in which the narrator makes the mistake herself: a number without a unit in the first
+  seconds, a hint, and the answer at the end. `test_mars_leaves_out_the_unit_until_the_end` keeps it that way.
+- `scenes/src/orbiter.py`: the spacecraft after NASA's line drawing, with the foil, the solar cells and the small shapes of `chandrayaan/scenes/src/lander.py`.
+  Six and a half minutes of processor time for the still pictures, seven for the thirteen states in which sunlight turns it like a door.
+- Mars is never invented: `disc` lights the real Viking mosaic from one side, and the horizon is a real photograph.
+- The voice sometimes misses its own full stop and talks on for minutes ("A hundred and seventy what?"), and the listener breaks on that much
+  sound with an error that says nothing. `continued` now skips such a take and asks again.
+- NASA's site cannot be reached from the workspace, so the photographs were captured in the cloud browser at up to twice the screen's size.
+
 ## 2026-12-25: twelve private drafts on YouTube, and the words that go with them
 
 - Uploaded with the owner's yes: Columbia, Chandrayaan and their six Shorts. The upload copies are HEVC, because the way into his browser takes

@@ -20,7 +20,7 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]

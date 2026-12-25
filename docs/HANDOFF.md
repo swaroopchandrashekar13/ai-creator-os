@@ -1,7 +1,7 @@
 # Handoff: Fatal Flaws remakes
 
 Read this first in a new chat. Updated 25 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`.
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`.
 
 ## Where things stand
 
@@ -9,11 +9,10 @@ Read this first in a new chat. Updated 25 December 2026. Each branch builds on t
 | --- | --- |
 | Thumbnails | All 26 old long videos have real photographs since 23 December 2026. Looked at again on 25 December next to the biggest videos on the same topics: seven were changed (Sayano, Quebec, Millennium, Columbia, Hartford, Challenger and the new Vajont film). |
 | Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
-| Challenger remake, film and Short | Private drafts: 6:00 (`FL0K81I4Mto`) and 0:47 (`73aqYRAKezY`). |
-| Teton Dam remake, film and Short | Private drafts: 6:04 (`RlOphvlWxuI`) and 0:46 (`BDJD8M3jLvU`). |
-| Columbia, film and a series of three Shorts | Private drafts since 25 December: 6:28 (`ATXt0eTjt10`), Shorts `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`. |
-| Chandrayaan-2 to 3, film and a series of three Shorts | Made for viewers in India. Private drafts since 25 December: 6:37 (`9pu0jFMjTfs`), Shorts `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. |
-| All twelve private drafts | Title, description with chapters and sources, tags, hashtags, thumbnail, subtitles switched on, Hindi title and description, category Education. The films also have playlists and an end screen. Uploads compared byte for byte, YouTube's own checks: no issues. The words are in `films/<film>/youtube.json`. The owner answers YouTube's three questions and publishes. |
+| Challenger, Teton Dam, Columbia, Chandrayaan, the films | Published by the owner on 25 December: `FL0K81I4Mto` (6:00), `RlOphvlWxuI` (6:04), `ATXt0eTjt10` (6:28), `9pu0jFMjTfs` (6:37). |
+| Their Shorts | Private drafts: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`, Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. The Challenger Short leads to its film; the others can have their related video once the owner has answered the question about children. |
+| Mars Climate Orbiter, film | Made on 25 December, 6:36, waiting for the owner's review. Not uploaded. It has no Shorts of its own: the owner has a series of three from another tool, "Signal Lost" (`PpTAsrMAs8Y`, private draft, leads to the old template video `BltM7zp8qdM` until this film is online), "Thruster Error" and "Last Correction" (files not found yet). |
+| Words of every video | Title, description with chapters and sources, tags, hashtags, thumbnail, subtitles switched on, Hindi title and description. They are in `films/<film>/youtube.json`. The owner answers YouTube's three questions and publishes. |
 | The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
 | GPU footage | Not used. Real photographs, and 3D pictures made on the processor, cost nothing. |
 
@@ -129,6 +128,21 @@ These measure craft, not success. Whether people stay is only known after the up
 - NASA's pictures are public domain. ISRO's photographs are under India's licence for government data (GODL-India), which asks for the
   credit that is in the description. The landing film is CC BY 2.0 on Commons.
 
+## Facts to know before touching Mars
+
+- Main source: the Phase I report of the investigation board (10 November 1999); the page is on the screen each time.
+- The film makes the mistake it is about: "a hundred and seventy too low", without a unit, in the first seconds, and "I've just made the same
+  mistake myself". It is solved at the end. A test keeps every unit out of the opening. 170 is 226 planned minus 57 flown.
+- The vote is set on the day before, when the calculations said 150 to 170 km. 110 km came about an hour before the engine started, and then
+  there was no time. The board never says that the last correction would have saved it, and neither does the film.
+- Nobody knows what happened to the spacecraft: burned in the air, or on its way around the Sun. The film says so.
+- The "10" in the file is an example and labelled as one. The exact units are pound-force seconds and newton seconds (on the screen).
+- "Noted but only informally reported", emails instead of the tracking system, and the spacecraft's own numbers that nobody compared: pages 13
+  and 21. Edward Weiler is named because he is quoted. Nobody who worked on it is.
+- India's test firing (22 September 2014, 3.968 seconds, after about 300 days) is from the Planetary Society and Universe Today; that it
+  "asked" the engine is our way of saying it. No source says that ISRO took it from this accident, and the film does not either.
+- Mars is always a real picture: the horizon from Viking 1 (1976) and the Viking mosaic PIA00407. Our spacecraft is modelled after NASA's drawing.
+
 ## Viewers in India
 
 - They already are half of the audience (50 % of the views to 23 December), but they stay 13 seconds on average and Americans 28.
@@ -168,6 +182,9 @@ each with the film as its related video (set by hand in Studio).
 | Chandrayaan-2 to 3 | 24 January, Shorts on 25, 27 and 29 January | two days before Republic Day; ends with "next: Kalpana Chawla" |
 | Columbia 2003 | 31 January, Shorts on 1, 3 and 5 February | 1 February is the anniversary; ends with "next: Challenger" |
 
+The owner published all four on 25 December instead. The dates of the Shorts can stay: one a day at most. Mars: Sunday 17 January, its Shorts
+on 18, 20 and 22 January, if he agrees.
+
 The first twelve hours of the new Vajont film: YouTube showed it five times, four people watched it, on average to the end. Its Short: 13
 views, 34 % watched. That is far too little to judge the film by. What is missing is being shown, and Shorts and search do that, not more films.
 
@@ -193,7 +210,9 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- On each of the twelve drafts: made for children, paid promotion, altered content. Then publish on the dates above.
+- Watch the Mars film. After a yes it goes up as a private draft, and the first Mars Short gets it as its related video.
+- Parts 2 and 3 of the Mars Shorts, as MP4 files.
+- On each draft: made for children, paid promotion, altered content. Then publish.
 - Listen to the eight Hindi voices (Studio, the video, Languages, Hindi), and publish the good ones there.
 - When a Short's question about children is answered, set its film as "Related video" (this chat can do it).
 - The public Vajont film: its subtitles are uploaded but were never switched on, and its Short has only YouTube's own. Both can be put right

@@ -60,6 +60,27 @@ def test_a_sentence_with_a_name_is_tried_until_the_name_is_right(tmp_path):
     assert voice.tries <= 4, "a sentence without a name keeps its usual number of tries"
 
 
+def test_a_voice_that_does_not_stop_is_asked_again(tmp_path):
+    """Seen in "A hundred and seventy what?": minutes of sound for four words, and the listener broke on it."""
+
+    class Endless(Mumbler):
+        def speak(self, line, attempt):
+            a, sr = super().speak(line, attempt)
+            return (np.tile(a, 60) if attempt < self.bad else a), sr
+
+    def listen(a, sr):
+        assert len(a) / sr < 20, "the listener must never get it"
+        said = ["okay", "a", "hundred", "what"]
+        return [(w, 0.33 * k) for k, w in enumerate(said if len(a) / sr > 1.2 else said[1:])]
+
+    voice = Endless()
+    n, voice.bad = nar.Narration(tmp_path, [voice], listen), 2
+    assert n.continued(voice, "mumbler", "", "A hundred what?", "A hundred what?")[3] > 0.9 and voice.tries == 3
+    voice.bad = 99
+    with pytest.raises(nar.NarrationError, match="A hundred what"):
+        n.continued(voice, "mumbler", "", "A hundred what?", "A hundred what?")
+
+
 def test_changing_how_a_name_should_sound_makes_that_take_again(tmp_path):
     n = nar.Narration(tmp_path, [Mumbler()], lambda a, sr: [])
     plain, named = nar.Line("a", "This is Chaavla."), nar.Line("a", "This is Chaavla.", names=(("chaavla", "chavla"),))
@@ -223,7 +244,7 @@ CARDS = [(p.parent.name, part) for p in sorted(FILMS.glob("*/youtube.json")) for
 
 
 def test_every_new_film_has_its_words_for_youtube():
-    assert {f for f, _ in CARDS} >= {"challenger", "teton", "columbia", "chandrayaan"}
+    assert {f for f, _ in CARDS} >= {"challenger", "teton", "columbia", "chandrayaan", "mars"}
     for name in {f for f, _ in CARDS}:
         assert [p for f, p in CARDS if f == name] == ["film", *("short" if n == 1 else f"short{n}" for n in produce.shorts(name))]
 
@@ -340,10 +361,28 @@ def test_chandrayaan_uses_the_numbers_that_parliament_was_given():
         assert "CHAIR" in inspect.getsource(getattr(m, shot)), f"{shot}: whose explanation this is has to stand on the screen"
 
 
+def test_mars_leaves_out_the_unit_until_the_end():
+    """The film makes the mistake it is about. If a unit slips into the first seconds, the end makes no sense."""
+    film = produce.Film("mars")
+    lines, m = {x.id: x.caption or x.text for x in film.lines}, film.module("shots")
+    assert "170 too low" in lines["o2"] and "same mistake" in lines["q4"] and "170 what?" in lines["e2"] and "kilometres" in lines["e3"]
+    opening = [lines[k] for k in ("o1", "o2", "o3", "q1", "q2", "q3", "q4")] + [s for f in (m.hook, m.low, m.rebuilt_low, m.mistake, m.cards) for s in _strings(f)]
+    assert not [s for s in opening if re.search(r"kilomet|\bkm\b|miles", s)]
+
+
+def test_mars_uses_the_numbers_of_the_report():
+    said, m = text("mars"), produce.Film("mars").module("shots")
+    assert round(226 - 57, -1) == 170 and "226 kilometres" in said and "It was 57." in said and "Below 80" in said
+    assert "signal stops here: 09:05:41" in " ".join(_strings(m.behind)), "09:04:52, and 49 seconds later"
+    assert abs(4.45 - 4.4482) < 0.01 and "44.5" in " ".join(_strings(m.pushes)) and "almost 4½ newtons" in said
+    assert "“noted but only informally reported”" in said and "The problem here was not the error." in said
+    assert "Nobody knows." in said and "would have saved" not in said, "the board leaves the end open, and never says that the last correction would have helped"
+
+
 def test_nobody_is_blamed_by_name():
     """The reports blame the way decisions were made. Only people who are credited with something are named on the screen or in the voice."""
-    allowed = {"columbia": {"Rodney Rocha", "Kalpana Chawla", "Rick Stiles"}, "chandrayaan": {"Shanmuga Subramanian", "Kalpana Chawla"}}
-    things = {"United States", "Soviet Union", "Arizona State", "Lunar Reconnaissance"}
+    allowed = {"columbia": {"Rodney Rocha", "Kalpana Chawla", "Rick Stiles"}, "chandrayaan": {"Shanmuga Subramanian", "Kalpana Chawla"}, "mars": {"Edward Weiler"}}
+    things = {"United States", "Soviet Union", "Arizona State", "Lunar Reconnaissance", "Mars Climate", "Kennedy Space"}
     for name, people in allowed.items():
         for k in (0, *produce.shorts(name)):
             film = produce.Film(name, short=k)
