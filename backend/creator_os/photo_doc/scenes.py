@@ -8,6 +8,7 @@ Every reconstruction says so on the screen. None of them shows a person."""
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 
@@ -76,6 +77,18 @@ class Cut:
         return f
 
 
+def put(cut: Cut, back: np.ndarray, x: float, y: float, size: float, turn: float = 0.0) -> tuple[np.ndarray, Callable]:
+    """A cut-out with its middle at (x, y) of the screen, `size` screen pixels wide and turned by some degrees. Also returns where a point of
+    this picture ends up, so that fire can be drawn exactly at an engine."""
+    s, q = size / cut.w, math.radians(turn)
+    c, d = s * math.cos(q), s * math.sin(q)
+    t = np.float32([[c, d, x - c * cut.w / 2 - d * cut.h / 2], [-d, c, y + d * cut.w / 2 - c * cut.h / 2]])
+    k = cv2.INTER_AREA if s < 0.6 else cv2.INTER_LINEAR
+    a = cv2.warpAffine(cut.through, t, (kit.W, kit.H), flags=k, borderValue=(255, 255, 255))
+    f = cv2.add(cv2.multiply(back, a, scale=1 / 255), cv2.warpAffine(cut.m, t, (kit.W, kit.H), flags=k))
+    return f, lambda u, v: (float(t[0] @ (u, v, 1)), float(t[1] @ (u, v, 1)))
+
+
 class Monitor:
     """A rendered room with a white screen in it. What stands on the screen is put there while the film is drawn, so it can change."""
 
@@ -98,6 +111,35 @@ class Monitor:
         f = cv2.add(cv2.multiply(f, cv2.bitwise_not(a), scale=1 / 255), lit)
         soft = cv2.GaussianBlur(cv2.resize(lit, (kit.W // 8, kit.H // 8), interpolation=cv2.INTER_AREA), (0, 0), 7)
         return cv2.addWeighted(f, 1.0, cv2.resize(soft, (kit.W, kit.H)), glow, 0)
+
+
+class Flight:
+    """A camera flight that was computed beforehand (films/<film>/scenes/src), read one picture at a time."""
+
+    def __init__(self, file: Path):
+        self.file, self.film, self.next, self.f = file, None, 0, None
+        film = cv2.VideoCapture(str(file))
+        self.n = int(film.get(cv2.CAP_PROP_FRAME_COUNT))
+        film.release()
+        if self.n < 1:
+            raise FileNotFoundError(file)
+
+    def at(self, k: int) -> np.ndarray:
+        """Picture k, or the last one if the flight is over. In order is cheap; anything else reads from the start of that second."""
+        k = min(max(0, k), self.n - 1)
+        if self.f is None or k != self.next - 1:
+            if self.film is None or k < self.next or k > self.next + 45:
+                self.film = self.film or cv2.VideoCapture(str(self.file))
+                self.next = max(0, k - 45)
+                self.film.set(cv2.CAP_PROP_POS_FRAMES, self.next)
+            while self.next <= k:
+                ok, f = self.film.read()
+                if not ok:
+                    raise ValueError(f"{self.file.name} ends at picture {self.next} of {self.n}")
+                self.f, self.next = f, self.next + 1
+        if abs(self.f.shape[1] * kit.H - self.f.shape[0] * kit.W) > 8 * kit.W:
+            raise ValueError(f"{self.file.name} was not flown for a picture of {kit.W} x {kit.H}")
+        return cv2.resize(self.f, (kit.W, kit.H), interpolation=cv2.INTER_CUBIC) if self.f.shape[:2] != (kit.H, kit.W) else self.f
 
 
 # ------------------------------------------------------------------------------------------------ light
@@ -155,6 +197,37 @@ def burn(v: np.ndarray) -> np.ndarray:
 
 def flicker(t: float) -> float:
     return 1 + 0.10 * math.sin(t * 23.0 + 2 * math.sin(t * 7.1)) + 0.07 * math.sin(t * 41.0 + 1.3)
+
+
+def _jet() -> np.ndarray:
+    """The fire of a small rocket engine in empty space: it opens like a fan. From left to right, from the engine outwards."""
+    x, y = np.meshgrid(np.linspace(0, 1, 320, dtype=np.float32), np.linspace(-1, 1, 160, dtype=np.float32))
+    r = np.abs(y) / (0.10 + 0.62 * x**0.85)
+    core, fan = np.exp(-((r * 2.6) ** 2)) * (1 - x) ** 2.6, np.exp(-((r * 1.25) ** 2)) * (1 - x) ** 1.5 / (1 + 3.2 * x)
+    return np.clip(cv2.merge([0.62 * core + 0.10 * fan, 0.84 * core + 0.34 * fan, 1.0 * core + 0.80 * fan]) * np.clip(x / 0.02, 0, 1)[..., None], 0, 1)
+
+
+JET = _jet()
+
+
+def jet(f: np.ndarray, at: tuple[float, float], to: tuple[float, float], length: float, wide: float, k: float, t: float, seed: int = 0) -> None:
+    """Fire from an engine at `at`, in the direction of `to`, added to the picture. k is how strongly it burns."""
+    k *= 0.90 + 0.10 * math.sin(t * 61 + seed * 2.1) * math.sin(t * 37 + seed) + 0.05 * math.sin(t * 13 + seed * 1.3)
+    n = math.hypot(to[0] - at[0], to[1] - at[1])
+    if k <= 0.01 or n < 1e-3:
+        return
+    u, v = (to[0] - at[0]) / n, (to[1] - at[1]) / n
+    length *= 0.92 + 0.08 * math.sin(t * 47 + seed * 3)
+    ends = [(at[0] + u * a - v * b, at[1] + v * a + u * b) for a in (0, length) for b in (-wide, wide)]
+    x0, y0 = max(0, int(min(p[0] for p in ends))), max(0, int(min(p[1] for p in ends)))
+    x1, y1 = min(f.shape[1], int(max(p[0] for p in ends)) + 2), min(f.shape[0], int(max(p[1] for p in ends)) + 2)
+    if x1 <= x0 or y1 <= y0:
+        return
+    h, w = JET.shape[:2]
+    a, b = length / w, 2 * wide / h
+    m = np.float32([[u * a, -v * b, at[0] - x0 + v * wide], [v * a, u * b, at[1] - y0 - u * wide]])
+    s = f[y0:y1, x0:x1]
+    s[:] = cv2.add(s, cv2.convertScaleAbs(cv2.warpAffine(JET, m, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR), alpha=255 * min(1.6, k)))
 
 
 # ------------------------------------------------------------------------------------------------ the joint

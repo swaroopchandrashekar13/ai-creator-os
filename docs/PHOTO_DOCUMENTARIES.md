@@ -14,6 +14,7 @@ creator-os photo-doc vajont --stills 24  # a contact sheet, to look at first
 creator-os photo-doc vajont              # the film:  data/photo-doc/vajont/vajont.mp4, .srt and .txt (description)
 creator-os photo-doc vajont --short      # the vertical Short
 creator-os photo-doc columbia --short 2  # the second one of a series
+creator-os photo-doc vajont --check      # measures the finished film: loudness, still or black pictures, lost words, background
 ```
 
 It needs ffmpeg and the cairo library: `sudo apt install ffmpeg libcairo2`. These steps were run in an empty environment on
@@ -87,7 +88,9 @@ Use one only for what no photograph shows and words explain badly: how the part 
 `photo_doc/parts.py` holds what every film shares: source labels, evidence cards, numbered questions, dots and arrows. Import it in a
 new film's `shots.py` and put `_parts` into `BASED_ON`. Ways to use a 3D scene, all in `scenes.py`: `Still` (one picture, the camera moves a
 hand's width through it), `Joint` (a row of states, with fire drawn in), `Seep` (a row of states with a gap, with water drawn in), `Cut` (a
-thing on nothing, that moves in front of whatever is behind it) and `Monitor` (a screen in a room, that shows what you put on it).
+thing on nothing, that moves in front of whatever is behind it), `Monitor` (a screen in a room, that shows what you put on it) and `Flight`
+(a camera flight that was computed beforehand; `films/chandrayaan/scenes/src` makes one over the Moon). A flight lasts as long as its shot,
+so make flights after the voice, and again when the voice changes. `put` and `jet` place a rocket in front of it with its fire.
 
 To show a sentence of a report, cut the passage out of the page as a picture and use `Passage`: it sets the page's own words in short lines
 that can be read on a phone, and `read` runs the highlighter over them while she says them.
@@ -98,7 +101,8 @@ that can be read on a phone, and `read` runs the highlighter over them while she
 2. Nothing drawn may pass for footage. That is also why `ai_video.py` no longer asks a video model for the disaster itself.
 3. On-screen dates come from the photograph's own record. If the record is unsure, the label is too ("early 1960s").
 4. The person who died is never the punchline: no music, no drawing, no text effect on that shot.
-5. No effect may hide a word. The mix pushes everything 10 dB under the voice while she speaks (`make_room` in `sound.py`).
+5. No effect may hide a word. The mix pushes everything 10 dB under the voice while she speaks (`make_room` in `sound.py`). In the pauses
+   the rest stays about 20 dB under her; `--check` measures it, and the end of `score.py` is the place to turn it down.
 6. No empty board and no chart for more than about half a minute: cut to a photograph.
 7. The viewer is the investigator. The film opens with two or three questions in the first 15 seconds, hands over numbered
    evidence cards with their source, asks for a decision, and answers every question it opened.

@@ -1,0 +1,111 @@
+{
+ "photos": {
+  "before": {
+   "shows": "The place before the crash",
+   "author": "NASA/GSFC/Arizona State University",
+   "licence": "public domain",
+   "page": "https://lroc.im-ldi.com/images/1131",
+   "note": "Lunar Reconnaissance Orbiter Camera, M139756477LR. Enlarged; its labels stay outside the frame. Nothing added or removed."
+  },
+  "after": {
+   "shows": "after it, 11 November 2019",
+   "author": "NASA/GSFC/Arizona State University",
+   "licence": "public domain",
+   "page": "https://lroc.im-ldi.com/images/1131",
+   "note": "M1328074531L. Lined up with the picture before (it was half a pixel off) and enlarged."
+  },
+  "ratio": {
+   "shows": "one divided by the other",
+   "author": "NASA/GSFC/Arizona State University",
+   "licence": "public domain",
+   "page": "https://lroc.im-ldi.com/images/1131",
+   "note": "The division is theirs, not ours."
+  },
+  "ejecta": {
+   "shows": "the map of the crash, with S for the first piece that was found",
+   "author": "NASA/GSFC/Arizona State University",
+   "licence": "public domain",
+   "page": "https://lroc.im-ldi.com/images/1131",
+   "note": "The dots, the letters and the scale are theirs. 1 km is 448 pixels here."
+  },
+  "region": {
+   "shows": "The planned landing region, 87 km across",
+   "author": "NASA/GSFC/Arizona State University",
+   "licence": "public domain",
+   "page": "https://www.nasa.gov/image-article/obscured-lunar-highlands/"
+  },
+  "vikram": {
+   "shows": "Vikram on top of the orbiter of Chandrayaan-2, before the launch in 2019",
+   "author": "ISRO",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:GSLV_Mk_III_M1,_Chandrayaan-2_-_Vikram_lander_mounted_on_top_of_orbiter.jpg"
+  },
+  "newlander": {
+   "shows": "The lander of Chandrayaan-3 in a clean room, 2023",
+   "author": "ISRO",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:Chandrayaan-3_lander_in_clean-room_02.webp"
+  },
+  "rover": {
+   "shows": "Vikram on the Moon, taken by its rover on 30 August 2023",
+   "author": "ISRO",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:Chandrayaan-3_%E2%80%93_Image_of_Vikram_lander_on_lunar_surface_taken_by_Pragyan_rover_navcam_at_1104_IST,_30_August_2023_from_15_meters_away_(without_text).webp"
+  },
+  "above": {
+   "shows": "The lander of Chandrayaan-3, photographed by the orbiter of Chandrayaan-2",
+   "author": "ISRO",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:Image_of_Chandrayaan-3_Lander_captured_by_OHRC_camera_aboard_Chandrayaan-2_Orbiter.webp",
+   "note": "The words in it are ISRO's own."
+  },
+  "abovenear": {
+   "shows": "and closer",
+   "author": "ISRO",
+   "licence": "GODL-India",
+   "page": "https://commons.wikimedia.org/wiki/File:Image_of_Chandrayaan-3_Lander_captured_by_OHRC_camera_aboard_Chandrayaan-2_Orbiter.webp"
+  },
+  "landing": {
+   "shows": "Twelve pictures from the film of the landing, 23 August 2023",
+   "author": "semeion.photo, from pictures by ISRO",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Chandrayaan_3_landing_video_(53152466103).webm",
+   "note": "In their order. Cropped; nothing added or removed."
+  },
+  "answer": {
+   "shows": "The answer in parliament, 20 November 2019",
+   "author": "Department of Space, Government of India",
+   "licence": "short quotation",
+   "page": "https://pib.gov.in/PressReleasePage.aspx?PRID=1592495",
+   "passage": true
+  },
+  "notfound": {
+   "shows": "“so far the LROC team has not been able to locate or image the lander”",
+   "author": "NASA, 26 September 2019",
+   "licence": "public domain",
+   "page": "https://www.nasa.gov/image-article/obscured-lunar-highlands/",
+   "passage": true
+  },
+  "tip": {
+   "shows": "“Shanmuga Subramanian contacted the LRO project…”",
+   "author": "LROC, 2 December 2019",
+   "licence": "short quotation",
+   "page": "https://lroc.im-ldi.com/images/1131",
+   "passage": true
+  },
+  "columbia": {
+   "shows": "People watching the launch of Columbia, 16 January 2003",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Columbia_STS-107_launch.jpg"
+  }
+ },
+ "sources": [
+  "Department of Space, answer in the Lok Sabha, 20 November 2019, https://pib.gov.in/PressReleasePage.aspx?PRID=1592495 (the way down, the speeds, why it crashed)",
+  "S. Somanath, chairman of ISRO, 10 July 2023, https://telanganatoday.com/with-more-fuel-fail-safe-measures-chandrayaan-3-to-leap-towards-moon-on-friday (five engines, the limit on turning, both landing areas, what was changed)",
+  "ISRO, 7 September 2019, https://www.isro.gov.in/Chandrayaan%202%20-%20Update.html (the last signal, at 2.1 km)",
+  "LROC, 2 December 2019, https://lroc.im-ldi.com/images/1131 (who found the lander, and where)",
+  "Spaceflight Now, https://spaceflightnow.com/?p=42021, and AFP, December 2019 (four or five nights, two laptops)",
+  "Press Information Bureau, 23 August 2023, https://pib.gov.in/PressReleasePage.aspx?PRID=1951522 (the fourth country)"
+ ]
+}

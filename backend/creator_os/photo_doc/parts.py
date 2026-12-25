@@ -108,6 +108,21 @@ def dot(p, r, col, al=1.0):
     ink.c.fill()
 
 
+def loupe(f, near, x, y, r, al=1.0):
+    """A magnifying glass over a picture. `near` is the same picture as a closer camera sees it, with the same point in the middle."""
+    if al <= 0:
+        return f
+    n, m = int(r), np.zeros(f.shape[:2], np.uint8)
+    cv2.circle(m, (round(x * 16), round(y * 16)), n * 16, 255, -1, cv2.LINE_AA, 4)
+    a = cv2.merge([cv2.convertScaleAbs(m, alpha=al)] * 3)
+    t = np.float32([[1, 0, x - kit.W / 2], [0, 1, y - kit.H / 2]])
+    near = cv2.warpAffine(near, t, (kit.W, kit.H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    f = cv2.add(cv2.multiply(near, a, scale=1 / 255), cv2.multiply(f, cv2.bitwise_not(a), scale=1 / 255))
+    for k, col, w in ((0, (30, 34, 38), 15), (0, (205, 214, 220), 6)):
+        cv2.circle(f, (round(x * 16), round(y * 16)), (n + k) * 16, col, w, cv2.LINE_AA, 4)
+    return f
+
+
 class Clipping:
     """Lines cut out of a printed page, large enough to read on a phone. Only what is read out is shown, and no word in it is changed.
 

@@ -1,7 +1,7 @@
 # Handoff: Fatal Flaws remakes
 
 Read this first in a new chat. Updated 25 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`.
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`.
 
 ## Where things stand
 
@@ -12,6 +12,7 @@ Read this first in a new chat. Updated 25 December 2026. Each branch builds on t
 | Challenger remake, film and Short | Private drafts in YouTube Studio with title, description, subtitles and thumbnail: 6:00 (`FL0K81I4Mto`) and 0:47. The owner answers YouTube's questions and schedules them. |
 | Teton Dam remake, film and Short | Private drafts since 25 December: 6:04 (`RlOphvlWxuI`) and 0:46. The same is missing. |
 | Columbia, film and a series of three Shorts | Made on 25 December: `films/columbia`, 6:28, and 0:43, 0:47, 0:42. Sent to him in the chat for review. Not uploaded. |
+| Chandrayaan-2 to 3, film and a series of three Shorts | Made on 25 December for viewers in India: `films/chandrayaan`, 6:37, and 0:45, 0:49, 0:49. Sent to him for review. Not uploaded. |
 | The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
 | GPU footage | Not used. Real photographs, and 3D pictures made on the processor, cost nothing. |
 
@@ -112,13 +113,29 @@ These measure craft, not success. Whether people stay is only known after the up
 - How the crew died is not shown and not described. Nobody speaks while the seven names stand there. Keep it that way.
 - No photograph of the crew is in the film. The owner can add NASA's own crew portrait (public domain) if he wants it.
 
+## Facts to know before touching Chandrayaan
+
+- Why it crashed is told only as far as the government told parliament (Press Information Bureau, 20 November 2019) and the chairman of
+  ISRO, S. Somanath, explained it (10 July 2023). ISRO has not published the full report, and the film says "in that explanation".
+- ISRO's first statement put the last normal moment at 2.1 km; the answer in parliament put it at 7.4 km. The film uses the later one, and
+  2.1 km only for the moment when the signal stopped.
+- Speeds are turned from metres a second into kilometres an hour: 1,683 is 6,059 and 146 is 526. A test checks them.
+- Shanmuga Subramanian of Chennai found one bright dot about 750 m from the place of the crash; the place itself and the other pieces
+  were found by NASA's team after he wrote to them. Both are in the film.
+- 69 degrees south is "near the south pole". The government says "on the south pole".
+- The Moon under the lander is computed (`scenes/src/moon.c`) and labelled as a reconstruction. So is our model of the lander, built after
+  ISRO's photographs; the flames are brighter than real ones. The areas A and B are drawn to scale.
+- NASA's pictures are public domain. ISRO's photographs are under India's licence for government data (GODL-India), which asks for the
+  credit that is in the description. The landing film is CC BY 2.0 on Commons.
+
 ## Viewers in India
 
 - They already are half of the audience (50 % of the views to 23 December), but they stay 13 seconds on average and Americans 28.
 - What gets millions of views there on these topics is in Hindi: Columbia and Kalpana Chawla 72, 24 and 11 million, the search for Vikram
   2.8 million. The best English ones had 10,000 to 179,000. So an Indian topic is right, and the language decides how far it goes.
 - YouTube translates the sound of English videos into Hindi, Tamil, Telugu, Bengali and more by itself, free, and for every channel since
-  February 2026: Studio, Settings, Channel, Advanced settings, "Allow automatic dubbing". Not checked yet on this channel.
+  February 2026. On this channel it is off (looked at on 25 December): Studio, Settings, Channel, Advanced settings, "Automatic dubbing",
+  Enable. With "Manually review dubs before publishing" nothing goes out unheard. The owner decides.
 - A title, a description and a thumbnail in Hindi can be added to each video under "Languages" in Studio. That needs the owner's yes.
 
 ## How to continue
@@ -137,9 +154,13 @@ each with the film as its related video (set by hand in Studio).
 | --- | --- | --- |
 | Challenger 1986 | 3 January, Short on the 4th | |
 | Teton Dam 1976 | 10 January, Short on the 11th | |
+| Chandrayaan-2 to 3 | 24 January, Shorts on 25, 27 and 29 January | two days before Republic Day; ends with "next: Kalpana Chawla" |
 | Columbia 2003 | 31 January, Shorts on 1, 3 and 5 February | 1 February is the anniversary; ends with "next: Challenger" |
 
-Look at the numbers on 22 January, before Columbia: average time watched (goal 2:30), clicks when shown (goal 2 %), and how
+The first twelve hours of the new Vajont film: YouTube showed it five times, four people watched it, on average to the end. Its Short: 13
+views, 34 % watched. That is far too little to judge the film by. What is missing is being shown, and Shorts and search do that, not more films.
+
+Look at the numbers on 22 January, before the two space films: average time watched (goal 2:30), clicks when shown (goal 2 %), and how
 many people a Short sends to its film. If a series of three does not bring more subscribers than one Short, go back to one.
 
 Candidates after that, chosen on 24 December from the views of each topic's Shorts and the free photographs on Wikimedia Commons:
@@ -161,9 +182,9 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- Watch Columbia with its Shorts, listen to the voice, and say whether they may be uploaded as private drafts.
+- Watch Columbia and Chandrayaan with their Shorts, listen to the voice, and say whether they may be uploaded as private drafts.
 - Answer YouTube's two questions (made for children, altered content) on the four drafts of Challenger and Teton Dam, and schedule them.
-- Look whether automatic dubbing is on (see "Viewers in India"), and say whether Hindi titles and descriptions may be added.
+- Decide whether automatic dubbing may be switched on (see "Viewers in India"), and whether Hindi titles and descriptions may be added.
 - Decide what happens to the old Vajont video, now that the new one is public.
 - Photo credits for eleven of the thumbnails belong in those videos' descriptions, because the licences ask for it:
 

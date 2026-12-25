@@ -295,10 +295,19 @@ def word_times(text: str, heard: Sequence[tuple[str, float]], seconds: float) ->
     return [[w, round(float(np.interp(i, xs, ys)), 3)] for i, w in enumerate(want)]
 
 
+# Words that sound the same. No take can make a listener choose the right one, so a difference between them is nobody's mistake.
+SAME = {w: g.split()[0] for g in (
+    "two too to", "four for", "hole whole", "no know", "sensor censor", "sensors censors", "there their theyre", "here hear", "right write", "new knew",
+    "one won", "brake break", "brakes breaks", "piece peace", "see sea", "way weigh", "by buy", "plane plain", "steel steal", "wait weight", "week weak",
+    "would wood", "scene seen", "site sight", "through threw", "where wear", "whether weather", "red read", "led lead", "passed past", "hour our", "its it's",
+    "main mane", "role roll", "crew crue", "rows rose", "fourth forth", "eight ate") for w in g.split()}
+
+
 def misheard(want: Sequence[str], got: Sequence[str]) -> list[str]:
     """The words that did not come across, and "+" for each stretch that was never written. A listener that writes "rocket" for
     "rockets" has understood; "old" for "cold" means that the first sound is missing, and that is what this is looking for."""
     wrong = []
+    want, got = [SAME.get(w, w) for w in want], [SAME.get(w, w) for w in got]
     for op, i, j, p, q in difflib.SequenceMatcher(None, want, got, autojunk=False).get_opcodes():
         if op == "equal":
             continue

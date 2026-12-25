@@ -1,5 +1,21 @@
 # Development log
 
+## 2026-12-25: Chandrayaan-2 to 3, the fifth film, for viewers in India
+
+- `films/chandrayaan`: 38 shots and three Shorts (6, 6 and 4 shots). A case without victims, so it may end well, and it ends with the real landing.
+- The puzzle is a real pair of pictures: the Moon before and after the crash, laid on each other to a fraction of a pixel. The viewer looks for
+  the change first; then the same two pictures are divided by each other, the way it can be done at home.
+- `scenes/src/moon.c`: a renderer for one thing, a piece of the Moon with a low sun, because a still picture that slides is not a flight. Heights
+  with craters in the numbers and shapes of real ones, shadows, the curve of the Moon; about a second and a half of processor time a picture.
+- `scenes.Flight` plays such a flight, `put` places the lander in front of it and says where its engines are, `jet` draws the fire there.
+  `parts.loupe` is a magnifying glass over a picture.
+- Every flight comes with the position of the landing areas in each picture, so that a square on the ground stays on the ground.
+- The tests check the speeds and areas against the numbers that parliament was given, and that the chairman's explanation names him.
+- `creator-os photo-doc FILM --check` measures a finished film: loudness, pictures that stand still or are black, words that the recogniser no
+  longer hears in the final sound, and how far everything else stays under the voice in the pauses. It was done by hand before.
+- "Two" and "too" sound the same, and no take can make a listener choose the right one. `misheard` counted that as a mistake, so every line with
+  "Chandrayaan two" was recorded twelve times. Such pairs now count as right (`SAME` in `narration.py`).
+
 ## 2026-12-25: Columbia, the fourth film, and the first with a series of three Shorts
 
 - `films/columbia`: 44 shots, and Shorts of 6, 6 and 5. The evidence is the launch film itself (sixteen real frames, slowed down and lined

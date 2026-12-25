@@ -20,7 +20,7 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]
@@ -193,6 +193,7 @@ def test_a_missing_first_sound_counts_and_a_missing_plural_does_not():
     assert nar.misheard("the rockets lights".split(), "the rocket lights".split()) == []
     assert nar.misheard("the pattern was there".split(), "was there".split()) == ["the", "pattern"]
     assert nar.misheard("it held".split(), "um it held".split()) == ["+"]
+    assert nar.misheard("chandrayan two".split(), "chandrayan too".split()) == [], "these sound the same, so trying again cannot help"
 
 
 def test_a_pause_without_punctuation_is_closed_and_no_sound_is_lost():

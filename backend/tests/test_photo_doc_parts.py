@@ -1,7 +1,9 @@
-"""The tools that the Columbia film brought: names that must sound right, printed words, cut-outs, screens, and several Shorts a film."""
+"""The tools that the space films brought: names that must sound right, printed words, cut-outs, flights, and several Shorts a film."""
 import importlib
 import inspect
+import json
 import re
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -37,7 +39,7 @@ class Mumbler(nar.Voice):
 
 
 def test_a_name_that_sounds_wrong_is_not_accepted_as_nearly_right():
-    assert nar.alike("chavla", "chavla")
+    assert nar.alike("chavla", "chavla") and nar.alike("chundrayan", "chandrayan")
     assert not nar.alike("chavla", "chabla") and not nar.alike("chavla", "javla") and not nar.alike("chavla", "")
     assert not nar.misheard(["table"], ["tables"]), "for any other word, nearly is good enough"
 
@@ -122,7 +124,7 @@ def test_a_clipping_that_does_not_fit_is_refused_and_not_cut_off(tmp_path):
         p.lay(f, 350, 60)
 
 
-# ------------------------------------------------------------------------------------------------ cut-outs and screens
+# ------------------------------------------------------------------------------------------------ cut-outs, screens and flights
 @pytest.fixture
 def small(monkeypatch):
     monkeypatch.setattr(kit, "W", 320), monkeypatch.setattr(kit, "H", 180)
@@ -144,6 +146,15 @@ def test_a_cut_out_stands_in_front_of_what_is_behind_it(square):
     assert f[90, 170].tolist() == [0, 0, 255] and f[65, 135].tolist() == [0, 255, 0] and f[90, 30].tolist() == [50, 50, 50]
 
 
+def test_put_says_where_every_point_of_the_picture_went(square):
+    back = np.full((180, 320, 3), 50, np.uint8)
+    for turn in (0, 35, -80):
+        f, to = scenes.put(square, back, 160, 90, 100, turn)
+        x, y = to(27, 27)
+        assert f[round(y), round(x)].tolist() == [0, 255, 0], "the green corner, wherever it turned to: fire has to start at the engine"
+        assert to(50, 50) == pytest.approx((160, 90)) and f[5, 5].tolist() == [50, 50, 50]
+
+
 def test_a_picture_without_transparency_is_no_cut_out(tmp_path):
     cv2.imwrite(str(tmp_path / "j.png"), np.zeros((9, 9, 3), np.uint8))
     with pytest.raises(FileNotFoundError, match="transparency"):
@@ -155,6 +166,42 @@ def test_a_screen_shows_what_is_put_on_it_exactly_inside_its_frame(tmp_path, sma
     m = scenes.Monitor(scenes.Still(tmp_path / "r.png"), [(100, 50), (220, 60), (215, 130), (105, 125)], (120, 80))
     f = m.at(np.full((80, 120, 3), 200, np.uint8), 160, 90, 320, glow=0.0)
     assert f[90, 160].min() > 150 and f[20, 160].max() < 60 and f[90, 60].max() < 60
+
+
+def flight(file: Path, n: int, size=(320, 180)) -> scenes.Flight:
+    """Picture k of it is as bright as k says. Encoded like the real ones, because it is jumping about in such a file that can go wrong."""
+    raw = b"".join(np.full((size[1], size[0], 3), 20 + 2 * k, np.uint8).tobytes() for k in range(n))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", "30", "-i", "-",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", "-pix_fmt", "yuv420p", str(file)], input=raw, check=True)
+    return scenes.Flight(file)
+
+
+def test_a_flight_gives_the_same_picture_in_whatever_order_it_is_asked(tmp_path, small):
+    x = flight(tmp_path / "f.mp4", 80)
+    for k in (0, 1, 2, 60, 3, 79, 79, 40):
+        assert x.at(k).mean() == pytest.approx(20 + 2 * k, abs=3), k
+    assert x.at(500).mean() == pytest.approx(20 + 2 * 79, abs=3), "after the end it stays on the last one"
+
+
+def test_a_flight_for_a_phone_is_not_stretched_over_a_film(tmp_path, small):
+    with pytest.raises(ValueError, match="not flown for"):
+        flight(tmp_path / "t.mp4", 5, (180, 320)).at(0)
+
+
+def test_fire_only_adds_light_and_starts_at_the_engine(small):
+    f = np.full((180, 320, 3), 40, np.uint8)
+    scenes.jet(f, (100, 90), (200, 90), 120, 30, 1.0, 0.0)
+    assert f.min() >= 40 and f[90, 110].max() > 150 and f[90, 90].max() == 40, "bright behind the nozzle, nothing on the other side"
+    scenes.jet(f, (100, 90), (100, 90), 120, 30, 1.0, 0.0)  # no direction: no fire, and no crash
+    scenes.jet(f, (-500, 90), (-600, 90), 50, 10, 1.0, 0.0)  # an engine outside the picture
+
+
+def test_the_magnifying_glass_keeps_its_middle(small):
+    far, near = np.full((180, 320, 3), 40, np.uint8), np.full((180, 320, 3), 40, np.uint8)
+    cv2.circle(near, (160, 90), 6, (0, 0, 255), -1)
+    f = parts.loupe(far.copy(), near, 220, 70, 40)
+    assert f[70, 220].tolist() == [0, 0, 255] and f[150, 40].tolist() == [40, 40, 40]
+    assert np.array_equal(parts.loupe(far.copy(), near, 220, 70, 40, 0.0), far)
 
 
 # ------------------------------------------------------------------------------------------------ what goes with a film
@@ -174,7 +221,32 @@ def test_a_new_class_does_not_redraw_what_never_used_it():
     assert produce.code_of("town", source.replace("wide = SIZE", "wide = 2 * SIZE")) != town, "but its own class does"
 
 
-# ------------------------------------------------------------------------------------------------ what the film claims
+def test_the_check_finds_what_is_broken(tmp_path):
+    """Six seconds: a moving picture, then one that stands still, then black. One of the two lines has lost a word, and the background is loud."""
+    from types import SimpleNamespace
+
+    import soundfile as sf
+
+    from creator_os.photo_doc import check
+
+    sr, n = 24000, 6 * 24000
+    t = np.arange(n) / sr
+    talk = np.where((t > 0.5) & (t < 1.5) | (t > 3.0) & (t < 4.0), 0.3 * np.sin(2 * np.pi * 220 * t), 0)
+    sf.write(tmp_path / "s.wav", talk + 0.1 * np.sin(2 * np.pi * 90 * t), sr)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=2", "-f", "lavfi", "-i", "color=c=gray:s=320x180:r=30:d=2.5",
+                    "-f", "lavfi", "-i", "color=c=black:s=320x180:r=30:d=1.5", "-i", str(tmp_path / "s.wav"), "-filter_complex", "[0][1][2]concat=n=3:v=1:a=0[v]",
+                    "-map", "[v]", "-map", "3:a", "-pix_fmt", "yuv420p", str(tmp_path / "f.mp4")], check=True)
+    lines = [{"id": "a1", "start": 0.5, "end": 1.5}, {"id": "a2", "start": 3.0, "end": 4.0}]
+    (tmp_path / "timeline.json").write_text(json.dumps({"lines": lines}), encoding="utf-8")
+    film = SimpleNamespace(lines=[nar.Line("a1", "The dam is gone."), nar.Line("a2", "This is Chaavla.", names=(("chaavla", "chavla"),))])
+    answers = iter([["the", "dam", "is"], ["this", "is", "chavla"]])
+    r = check.report(film, tmp_path / "f.mp4", lambda a, sr: [(w, 0.0) for w in next(answers)])
+    assert r["seconds"] == pytest.approx(6, abs=0.1) and r["stands_still"][0][0] == pytest.approx(2, abs=0.2) and r["black"][0] == pytest.approx([4.5, 6], abs=0.2)
+    assert list(r["words_to_listen_to"]) == ["a1"] and r["words_to_listen_to"]["a1"]["missing"] == ["gone"], "and a name counts as it sounds, not as it is spelled"
+    assert r["background_below_voice"] < 12 and not r["background_is_quiet"]
+
+
+# ------------------------------------------------------------------------------------------------ what the two films claim
 def text(name: str, short: int = 0) -> str:
     return " ".join(x.caption or x.text for x in produce.Film(name, short=short).lines)
 
@@ -200,18 +272,31 @@ def test_columbia_reads_the_emails_as_the_report_prints_them():
         assert words in said
 
 
+def test_chandrayaan_uses_the_numbers_that_parliament_was_given():
+    film = produce.Film("chandrayaan")
+    said, m = text("chandrayaan"), film.module("shots")
+    assert round(1683 * 3.6, -3) == 6000 and "6,000 kilometres an hour" in said, "1,683 m/s at 30 km"
+    assert round(146 * 3.6, -1) == 530 and "down to 530" in said, "146 m/s at 7.4 km"
+    assert (4000 * 2500) / (500 * 500) == 40 and "40 times as big" in said and "4 kilometres by 2½" in said
+    assert "The reduction in velocity was more than the designed value" in said
+    assert "Somanath" in m.CHAIR and "10 July 2023" in m.CHAIR
+    for shot in ("engines", "errors", "turn", "target", "rush"):
+        assert "CHAIR" in inspect.getsource(getattr(m, shot)), f"{shot}: whose explanation this is has to stand on the screen"
+
+
 def test_nobody_is_blamed_by_name():
     """The reports blame the way decisions were made. Only people who are credited with something are named on the screen or in the voice."""
-    allowed = {"columbia": {"Rodney Rocha", "Kalpana Chawla", "Rick Stiles"}}
+    allowed = {"columbia": {"Rodney Rocha", "Kalpana Chawla", "Rick Stiles"}, "chandrayaan": {"Shanmuga Subramanian", "Kalpana Chawla"}}
+    things = {"United States", "Soviet Union", "Arizona State", "Lunar Reconnaissance"}
     for name, people in allowed.items():
         for k in (0, *produce.shorts(name)):
             film = produce.Film(name, short=k)
             shown = {s for _, _, f in film.module("shots").SHOTS for s in _strings(f)} | {x.caption or x.text for x in film.lines}
             found = {w for s in shown for w in re.findall(r"\b[A-Z][a-z]+ [A-Z][a-z]+\b", re.sub(r"(Columbia )?Accident (Investigation )?Board|Press Information Bureau|(The|This|And|But|In|On|If|So) ", "", s))}
-            assert found <= people, f"{film.name}{film.suffix}: {found - people}"
+            assert found <= people | things, f"{film.name}{film.suffix}: {found - people - things}"
 
 
 def test_the_modules_of_a_series_can_be_loaded():
-    for name in ("columbia",):
+    for name in ("columbia", "chandrayaan"):
         for k in produce.shorts(name):
             assert importlib.import_module(f"creator_os.photo_doc.films.{name}.short{'' if k == 1 else k}_script").LINES
