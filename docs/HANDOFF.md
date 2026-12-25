@@ -34,7 +34,9 @@ could guess at halfway. The film chat checks all of it again.
   records; every episode leaves a lesson that applies beyond the disaster.
 - Real photographs and natural colour. "AI looking" pictures and strong colour were rejected.
 - Selective cinematic reconstructions next to the real pictures, for what no photograph shows. Labelled, no people.
-- Narration that sounds like a person: a young woman's voice, natural pauses, steady emphasis, nothing theatrical.
+- Narration that sounds like a person: natural pauses, steady emphasis, nothing theatrical. A young woman's voice up to Chandrayaan; a man with a
+  deep voice from the next production on (25 December).
+- The thumbnail and the first ten seconds decide (25 December): rules 17 and 18 in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md).
 - Quiet sound. No scratching or sweeping, no music that asks for attention, a countdown that is only a clock.
 - Two or three questions in the viewer's mind within the first seconds. A guess in the middle, answered later in the film.
 - Simple charts. The Short has to lead into the film.
@@ -210,6 +212,9 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
+- Choose the new narrator: from the next production on, a man with a deep voice who sounds human, not the young woman (his note of 25 December). Four
+  samples were sent, the reference clips are in `seed/voices/candidates`. The Mars script and its opening are already changed for it; the film has
+  to be made again with the chosen voice (or go up as it was, commit f3ce36b). The published films keep the woman's voice.
 - Watch the Mars film. After a yes it goes up as a private draft, and the first Mars Short gets it as its related video.
 - Parts 2 and 3 of the Mars Shorts, as MP4 files.
 - On each draft: made for children, paid promotion, altered content. Then publish.

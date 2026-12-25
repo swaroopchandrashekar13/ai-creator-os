@@ -152,3 +152,8 @@ is shown now it could not tell which one is better.
     something the film shows, the film or its description says so.
 15. Nobody is blamed by name. The reports blame the way decisions were made, and so do the films. Whoever did something well is named.
 16. A film never says that one thing would have saved everybody unless the investigators said so. If it is close, the description explains it.
+17. The first ten seconds decide whether anybody sees the rest (the owner's note of 25 December). First sentence: what was lost, and to what, in
+    under four seconds, with its words already on the first frame. By second ten: the thing that does not add up. By second fifteen: something
+    the viewer has to do. The first picture moves at once and shows the same thing as the thumbnail. No date, no place, no greeting before that.
+18. The thumbnail is made with the first sentence, not after the film. One real thing that everybody recognises at the size of a stamp, two to
+    four words that the title does not repeat. Draw two and let YouTube test them against each other.

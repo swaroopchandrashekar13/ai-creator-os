@@ -60,6 +60,14 @@ def test_a_sentence_with_a_name_is_tried_until_the_name_is_right(tmp_path):
     assert voice.tries <= 4, "a sentence without a name keeps its usual number of tries"
 
 
+@pytest.mark.parametrize("hz", [78, 92, 118, 217, 260])
+def test_the_pitch_of_a_deep_voice_is_its_own_and_not_the_octave_above(hz):
+    """The search ended at 110 Hz, so a deep man had no pitch at all or twice his own, and his passages were moved up and down."""
+    t = np.arange(2 * nar.RATE) / nar.RATE
+    voice = sum(np.sin(2 * np.pi * hz * k * t) / k ** 1.2 for k in range(1, 12))
+    assert abs(nar.pitch((0.2 * voice).astype("float32"), nar.RATE) - hz) < 0.03 * hz
+
+
 def test_a_voice_that_does_not_stop_is_asked_again(tmp_path):
     """Seen in "A hundred and seventy what?": minutes of sound for four words, and the listener broke on it."""
 
@@ -365,8 +373,8 @@ def test_mars_leaves_out_the_unit_until_the_end():
     """The film makes the mistake it is about. If a unit slips into the first seconds, the end makes no sense."""
     film = produce.Film("mars")
     lines, m = {x.id: x.caption or x.text for x in film.lines}, film.module("shots")
-    assert "170 too low" in lines["o2"] and "same mistake" in lines["q4"] and "170 what?" in lines["e2"] and "kilometres" in lines["e3"]
-    opening = [lines[k] for k in ("o1", "o2", "o3", "q1", "q2", "q3", "q4")] + [s for f in (m.hook, m.low, m.rebuilt_low, m.mistake, m.cards) for s in _strings(f)]
+    assert "170 too low" in lines["o2"] and "same mistake" in lines["o3"] and "170 what?" in lines["e2"] and "kilometres" in lines["e3"]
+    opening = [lines[k] for k in ("o1", "o2", "o3", "o4", "q1", "q2", "q3", "q4")] + [s for f in (m.hook, m.low, m.rebuilt_low, m.caught, m.mistake, m.cards) for s in _strings(f)]
     assert not [s for s in opening if re.search(r"kilomet|\bkm\b|miles", s)]
 
 

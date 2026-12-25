@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-25, late: a deep man's voice, and the first ten seconds
+
+- The pitch of a voice was searched down to 110 Hz only. A deep man had no pitch at all or twice his own, and the step that keeps the passages at one
+  height moved him up and down. It now goes down to 60 Hz and agrees with librosa's pYIN within 2 Hz on eleven voices.
+- The voice chain cut everything below 85 Hz, which is where such a voice begins. For a voice below 140 Hz it now cuts at 48 and warms 85 to 260.
+- The Mars film opens with what was lost and why, in four seconds, and asks the viewer to find the narrator's mistake at 0:11 instead of 0:30.
+
 ## 2026-12-25: Mars Climate Orbiter, the sixth film
 
 - `films/mars`: 47 shots, no Short of its own. The first film in which the narrator makes the mistake herself: a number without a unit in the first

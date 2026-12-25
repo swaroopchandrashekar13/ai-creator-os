@@ -34,12 +34,14 @@ LEAD = 0.10  # she starts at once: there is no slow opening
 MOONCRAFT = (("chundra-yaan", "chundrayan"),)  # spelled the way it sounds, and what the recogniser writes when it sounds right
 LINES = [
     *passage(
-        Line("o1", "A NASA spacecraft flew to Mars for nine months, and everything on it worked.", 0.35,
-             "A NASA spacecraft flew to Mars for 9 months, and everything on it worked."),
-        Line("o2", "But it arrived a hundred and seventy too low, and nobody ever heard from it again.", 0.7, "But it arrived 170 too low, and nobody ever heard from it again."),
+        Line("o1", "One mistake in the numbers cost NASA this spacecraft.", 0.25),
+        Line("o2", "It came to Mars a hundred and seventy too low, and nobody ever heard from it again.", 0.4, "It came to Mars 170 too low, and nobody ever heard from it again."),
     ),
     *passage(
-        Line("o3", "There was a mistake in the numbers. But NASA's head of space science said that the mistake was not the problem.", 0.9),
+        Line("o3", "And I've just made the same mistake. Did you catch it?", 0.8),
+    ),
+    *passage(
+        Line("o4", "NASA's head of space science said that the mistake was not the problem.", 0.5),
     ),
     *passage(
         Line("q1", "So what pushed it down?", 0.15),
@@ -47,7 +49,7 @@ LINES = [
         Line("q3", "And if the mistake was not the problem, what was?", 0.6),
     ),
     *passage(
-        Line("q4", "Here's the evidence. And watch out, because I've just made the same mistake myself. You'll hear the answer at the end.", 1.0),
+        Line("q4", "Here's the evidence, one piece at a time. And my own mistake comes at the end.", 0.9),
     ),
     # ---------------------------------------------------------------- evidence 1: 49 seconds
     *passage(

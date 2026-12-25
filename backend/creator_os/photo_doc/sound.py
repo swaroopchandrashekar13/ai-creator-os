@@ -334,14 +334,19 @@ def warm(notes, sec, a=3.0, r=3.5):
 # ---- voice chain
 def voice_track(tl, sec):
     """The takes on their places, warmed a little, with the esses tamed and the level evened out."""
-    v = np.zeros(int(sec * SR) + SR)
+    from .narration import pitch
+
+    v, heights = np.zeros(int(sec * SR) + SR), []
     for x in tl["lines"]:
         a, sr = sf.read(x["audio"])
+        if len(heights) < 4:
+            heights.append(pitch(a, sr))
         a = resample_poly(a, SR, sr)
         i = int(x["start"] * SR)
         v[i : i + len(a)] += a
-    v = bp(v, 85, 20000)
-    body = bp(v, 150, 420) * 0.16
+    deep = 0 < float(np.median(heights)) < 140  # a man's own note lies at 75 to 110: what clears the rumble under a woman's voice would cut it off
+    v = bp(v, 48 if deep else 85, 20000)
+    body = bp(v, 85, 260) * 0.12 if deep else bp(v, 150, 420) * 0.16
     air = bp(v, 3200, 9000) * 0.30
     v = v + body + air
     s = bp(v, 5600, 9500)

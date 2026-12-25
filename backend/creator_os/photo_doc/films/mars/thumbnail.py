@@ -6,5 +6,5 @@ WORDS = {"en": (("WRONG", (42, 128), 215), ("NUMBER", (42, 354), 200)), "hi": ((
 
 
 def picture():
-    near = grade(photo("mars", "spintest", -20, 400, 1580), 0.95, 1.12, 0, 0)
+    near = grade(photo("mars", "arrival", -345, 134, 1800), 0.95, 1.12, 0, 0)
     return loupe(shade(grade(photo("mars", "limb", 60, 0, 1390), 1.0, 1.16, 6, 0.2), "l", 0.45, 0.6), near, 965, 366, 300)

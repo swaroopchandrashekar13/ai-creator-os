@@ -441,16 +441,19 @@ def _mono(path: Path) -> tuple[np.ndarray, int]:
 
 
 def pitch(a: np.ndarray, sr: int) -> float:
-    """The middle pitch of a voice in hertz, from the frames that are clearly voiced; 0 if there are none."""
-    n, hop, found = int(0.04 * sr), int(0.02 * sr), []
-    lo, hi = int(sr / 400), int(sr / 110)
+    """The middle pitch of a voice in hertz, from the frames that are clearly voiced; 0 if there are none. From 60 to 400: a deep man's
+    voice lies around 80 to 100, and a search that ended at 110 gave him no pitch at all, or twice his own."""
+    n, hop, found = int(0.06 * sr), int(0.02 * sr), []
+    lo, hi, w = int(sr / 400), int(sr / 60), np.hanning(n)
+    fade = np.fft.irfft(np.abs(np.fft.rfft(w, 4 * n)) ** 2)[: hi + 2]  # how much of itself the window still covers at each step
     for i in range(0, len(a) - n, hop):
         x = a[i : i + n] - a[i : i + n].mean()
         if np.sqrt((x**2).mean()) < 0.015:
             continue
-        c = np.fft.irfft(np.abs(np.fft.rfft(x * np.hanning(n), 4 * n)) ** 2)[:n]
-        k = lo + int(np.argmax(c[lo:hi]))
-        if c[k] > 0.45 * c[0]:
+        c = np.fft.irfft(np.abs(np.fft.rfft(x * w, 4 * n)) ** 2)[: hi + 2] / fade * fade[0]
+        best = float(c[lo:hi].max())
+        if best > 0.45 * c[0]:  # every multiple of the period fits as well, so the shortest one that fits nearly as well is the period
+            k = next(k for k in range(lo, hi) if c[k] > 0.88 * best and c[k] >= c[k - 1] and c[k] >= c[k + 1] or k == hi - 1)
             found.append(sr / k)
     return float(np.median(found)) if len(found) > 10 else 0.0
 

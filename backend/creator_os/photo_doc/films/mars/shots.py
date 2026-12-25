@@ -42,6 +42,17 @@ CLIP = {  # (row, first word, last word) on the page, for each line on the scree
     "weiler": Passage(PHOTOS / "weiler.jpg", [[(0, 0, 11)], [(1, 17, 20)], [(2, 0, 11)]], 62, 0.62),
 }
 HERO, BRAKE, NEAR = Cut(SCENES / "hero.webp"), Cut(SCENES / "brake.webp"), Cut(SCENES / "near.webp")
+
+
+def _smaller(c, k):
+    """The same cut-out for places where it is small. Shrunk once and properly, or the fine lines on the wing begin to shimmer."""
+    s = Cut.__new__(Cut)
+    s.m, s.through = (cv2.resize(x, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) for x in (c.m, c.through))
+    s.h, s.w = s.m.shape[:2]
+    return s
+
+
+TINY = _smaller(HERO, 0.25)
 DOOR = [Cut(SCENES / "door" / f"{k:02d}.webp") for k in range(13)]  # turned by the light, 2.75 degrees more in each
 
 
@@ -177,13 +188,14 @@ def silent(f, k):
 
 # ---------------------------------------------------------------- the first fifteen seconds
 def hook(T, a, b, i):
-    f = limb(path(T, [(a - 1.0, 728, 470, 1440), (b, 700, 500, 1290)]))
-    f, _ = rebuilt_hero(T, f, 1440 - 10 * (T - a), 510 + 5 * (T - a), 1130 + 12 * (T - a), -7)
-    f = shade(develop_colour(f, i, _colour.DAY), 330, 0.55)
+    """From close by, falling. The words of the first sentence are there before she says them."""
+    k = 1 - (1 - clamp((T - a) / (b - a))) ** 2.2
+    f = limb(path(T, [(a - 0.5, 900, 640, 1150), (b, 700, 500, 1400)]))
+    f, _ = rebuilt_hero(T, f, 1120 + 330 * k, 640 - 120 * k, 2300 - 1220 * k, -13 + 7 * k)
+    f = shade(develop_colour(f, i, _colour.DAY), 420, 0.62)
     ink.clear(i)
-    typed("NASA, 1999", 64, 150, 84, T, a - 0.6)
-    typed("9 months to Mars", 64, 250, 84, T, word("o1", "months") - 0.5)
-    typed("Everything on it worked.", 64, 346, 72, T, word("o1", "everything") - 0.25, GREEN)
+    typed("ONE MISTAKE", 64, 190, 150, T, a - 0.6)
+    typed("in the numbers", 64, 310, 104, T, a - 0.6, YEL)
     tag(T, a - 1, "Reconstruction, " + MARS)
     return ink.onto(f)
 
@@ -202,7 +214,7 @@ def lowdown(T, a, b, i, answer=False):
     dashed(planned, 1.0, WHT, 6, 0.85)
     ink.line(real[: j + 1], 1, YEL, 8, 0.95, 0)
     f = ink.onto(develop_colour(f, i, _colour.DAY, 1.0, False))
-    f, _ = put(HERO, f, real[j][0], real[j][1], 430, 12)
+    f, _ = put(TINY, f, real[j][0], real[j][1], 430, 12)
     f = shade(silent(develop_colour(f, i, _colour.DAY), ease(n, n + 0.5, T)), 380, 0.55)
     ink.clear(i)
     typed("the plan", planned[36][0] - 40, planned[36][1] - 30, 54, T, a + 0.2, WHT, "m")
@@ -211,8 +223,8 @@ def lowdown(T, a, b, i, answer=False):
 
 def low(T, a, b, i):
     f, s, n, j, planned, real = rebuilt_low(T, a, b, i)
-    typed("170 too low", 64, 180, 150, T, s, YEL)
-    typed("Never heard from again", 64, 290, 76, T, n + 0.2)
+    typed("170 too low", 64, 190, 170, T, s, YEL)
+    typed("never heard from again", 64, 310, 84, T, n + 0.2)
     tag(T, a, "Reconstruction, " + MARS + ". Not to scale")
     return ink.onto(f)
 
@@ -221,11 +233,25 @@ def rebuilt_low(T, a, b, i, answer=False):
     return lowdown(T, a, b, i, answer)
 
 
+def caught(T, a, b, i):
+    """The picture stays where the signal was lost. Only the number and the question move."""
+    f = rebuilt_low(T, a, b, i, True)[0]
+    f = cv2.convertScaleAbs(cv2.cvtColor(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR), alpha=0.42)
+    s, c = word("o3", "same") - 0.3, word("o3", "did") - 0.25
+    ink.clear(i)
+    typed("170 too low", 960, 430, 210, T, a - 0.6, YEL, "m")
+    typed("I just made the same mistake.", 960, 610, 84, T, s, WHT, "m")
+    typed("Did you catch it?", 960, 780, 130, T, c, WHT, "m")
+    tag(T, a - 1, "Reconstruction, " + MARS + ". Not to scale")
+    return ink.onto(f)
+
+
 def mistake(T, a, b, i):
     f = shade(pic("workroom", path(T, [(a, 800, 560, 1590), (b, 760, 500, 1330)]), i), 360, 0.72)
+    f = shade(f, 200, 0.62, True)
     ink.clear(i)
-    typed("a mistake in the numbers", 64, 160, 88, T, word("o3", "mistake") - 0.3)
-    typed("was not the problem?", 64, 268, 88, T, word("o3", "not") - 0.3, YEL)
+    typed("NASA: the mistake", 64, 160, 92, T, a + 0.1)
+    typed("was not the problem.", 64, 272, 92, T, word("o4", "not") - 0.4, YEL)
     tag(T, a, "Real photograph, NASA, October 1998. The statement: NASA, 30 September 1999")
     return ink.onto(f)
 
@@ -256,22 +282,22 @@ def third(T, a, b, i):
 
 
 def cards(T, a, b, i):
-    """Four pieces of evidence, face down. And one hint."""
+    """Four pieces of evidence, face down, and what is still to come."""
     f = board(T, i)
     ink.clear(i)
-    m = word("q4", "watch") - 0.3
-    o = 1 - 0.65 * ease(m, m + 0.5, T)
     for n in range(4):
-        t = a + 0.15 + 0.22 * n
-        k = ease(t, t + 0.35, T) * o
-        x, y = 385 + 300 * n, 170 + 24 * (1 - ease(t, t + 0.35, T))
+        t = word("q4", "evidence") - 0.2 + 0.24 * n
+        k = ease(t, t + 0.35, T)
+        x, y = 170 + 300 * n, 290 + 24 * (1 - k)
         ink.fill(rect(x + 8, y + 12, 250, 380), (0, 0, 0), 0.38 * k)
         ink.fill(rect(x, y, 250, 380), PAPER, 0.97 * k)
         ink.fill(rect(x, y, 250, 12), RED, k)
-        ink.text(str(n + 1), x + 125, y + 230, 150, (34, 32, 34), 1, "type", "m", k, 0.0)
+        ink.text(str(n + 1), x + 125, y + 230, 150, DARK, 1, "type", "m", k, 0.0)
         ink.text("EVIDENCE", x + 125, y + 330, 38, RED, 1, "label", "m", k, 0.0)
-    typed("I just made the same mistake myself.", 960, 720, 92, T, word("q4", "same") - 0.6, YEL, "m")
-    typed("Did you catch it?", 960, 840, 92, T, word("q4", "myself") + 0.1, WHT, "m")
+    t = word("q4", "own") - 0.4
+    k = ease(t, t + 0.4, T)
+    ink.line(loop(rect(1410, 290, 340, 380)), k, YEL, 8, 1, 0)
+    typed("170 ...?", 1580, 505, 76, T, t, YEL, "m")
     return ink.onto(f)
 
 
@@ -470,7 +496,7 @@ def drift(T, a, b, i):
     typed("a little bit more, each time", 960, 870, 76, T, word("s5", "little") - 0.4, WHT, "m", 1 - ease(h - 0.3, h, T))
     typed("How big was each push?", 960, 880, 116, T, h, YEL, "m")
     f = ink.onto(f)
-    f, _ = put(HERO, f, x[j], float(y[j]), 230, -4)
+    f, _ = put(TINY, f, x[j], float(y[j]), 230, -4)
     ink.clear(i)
     tag(T, a, "Drawn by us, not to scale, with our reconstruction of the spacecraft")
     return ink.onto(f)
@@ -949,7 +975,8 @@ def ending(T, a, b, i):
 SHOTS = [
     ("o1", 0.35, hook),
     ("o2", 0.25, low),
-    ("o3", 0.35, mistake),
+    ("o3", 0.3, caught),
+    ("o4", 0.35, mistake),
     ("q1", 0.3, first),
     ("q2", 0.15, second),
     ("q3", 0.15, third),
