@@ -16,6 +16,7 @@ creator-os photo-doc vajont --short      # the vertical Short
 creator-os photo-doc columbia --short 2  # the second one of a series
 creator-os photo-doc vajont --check      # measures the finished film: loudness, still or black pictures, lost words, background
 creator-os photo-doc columbia --texts    # only the words for YouTube: columbia.txt and youtube.json next to the film, nothing is drawn
+creator-os photo-doc columbia --thumbnail  # thumbnail.jpg and thumbnail-hi.jpg
 ```
 
 It needs ffmpeg and the cairo library: `sudo apt install ffmpeg libcairo2`. These steps were run in an empty environment on
@@ -57,6 +58,7 @@ Copy `films/vajont` and replace the content:
 - `shots.py`: `SHOTS` lists which line each shot starts with. A shot is one function that draws frame `T`.
 - `score.py`: the sound, tied to the same words.
 - `youtube.json`: the words for YouTube, one entry for the film and one for each Short (see "Words for YouTube").
+- `thumbnail.py`: the photograph, the part of it, and two to four words in English and Hindi. The tools are in `photo_doc/thumbnail.py`.
 - `scenes/`: reconstructions, if the film needs any (see below). The Blender scripts are in `scenes/src`.
 
 Lines that belong together go into one `passage(...)`. Each sentence is then spoken as the continuation of the one before. A line

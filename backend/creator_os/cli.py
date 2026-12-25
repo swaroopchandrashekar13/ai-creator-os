@@ -36,7 +36,8 @@
   photo-doc [FILM] [--short [N]] [--voice pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
                             draw a documentary on archive photographs (docs/PHOTO_DOCUMENTARIES.md);
                             --estimate shows what is left to make and its cost, --stills N a contact sheet,
-                            --check measures the finished film, --texts writes only its texts for YouTube
+                            --check measures the finished film, --texts writes only its texts for YouTube,
+                            --thumbnail draws only its thumbnail, in English and Hindi
   gpu-status                the AI video endpoints and GPU machines on your RunPod account
   gpu-teardown [--profile NAME] [--yes]
                             remove a profile's RunPod endpoint or GPU machine
@@ -123,6 +124,7 @@ def main(argv=None):
     pd.add_argument("--stills", type=int, metavar="N", help="a contact sheet of N frames instead of the film")
     pd.add_argument("--check", action="store_true", help="measure the finished film: loudness, still or black pictures, lost words, background")
     pd.add_argument("--texts", action="store_true", help="write only the description and the sheet for YouTube Studio again; draws nothing")
+    pd.add_argument("--thumbnail", action="store_true", help="draw only the film's thumbnail, in English and Hindi")
     pd.add_argument("--workers", type=int, default=0, help="shots drawn at the same time (default: one per CPU)")
     pd.add_argument("--get-models", action="store_true", help="download the local narrator and listener (about 480 MB)")
     sub.add_parser("gpu-status")
@@ -251,6 +253,11 @@ def photo_doc(args) -> None:
         raise SystemExit(f"{args.film} has no Short {args.short}. It has: {', '.join(map(str, known)) or 'none'}")
     film = produce.Film(args.film, short=args.short)
     home = get_settings().data_dir / "photo-doc" / args.film
+    if args.thumbnail:
+        from .photo_doc import thumbnail
+
+        print(*thumbnail.make(args.film, produce.home(produce.Film(args.film))), sep="\n")
+        return None
     voices = [nar.PocketVoice(), nar.KokoroVoice(), nar.ElevenLabsVoice(), nar.RecordedVoice(args.recordings or home / "recordings")]
     try:
         swap = dict(x.split("=", 1) for x in args.swap)

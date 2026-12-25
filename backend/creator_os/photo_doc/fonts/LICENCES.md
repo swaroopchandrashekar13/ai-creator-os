@@ -1,4 +1,4 @@
-All five fonts may be used in videos, commercial ones included, without a credit.
+All six fonts may be used in videos, commercial ones included, without a credit.
 
 | File | Font | Licence |
 | --- | --- | --- |
@@ -7,3 +7,4 @@ All five fonts may be used in videos, commercial ones included, without a credit
 | anton.ttf | Anton, The Anton Project Authors | SIL Open Font Licence |
 | barlow-condensed.ttf | Barlow Condensed, The Barlow Project Authors | SIL Open Font Licence |
 | caveat-brush.ttf | Caveat Brush, Google Inc. | SIL Open Font Licence |
+| khand.ttf | Khand Bold, Indian Type Foundry. Hindi letters | SIL Open Font Licence |

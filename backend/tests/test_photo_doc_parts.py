@@ -14,7 +14,7 @@ for package in ("cv2", "cairocffi", "scipy", "soundfile"):
 
 import cv2  # noqa: E402
 
-from creator_os.photo_doc import kit, parts, produce, publish, scenes  # noqa: E402
+from creator_os.photo_doc import kit, parts, produce, publish, scenes, thumbnail  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 
 FILMS = Path(produce.__file__).parent / "films"
@@ -247,6 +247,26 @@ def test_the_words_fit_into_studio(name, part):
         assert publish.CASES in hindi and publish.SUBSCRIBE in hindi
     else:
         assert "https" not in " ".join(publish.invitation(film, entry)), "a link under a Short cannot be tapped"
+
+
+THUMBNAILS = sorted(p.parent.name for p in FILMS.glob("*/thumbnail.py"))
+
+
+@pytest.mark.parametrize("name", THUMBNAILS)
+def test_a_thumbnail_can_be_read_in_every_language_the_film_has(name, tmp_path):
+    """A viewer who gets the Hindi title gets the Hindi picture, and no letter leaves it or lies under the film's length."""
+    m = importlib.import_module(f"creator_os.photo_doc.films.{name}.thumbnail")
+    texts = FILMS / name / "youtube.json"
+    assert set(m.WORDS) == ({"en", "hi"} if texts.exists() and "hi" in json.loads(texts.read_text(encoding="utf-8"))["film"] else {"en"})
+    if "hi" in m.WORDS and not thumbnail.features.check("raqm"):
+        pytest.skip("the Hindi letters need FriBiDi, which is not installed here")
+    for language, lines in m.WORDS.items():
+        for words, at, size in lines:
+            left, top, right, bottom = thumbnail.font(language, size).getbbox(words)
+            assert at[0] + left >= 0 and at[1] + top >= 0 and at[0] + right <= thumbnail.W - 10 and at[1] + bottom <= thumbnail.H - 40, words
+            assert bottom - top >= 90, f"{words}: too small for a phone"
+    for path in thumbnail.make(name, tmp_path):
+        assert cv2.imread(str(path)).shape == (720, 1280, 3) and path.stat().st_size < 2_000_000
 
 
 def test_a_new_class_does_not_redraw_what_never_used_it():
