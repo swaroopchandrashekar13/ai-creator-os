@@ -75,12 +75,13 @@ people's opinions, gives out of 5. It is a guide, not an ear.
 | | People reading aloud | The woman (Pocket) | The first deep samples (Pocket) | The narrator now |
 | --- | --- | --- | --- | --- |
 | Natural | 3.9 to 4.4 | 2.5 | 3.3 to 3.8 | 4.4 |
-| A short pause, a middling one, a long one | 0.3 / 0.5 / 0.8 s | 0.5 / 0.5 / 1.0 s | 0.6 / 0.6 / 0.7 s | 0.4 / 0.7 / 1.0 s |
+| A short pause, a middling one, a long one | 0.3 / 0.5 / 0.8 s | 0.5 / 0.5 / 1.0 s | 0.6 / 0.6 / 0.7 s | 0.5 / 0.8 / 1.1 s |
 | How far the pitch moves (standard deviation, semitones) | 2.7 to 5.4 | 3.0 | 2.5 to 3.3 | 3.1 |
 
 What had made it a machine was our own code: every sentence spoken by itself, the same 0.42 s after each, then speed, pitch and loudness evened
 out. `Narration.tell` leaves all of that alone. It only touches a pause that is far too short or too long, and says a passage of a few words a little slower,
-because it stands alone for a reason.
+because it stands alone for a reason. His pauses are still longer than a book reader's, because the scripts add time to look at the pictures. If a film feels slow,
+shorten the pauses in `script.py` first.
 
 A name that the voice gets wrong is spelled the way it sounds, with the real spelling in the caption, and `names=` says what the
 recogniser writes when it is right: `("chaavla", "chavla")`. Find both by trying a few spellings on one sentence.
