@@ -33,7 +33,7 @@
                             write a run (id or folder) or research pack as a studio
                             story.yaml for one of the studio's channels; render and
                             upload it with: python -m studio make ID (yt-automation)
-  photo-doc [FILM] [--short] [--voice pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
+  photo-doc [FILM] [--short [N]] [--voice pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
                             draw a documentary on archive photographs (docs/PHOTO_DOCUMENTARIES.md);
                             --estimate shows what is left to make and its cost, --stills N a contact sheet
   gpu-status                the AI video endpoints and GPU machines on your RunPod account
@@ -114,7 +114,7 @@ def main(argv=None):
     ex.add_argument("--out", default="", help="file or folder to write to (default: the studio's projects folder)")
     pd = sub.add_parser("photo-doc", help="draw a documentary on archive photographs")
     pd.add_argument("film", nargs="?", default="vajont")
-    pd.add_argument("--short", action="store_true", help="the film's vertical Short instead of the film")
+    pd.add_argument("--short", type=int, nargs="?", const=1, default=0, metavar="N", help="one of the film's vertical Shorts instead of the film (1 if no number)")
     pd.add_argument("--voice", default="pocket", choices=["pocket", "kokoro", "elevenlabs", "recorded"])
     pd.add_argument("--swap", action="append", default=[], metavar="LINE=VOICE", help="give one line to another voice, e.g. g8=recorded")
     pd.add_argument("--recordings", type=Path, help="folder with your own takes, one file per line (g8.wav)")
@@ -244,6 +244,8 @@ def photo_doc(args) -> None:
         from .photo_doc import produce
     except ImportError as e:
         raise SystemExit(f"{e}. Install the drawing packages first: pip install -e '.[photo-doc]'") from None
+    if args.short and args.short not in (known := produce.shorts(args.film)):
+        raise SystemExit(f"{args.film} has no Short {args.short}. It has: {', '.join(map(str, known)) or 'none'}")
     film = produce.Film(args.film, short=args.short)
     home = get_settings().data_dir / "photo-doc" / args.film
     voices = [nar.PocketVoice(), nar.KokoroVoice(), nar.ElevenLabsVoice(), nar.RecordedVoice(args.recordings or home / "recordings")]

@@ -20,10 +20,11 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton")
-FILMS = [produce.Film(n, short=s) for n in NAMES for s in (False, True)]
-IDS = [n + s for n in NAMES for s in ("", "-short")]
-LONG = FILMS[::2]
+NAMES = ("vajont", "challenger", "teton", "columbia")
+FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
+IDS = [f.name + f.suffix for f in FILMS]
+LONG = [f for f in FILMS if not f.short]
+LONG_IDS = [f.name for f in LONG]
 
 
 class Hum(nar.Voice):
@@ -337,7 +338,7 @@ def test_a_shot_looks_the_same_wherever_it_sits_in_the_film(drawer):
     assert np.array_equal(*frames)
 
 
-@pytest.mark.parametrize("film", LONG, ids=IDS[::2])
+@pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
 def test_every_shot_can_be_drawn(film, drawer):
     tl = table(film, drawer)
     for shot in film.plan(tl):
@@ -346,7 +347,7 @@ def test_every_shot_can_be_drawn(film, drawer):
             assert f.shape == (1080, 1920, 3) and f.dtype == np.uint8, shot.name
 
 
-@pytest.mark.parametrize("k", range(1, len(FILMS), 2), ids=IDS[1::2])
+@pytest.mark.parametrize("k", [k for k, f in enumerate(FILMS) if f.short], ids=[i for i in IDS if "-short" in i])
 def test_the_short_is_drawn_for_a_phone(k, tmp_path):
     """In its own process, because one process draws one picture size."""
     code = f"""
@@ -362,24 +363,32 @@ print("drawn")"""
 
 
 # ------------------------------------------------------------------------------------------------ honesty
-@pytest.mark.parametrize("film", LONG, ids=IDS[::2])
+def _drawn(f) -> str:
+    """What a shot really does, without its docstring: a remark in there is not a label on the screen, and "a hole" in there is no photograph."""
+    return re.sub(r'"""(?s:.*?)"""', "", inspect.getsource(f), count=1)
+
+
+@pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
 def test_every_photograph_has_a_source_and_a_free_licence(film):
     here = Path(produce.__file__).parent / "films" / film.name
     info = json.loads((here / "photos.json").read_text(encoding="utf-8"))["photos"]
     on_disk = {p.stem for p in (here / "photos").glob("*.jpg")}
-    used = {n for n in re.findall(r'"([a-z0-9]+)"', inspect.getsource(film.module("shots"))) if n in on_disk}
+    used = {n for n in re.findall(r'"([a-z0-9]+)(?:\.jpg)?"', inspect.getsource(film.module("shots"))) if n in on_disk}
     assert on_disk == set(info) == used, "a photograph is missing its source, or is no longer used"
     for name, p in info.items():
-        assert p["licence"] in ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0", "as printed in a US government report") and p["page"].startswith("https://") and p["author"] and p["shows"], name
+        free = ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0", "GODL-India", "as printed in a US government report")  # GODL: India's licence for government data, asks for a credit
+        assert p["licence"] in free or (p["licence"] == "short quotation" and p.get("passage")), name
+        assert p["page"].startswith("https://") and p["author"] and p["shows"], name
 
 
 @pytest.mark.parametrize("film", FILMS, ids=IDS)
 def test_a_shot_that_shows_a_photograph_says_what_it_is(film, drawer):
     m = film.module("shots")
     for _, _, f in m.SHOTS:
-        code = inspect.getsource(f)
-        if re.search(r"\b(pic|hole|photo|pool|paper|lakeside|SCAR|CAKE)\b(?!=)|P\[", code) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
-            assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames|drawing|fax|page|map)|\bREAL \+", code), f"{f.__name__} shows a photograph without a label"
+        code = _drawn(f)
+        if re.search(r"\b(pic|moon|hole|photo|pool|paper|lakeside|footage|strip_of_film|lay|SCAR|CAKE)\b(?!=)|P\[|(CLIP|WORDS|MOON|LANDING)\[", re.sub(r'"[^"\n]*"', '""', code)) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
+            said = code + (m.PAGE("1") if "PAGE(" in code else "")  # a label that every quoted page shares
+            assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames?|drawing|fax|page|map|pictures?)|\bREAL \+", said), f"{f.__name__} shows a photograph without a label"
         if re.search(r"\b(surge|SCAR|streams)\b", code):
             assert re.search(r"drawn in|drawing on top", code), f"{f.__name__} draws water or rock on a photograph without saying so"
 
@@ -389,11 +398,11 @@ def test_a_rebuilt_scene_never_passes_for_a_record(film):
     """Our 3D pictures look like photographs, so each one has to say what it is, on the screen."""
     shown = 0
     for _, _, f in film.module("shots").SHOTS:
-        code = inspect.getsource(f)
-        if re.search(r"\b(rebuilt|fired|seep|tall|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)", code):
+        code = _drawn(f)
+        if re.search(r"\b(rebuilt\w*|fired|seep|tall\w*|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)", code):
             shown += 1
-            assert re.search(r'(tag|note)\([^\n]*("[^"\n]*Reconstruction|\bSEEPS\))', code), f"{f.__name__} shows a reconstruction without saying so"
-    assert shown >= 3
+            assert re.search(r'(tag|note)\([^\n]*("[^"\n]*[Rr]econstruction|\bSEEPS\))', code), f"{f.__name__} shows a reconstruction without saying so"
+    assert shown >= (1 if film.short else 3), "the pattern above no longer finds them"
 
 
 @pytest.mark.parametrize("film", FILMS[2:], ids=IDS[2:])
@@ -415,7 +424,7 @@ def test_the_description_credits_photographs_voice_and_what_was_added(drawer):
     assert "US Army" in text and "commons.wikimedia.org" in text and "drawn on top by us" in text and "synthetic voice" in text and "tone generator" in text
 
 
-@pytest.mark.parametrize("film", LONG, ids=IDS[::2])
+@pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
 def test_the_description_fits_under_a_video(film, drawer):
     """YouTube takes 5,000 characters. The credits come last, so a longer text would lose exactly those."""
     voice = Hum()

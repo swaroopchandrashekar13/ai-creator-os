@@ -44,6 +44,7 @@ class Line:
     pause: float = 0.5  # silence after it, in seconds
     caption: str = ""
     within: str = ""  # the whole passage it belongs to, if it is read in one breath with its neighbours (see passage)
+    names: tuple[tuple[str, str], ...] = ()  # (as spelled in `text`, as the recogniser writes it when it sounds right)
 
 
 def passage(*lines: Line) -> list[Line]:
@@ -308,6 +309,11 @@ def misheard(want: Sequence[str], got: Sequence[str]) -> list[str]:
     return wrong
 
 
+def alike(name: str, heard: str) -> bool:
+    """Stricter than misheard(): "chabla" is a good enough "table", but it is not somebody's name."""
+    return bool(heard) and heard[0] == name[0] and difflib.SequenceMatcher(None, name, heard).ratio() >= 0.85
+
+
 def trim(a: np.ndarray, sr: int) -> np.ndarray:
     on = np.flatnonzero(np.abs(a) > 0.010)
     if not len(on):
@@ -466,7 +472,7 @@ class Narration:
         return self.voices[name]
 
     def path(self, line: Line, name: str) -> Path:
-        key = hashlib.sha256(json.dumps([line.text, self.voice(name).settings(line), *([line.within] if line.within else [])], sort_keys=True).encode()).hexdigest()[:16]
+        key = hashlib.sha256(json.dumps([line.text, self.voice(name).settings(line), *([line.within] if line.within else []), *([line.names] if line.names else [])], sort_keys=True).encode()).hexdigest()[:16]
         return self.folder / name / f"{line.id}-{key}.wav"
 
     def take(self, line: Line, name: str) -> Take:
@@ -509,7 +515,7 @@ class Narration:
         said, before = [], ""  # one entry a sentence: which line it is in, its sound, its words, its score
         for k, x in enumerate(lines):
             for s in sentences(x.text):
-                a, sr, words, score = self.continued(voice, name, before, s, whole)
+                a, sr, words, score = self.continued(voice, name, before, s, whole, dict(x.names))
                 said.append((k, a, words, score))
                 before = " ".join(re.sub(r"[.?!]+$", "", s).split()[-LEAD_IN:])
         level = [float(np.sqrt((a[np.abs(a) > 0.01] ** 2).mean())) + 1e-6 for _, a, _, _ in said]
@@ -531,12 +537,20 @@ class Narration:
             found.append(self.keep(x, name, _faded(b[c0:c1], sr, 4), sr, words, min(said[j][3] for j in mine)))
         return found
 
-    def continued(self, voice: Voice, name: str, before: str, sentence: str, whole: str) -> tuple:
-        """One sentence said after `before`. Tries until every word is there, and keeps the best."""
+    def continued(self, voice: Voice, name: str, before: str, sentence: str, whole: str, names: dict[str, str] | None = None) -> tuple:
+        """One sentence said after `before`. Tries until every word is there, and keeps the best.
+
+        A person's name is the one word that must not come out wrong, and the voice says it differently each time. So a sentence with
+        a name in it gets three times as many tries, and a take counts as right only if the recogniser wrote the name as expected."""
         lead, best = before or spoken(getattr(voice, "warm_up", "") or "okay")[0], None
         text = f"{lead}{';' if before else ','} {sentence}"
-        spelled = {w for token in sentence.split() if "-" in token for w in spoken(token)}  # names: no listener writes those as we do
-        for attempt in range(max(1, min(4, voice.takes))):
+        as_heard, mine = sentence.lower(), []
+        for written, sounds in (names or {}).items():
+            if written.lower() in as_heard:
+                as_heard, mine = as_heard.replace(written.lower(), sounds), [*mine, sounds]
+        want = spoken(as_heard)
+        spelled = {w for token in as_heard.split() if "-" in token for w in spoken(token)}  # no listener writes those as we do
+        for attempt in range(max(1, min(4, voice.takes)) * (3 if mine else 1)):
             a, sr = voice.speak(Line("", text, within=whole), attempt)
             times, n = word_times(text, self.listen(a, sr), len(a) / sr), len(spoken(lead))
             env = np.sqrt(np.convolve(a**2, np.ones(480) / 480, "same"))
@@ -546,8 +560,9 @@ class Narration:
             a = trim(a[lo + int(still[-1]) :], sr)
             a = steady(a, sr, sentence, self.listen(a, sr))
             heard = self.listen(a, sr)
-            want = spoken(sentence)
-            wrong = [w for w in misheard(want, [w for w, _ in heard]) if w not in spelled]
+            got = [w for w, _ in heard]
+            wrong = [w for w in misheard(want, got) if w not in spelled]
+            wrong += [n for n in mine if n not in wrong and not any(alike(n, w) for w in got)]
             words = word_times(sentence, heard, len(a) / sr)
             off = abs(self.from_home(name, a, sr))
             score = 1 - len(wrong) / len(want) - 0.10 * (want[0] in wrong) - 0.008 * unevenness(a, sr, words) - 0.02 * max(0.0, off - 1.5)

@@ -48,13 +48,18 @@ class Shot:
 
 @dataclass
 class Film:
-    """One film folder: films/<name>/ with script.py, shots.py and score.py (short_*.py for its vertical Short)."""
+    """One film folder: films/<name>/ with script.py, shots.py and score.py. Its vertical Shorts live beside them: short_*.py is the
+    first (or only) one, short2_*.py the second, and so on."""
 
     name: str
-    short: bool = False
+    short: int = 0  # 0 is the film itself; True still means the first Short
+
+    @property
+    def suffix(self) -> str:
+        return "" if not self.short else "-short" if self.short == 1 else f"-short{int(self.short)}"
 
     def module(self, part: str) -> ModuleType:
-        return importlib.import_module(f"{__package__}.films.{self.name}.{'short_' if self.short else ''}{part}")
+        return importlib.import_module(f"{__package__}.films.{self.name}.{self.suffix[1:] + '_' if self.short else ''}{part}")
 
     @property
     def lines(self) -> list[nar.Line]:
@@ -80,6 +85,12 @@ class Film:
         return [Shot(f.__name__, a, b, f) for (_, _, f), a, b in zip(m.SHOTS, starts, ends)]
 
 
+def shorts(name: str) -> list[int]:
+    """The numbers of the Shorts that a film has."""
+    found = (re.fullmatch(r"short(\d*)_script", p.stem) for p in (Path(__file__).parent / "films" / name).glob("short*_script.py"))
+    return sorted(int(m[1] or 1) for m in found if m)
+
+
 def digest(*parts: object) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:14]
 
@@ -99,6 +110,8 @@ def _statements(source: str) -> list[tuple[set[str], set[str], str]]:
         text = ast.get_source_segment(source, x) or ""
         if isinstance(x, ast.FunctionDef):
             found.append(({x.name}, functions[x.name] | named(x.args, *x.decorator_list), text))
+        elif isinstance(x, ast.ClassDef):  # it only makes itself; counted as altering what it mentions, a new class would redraw every film
+            found.append(({x.name}, named(x) - {x.name}, text))
         elif isinstance(x, (ast.Assign, ast.AnnAssign, ast.AugAssign)):  # `a.b = c` alters a, so its targets count whole
             found.append((named(*(x.targets if isinstance(x, ast.Assign) else [x.target])), named(x), text))
         elif not isinstance(x, (ast.Import, ast.ImportFrom)):  # a loop or a call can alter anything it mentions
@@ -206,12 +219,36 @@ def sound(film: Film, tl: dict, folder: Path) -> Path:
     return out
 
 
+def _credits(photos: list[dict]) -> list[str]:
+    """One line for everything that comes from one page. A film that quotes twelve passages of a report, or shows four pictures from one
+    article, would otherwise need more room than YouTube gives, and the credits, which come last, would be what gets cut off."""
+    pages: dict[tuple, list[str]] = {}
+    leaves: dict[tuple, set[int]] = {}
+    for p in photos:
+        document, _, leaf = p["page"].partition("#page=")
+        if leaf and p.get("passage", True):
+            leaves.setdefault((document, p["author"], p["licence"]), set()).add(int(leaf))
+        else:
+            pages.setdefault((p["page"], p["author"], p["licence"]), []).append(p["shows"])
+    lines = [f"- {'; '.join(shows)}: {author}, {licence}, {page}" for (page, author, licence), shows in pages.items()]
+    for (document, author, licence), found in leaves.items():
+        n = [str(k) for k in sorted(found)]
+        lines.append(f"- What is printed on page{'s' if len(n) > 1 else ''} {' and '.join([', '.join(n[:-1]), n[-1]] if len(n) > 1 else n)}, enlarged: {author}, {licence}, {document}")
+    return lines
+
+
+def pictures(film: Film) -> set[str]:
+    """The names of the pictures that the film's own code asks for, with or without their ending."""
+    m = film.module("shots")
+    return set(re.findall(r'"([a-z0-9]+)(?:\.jpg)?"', inspect.getsource(m) + "".join(inspect.getsource(b) for b in m.__dict__.get("BASED_ON", ()))))
+
+
 def description(film: Film, takes: list[nar.Take], voices: dict[str, nar.Voice], tl: dict) -> str:
     """The text that has to go with the film: chapters, sources, photographs, voice, and what we added."""
     here = Path(__file__).parent / "films" / film.name
     info = json.loads((here / "photos.json").read_text(encoding="utf-8"))
-    used = set(re.findall(r'"([a-z0-9]+)"', inspect.getsource(film.module("shots")) + "".join(inspect.getsource(b) for b in film.module("shots").__dict__.get("BASED_ON", ()))))
-    photos = [f"- {p['shows']}: {p['author']}, {p['licence']}, {p['page']}" for k, p in info["photos"].items() if k in used]
+    used = pictures(film)
+    photos = _credits([p for k, p in info["photos"].items() if k in used])
     names = sorted({t.voice for t in takes})
     credit = [voices[n].credit or f"Voice: {n}." for n in names]
     ai = ["Narration is a synthetic voice."] if any(voices[n].synthetic for n in names) else []
@@ -223,13 +260,13 @@ def description(film: Film, takes: list[nar.Take], voices: dict[str, nar.Voice],
 
 
 def home(film: Film) -> Path:
-    p = get_settings().data_dir / "photo-doc" / (film.name + ("-short" if film.short else ""))
+    p = get_settings().data_dir / "photo-doc" / (film.name + film.suffix)
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
 def narrate(film: Film, voices: list[nar.Voice], voice: str, swap: dict[str, str] | None, listen: Callable | None) -> tuple:
-    """The takes and their timeline. The film and its Short share one drawer of takes, so a line used in both is made once."""
+    """The takes and their timeline. The film and its Shorts share one drawer of takes, so a line used in both is made once."""
     out = home(film)
     n = nar.Narration(out.parent / film.name / "takes", voices, listen)
     before = n.estimate(film.lines, voice, swap)

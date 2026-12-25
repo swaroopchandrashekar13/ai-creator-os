@@ -13,6 +13,7 @@ creator-os photo-doc --get-models        # the narrator and the listener, about 
 creator-os photo-doc vajont --stills 24  # a contact sheet, to look at first
 creator-os photo-doc vajont              # the film:  data/photo-doc/vajont/vajont.mp4, .srt and .txt (description)
 creator-os photo-doc vajont --short      # the vertical Short
+creator-os photo-doc columbia --short 2  # the second one of a series
 ```
 
 It needs ffmpeg and the cairo library: `sudo apt install ffmpeg libcairo2`. These steps were run in an empty environment on
@@ -59,6 +60,19 @@ Lines that belong together go into one `passage(...)`. Each sentence is then spo
 recorded alone starts and ends like a speech of its own, and ten of them in a row sound like ten moods. Pauses where there is no
 punctuation are closed automatically (`steady`), so punctuate the way it should be said, and no comma just for effect.
 
+A name that the voice gets wrong is spelled the way it sounds, with the real spelling in the caption, and `names=` says what the
+recogniser writes when it is right: `("chaavla", "chavla")`. Find both by trying a few spellings on one sentence.
+
+## A series of Shorts
+
+A film can have several: `short_script.py`, `short2_script.py`, `short3_script.py`, each with its shots and its sound. They share the
+film's takes, photographs and reconstructions. What every one of them needs is in `vertical.py`.
+
+- Each part is a puzzle of its own, with the question on the first picture and the answer inside. Nobody has to have seen part 1.
+- The last card (`finish`) says where the film is, then what the next part is about. That line is the reason to subscribe.
+- The number of the part is small. On this channel the titles that began with a number got the fewest views, and questions the most.
+- Nothing to read below 80 % of the height: YouTube puts its own title and buttons there.
+
 ## Reconstructions
 
 `photo_doc/scenes.py` moves and lights pictures that were rendered in 3D beforehand. A room is rendered once, with a picture of
@@ -71,8 +85,12 @@ Use one only for what no photograph shows and words explain badly: how the part 
 `tests/test_photo_doc.py` checks a new film without being told about it if you add it to `FILMS`.
 
 `photo_doc/parts.py` holds what every film shares: source labels, evidence cards, numbered questions, dots and arrows. Import it in a
-new film's `shots.py` and put `_parts` into `BASED_ON`. Three ways to use a 3D scene, all in `scenes.py`: `Still` (one picture, the camera
-moves a hand's width through it), `Joint` (a row of states, with fire drawn in) and `Seep` (a row of states with a gap, with water drawn in).
+new film's `shots.py` and put `_parts` into `BASED_ON`. Ways to use a 3D scene, all in `scenes.py`: `Still` (one picture, the camera moves a
+hand's width through it), `Joint` (a row of states, with fire drawn in), `Seep` (a row of states with a gap, with water drawn in), `Cut` (a
+thing on nothing, that moves in front of whatever is behind it) and `Monitor` (a screen in a room, that shows what you put on it).
+
+To show a sentence of a report, cut the passage out of the page as a picture and use `Passage`: it sets the page's own words in short lines
+that can be read on a phone, and `read` runs the highlighter over them while she says them.
 
 ## House rules
 
@@ -93,3 +111,5 @@ moves a hand's width through it), `Joint` (a row of states, with fire drawn in) 
 13. Quote marks only around words that somebody is on record as having said.
 14. If a document is the evidence, show the real page and mark the sentence on it. If the investigators did not agree, or did not blame
     something the film shows, the film or its description says so.
+15. Nobody is blamed by name. The reports blame the way decisions were made, and so do the films. Whoever did something well is named.
+16. A film never says that one thing would have saved everybody unless the investigators said so. If it is close, the description explains it.

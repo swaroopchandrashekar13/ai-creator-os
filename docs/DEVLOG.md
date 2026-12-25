@@ -1,5 +1,22 @@
 # Development log
 
+## 2026-12-25: Columbia, the fourth film, and the first with a series of three Shorts
+
+- `films/columbia`: 44 shots, and Shorts of 6, 6 and 5. The evidence is the launch film itself (sixteen real frames, slowed down and lined
+  up), the photograph of the test and the printed pages of the Accident Investigation Board. Reconstructions use NASA's own 3D models.
+- A film can have several Shorts: `short_*.py`, `short2_*.py`, `short3_*.py`, drawn with `--short 2`. `vertical.py` holds what they share:
+  captions, the band for a wide picture, and the last card (where the film is, then what the next part is about).
+- Names. The recogniser accepts "chabla" for "Chawla", because nearly right is good enough for any other word. A line can now say how a
+  name is spelled for the voice and how the recogniser writes it when it sounds right (`names=`). Such a sentence gets three times as
+  many tries, and a take without the name is never the best one.
+- `parts.Passage` cuts words out of a scanned page and sets them again in short lines, so that a phone can show them: the page's own
+  words in the page's own order. `parts.Clipping` does the same with whole lines.
+- `scenes.Cut` and `Monitor`: a rendered thing that moves in front of anything, and a rendered screen that shows whatever is put on it.
+- Credits are grouped by page (`produce._credits`). Twelve quoted passages of one report had taken the description past YouTube's
+  5,000 characters, and what is cut off there is the end, which is the credits.
+- A new class in a shared file no longer redraws every film. It counted as altering everything it mentions.
+- The sounds of this film were two decibels louder in the pauses than those of the films before, measured, so they were turned down.
+
 ## 2026-12-24: Teton Dam, the third film on archive photographs
 
 - `films/teton`: 41 shots and a Short of 8. Nine photographs by the US Bureau of Reclamation, three real pages of the government's

@@ -1,18 +1,19 @@
 # Handoff: Fatal Flaws remakes
 
-Read this first in a new chat. Updated 24 December 2026. The Vajont film is on `feature/vajont-flagship`, Challenger on `film/challenger`,
-Teton Dam on `film/teton`; each branch builds on the one before.
+Read this first in a new chat. Updated 25 December 2026. Each branch builds on the one before, so the last one has everything:
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`.
 
 ## Where things stand
 
 | What | State |
 | --- | --- |
-| Thumbnails of all 26 long videos | Live since 23 December 2026: real photographs, two to five words. Nothing else on the channel was changed. |
-| Vajont remake, film and Short | Finished: 6:33 and 0:48, made by `creator_os/photo_doc` (see [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md)). Both are private drafts in YouTube Studio with title and description; the film also has its thumbnail and subtitles. The owner answers YouTube's questions and publishes. |
-| Challenger remake, film and Short | Second version, rebuilt on 24 December after the owner's review of the first: `films/challenger`, 6:00 and 0:47. Since 24 December 2026, 10:32 PM IST, both are private drafts in YouTube Studio with title and description; the film also has its thumbnail ("ENGINEERS SAID NO") and subtitles. The owner answers YouTube's questions and schedules them: film 3 January 7:30 PM IST, Short 4 January 8 PM. |
-| Teton Dam remake, film and Short | Made on 24 December 2026: `films/teton`, 6:04 and 0:46. Sent to him in the chat for review. Not uploaded. |
-| Other 23 long videos | Not remade yet. Nine remakes at most, order below; two before the decision on 22 January 2027. |
-| GPU footage | Not used. Real photographs with drawing on top need none, and cost nothing. |
+| Thumbnails | All 26 old long videos have real photographs since 23 December 2026. Looked at again on 25 December next to the biggest videos on the same topics: seven were changed (Sayano, Quebec, Millennium, Columbia, Hartford, Challenger and the new Vajont film). |
+| Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
+| Challenger remake, film and Short | Private drafts in YouTube Studio with title, description, subtitles and thumbnail: 6:00 (`FL0K81I4Mto`) and 0:47. The owner answers YouTube's questions and schedules them. |
+| Teton Dam remake, film and Short | Private drafts since 25 December: 6:04 (`RlOphvlWxuI`) and 0:46. The same is missing. |
+| Columbia, film and a series of three Shorts | Made on 25 December: `films/columbia`, 6:28, and 0:43, 0:47, 0:42. Sent to him in the chat for review. Not uploaded. |
+| The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
+| GPU footage | Not used. Real photographs, and 3D pictures made on the processor, cost nothing. |
 
 ## Who does what
 
@@ -37,6 +38,8 @@ could guess at halfway. The film chat checks all of it again.
 - Two or three questions in the viewer's mind within the first seconds. A guess in the middle, answered later in the film.
 - Simple charts. The Short has to lead into the film.
 - The full rules are in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md), "House rules".
+- A series of Shorts for each film, so that people subscribe for the next part or go on to the film (25 December).
+- Films that people in India want to see, too (25 December).
 - One film at a time. Titles, descriptions, visibility and uploads only after a clear yes. No paid calls without a yes.
 
 ## First version and remake, measured the same way
@@ -95,6 +98,29 @@ These measure craft, not success. Whether people stay is only known after the up
   the film gives none. The two yellow machines in the first are "probably" the bulldozers.
 - The photographs by Eunice Olson and those from WaterArchives.org (CC BY-SA) are not used.
 
+## Facts to know before touching Columbia
+
+- Main source: the report of the Columbia Accident Investigation Board, volume I (August 2003), read page by page; the pages are in the
+  film's description. The words of both emails are read as pages 157 and 159 print them.
+- The email was written on day seven, and the Board says that a rescue needed proof before day seven. So the film never says that
+  sending it would have saved the crew. It says that the first request for a picture was made on day two.
+- The people who said no are not named. Rodney Rocha is, because the words are his. The report quotes them with his name.
+- The "no" that the engineers heard was partly an answer to another request, by the Kennedy Space Center (page 157). It is in the film.
+- "About four hundred times bigger" compares with the pieces that the program Crater was made for (page 143). The size and speed are the
+  ones the engineers worked out in January 2003.
+- The launch film is sixteen frames of camera ET208, slowed down and lined up on the tank. It is a real record; the ring is ours.
+- How the crew died is not shown and not described. Nobody speaks while the seven names stand there. Keep it that way.
+- No photograph of the crew is in the film. The owner can add NASA's own crew portrait (public domain) if he wants it.
+
+## Viewers in India
+
+- They already are half of the audience (50 % of the views to 23 December), but they stay 13 seconds on average and Americans 28.
+- What gets millions of views there on these topics is in Hindi: Columbia and Kalpana Chawla 72, 24 and 11 million, the search for Vikram
+  2.8 million. The best English ones had 10,000 to 179,000. So an Indian topic is right, and the language decides how far it goes.
+- YouTube translates the sound of English videos into Hindi, Tamil, Telugu, Bengali and more by itself, free, and for every channel since
+  February 2026: Studio, Settings, Channel, Advanced settings, "Allow automatic dubbing". Not checked yet on this channel.
+- A title, a description and a thumbnail in Hindi can be added to each video under "Languages" in Studio. That needs the owner's yes.
+
 ## How to continue
 
 1. `creator-os photo-doc vajont --stills 24`, look, change `films/vajont/shots.py`, run again. Only changed shots are drawn.
@@ -102,41 +128,44 @@ These measure craft, not success. Whether people stay is only known after the up
 3. Then the next film in the table. Look for its pack in `docs/research/` or on a `research/*` branch, and check
    its facts and licences again before using them.
 
-## Next films
+## Dates
 
-Chosen on 24 December 2026 from the views of each topic's Shorts and from a search of Wikimedia Commons for photographs that are
-public domain, CC0 or CC BY. The film goes out on a Sunday at 7:30 PM IST, its Short on Monday at 8 PM.
+A film goes out on a Sunday at 7:30 PM IST. Its Shorts follow at 8 PM: one on Monday, or a series of three on Monday, Wednesday and Friday,
+each with the film as its related video (set by hand in Studio).
 
-| Film | Its Shorts' views | Free photographs found | Date |
-| --- | --- | --- | --- |
-| Challenger 1986 | 1,000 and 25 | NASA: launch, crew, recovered wreckage | 3 January |
-| Teton Dam 1976 (made, waiting for review) | 826 and 699 | 9 used, all by the Bureau of Reclamation | 10 January |
-| Columbia 2003 | 335 and 144 | NASA | 24 January |
-| Sayano-Shushenskaya 2009 | 1 | at least 12 of the accident, CC BY | 31 January |
-| Oroville Dam 2017 | 113, 90 and 47 | at least 9 of the damage | 7 February |
-| Apollo 13 1970 | 50 and 25 | NASA | 14 February |
-| Tay Bridge 1879 | 54 and 21 | at least 12 of the bridge and wreckage | 21 February |
-| Tacoma Narrows 1940 | 4 | 9, with frames of the film | 28 February |
-| Hubble 1990 | 39 and 6 | 7 of the mirror | 7 March |
+| Film | Date | Why then |
+| --- | --- | --- |
+| Challenger 1986 | 3 January, Short on the 4th | |
+| Teton Dam 1976 | 10 January, Short on the 11th | |
+| Columbia 2003 | 31 January, Shorts on 1, 3 and 5 February | 1 February is the anniversary; ends with "next: Challenger" |
 
-- From Columbia down only if the numbers of 22 January say go on (goals: average time watched 2:30, 2 % clicked when shown).
+Look at the numbers on 22 January, before Columbia: average time watched (goal 2:30), clicks when shown (goal 2 %), and how
+many people a Short sends to its film. If a series of three does not bring more subscribers than one Short, go back to one.
+
+Candidates after that, chosen on 24 December from the views of each topic's Shorts and the free photographs on Wikimedia Commons:
+
+| Film | Its Shorts' views | Free photographs found |
+| --- | --- | --- |
+| Oroville Dam 2017 | 113, 90 and 47 | at least 9 of the damage |
+| Apollo 13 1970 | 50 and 25 | NASA |
+| Tay Bridge 1879 | 54 and 21 | at least 12 of the bridge and wreckage |
+| Sayano-Shushenskaya 2009 | 1 | at least 12 of the accident, CC BY |
+| Hubble 1990 | 39 and 6 | 7 of the mirror |
+| Tacoma Narrows 1940 | 4 | 9, with frames of the film |
+
 - The well-known minute-by-minute Teton pictures are by Eunice Olson, a private person: not free. Use the government's own.
 - Kemper Arena, Hartford and Malpasset have good Shorts (up to 1,200 views) but no free photograph of the disaster was found.
   Their owners have to be asked.
-- Quebec Bridge was first in an earlier list. Only three free photographs of it turned up, so it stays as it is, like the
-  remaining twelve.
+- Quebec Bridge: only three free photographs turned up, so it stays as it is.
 - Twelve Shorts were released within two minutes on 14 December and got almost no views, so a low number says little.
 
 ## Waiting for the owner
 
-- Watch the Vajont drafts, answer YouTube's two questions, schedule them (film 27 December 7:30 PM IST, Short 28 December
-  8 PM). Afterwards link the Short to the film. YouTube cannot swap the picture of a published video, so remakes are new uploads.
-- The same for the Challenger drafts: film 3 January 7:30 PM IST, Short 4 January 8 PM.
-- Watch Teton Dam and say whether it may be uploaded as a private draft.
-- Vajont still has the older voice and pen sounds that he asked to have out of Challenger. A rebuild with the new voice and sound is
-  free; it would replace the two drafts, which needs his yes.
-- Decide what happens to the old Vajont video.
-- Photo credits for eleven of the new thumbnails belong in those videos' descriptions, because the licences ask for it:
+- Watch Columbia with its Shorts, listen to the voice, and say whether they may be uploaded as private drafts.
+- Answer YouTube's two questions (made for children, altered content) on the four drafts of Challenger and Teton Dam, and schedule them.
+- Look whether automatic dubbing is on (see "Viewers in India"), and say whether Hindi titles and descriptions may be added.
+- Decide what happens to the old Vajont video, now that the new one is public.
+- Photo credits for eleven of the thumbnails belong in those videos' descriptions, because the licences ask for it:
 
   | Video | Photograph | Licence |
   | --- | --- | --- |
@@ -148,9 +177,9 @@ public domain, CC0 or CC BY. The film goes out on a Sunday at 7:30 PM IST, its S
   | London cholera (the pump) | Whispyhistory | CC BY-SA 4.0 |
   | Hartford Civic Center | Enterprise8875 | CC BY-SA 4.0 |
   | Kemper Arena | GorianEmpathy | CC BY-SA 4.0 |
-  | Millennium Bridge | Duncan Harris | CC BY 2.0 |
+  | Sayano-Shushenskaya | Alexander Nemenov / EMERCOM of Russia | CC BY 4.0 |
   | Apollo | NASA, processed by Kevin M. Gill | CC BY 2.0 |
   | Comet | HMSO, 1955 | CC BY-SA 4.0 as listed on Commons |
 
-- Merge this branch. GitHub's test run skips `tests/test_photo_doc.py`, because it installs `requirements.txt` only. To run them
+- Merge the newest branch. GitHub's test run skips `tests/test_photo_doc*.py`, because it installs `requirements.txt` only. To run them
   there too, add `libcairo2` to the apt line and `pip install -e ".[photo-doc]"` after the packages in `.github/workflows/tests.yml`.

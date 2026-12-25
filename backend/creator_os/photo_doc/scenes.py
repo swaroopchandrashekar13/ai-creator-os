@@ -46,6 +46,60 @@ class Still:
         return cv2.remap(self.m, cv2.resize(u, size), cv2.resize(v, size), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
 
 
+class Cut:
+    """A thing rendered on nothing (a picture with transparency), so that it can move against whatever is behind it."""
+
+    def __init__(self, file: Path):
+        f = cv2.imread(str(file), cv2.IMREAD_UNCHANGED)
+        if f is None or f.shape[2] != 4:
+            raise FileNotFoundError(f"{file} (a picture with transparency)")
+        self.through = cv2.merge([cv2.bitwise_not(f[..., 3])] * 3)
+        self.m = cv2.multiply(f[..., :3], cv2.merge([f[..., 3]] * 3), scale=1 / 255)
+        self.h, self.w = f.shape[:2]
+
+    def over(self, back: np.ndarray, cx: float, cy: float, w: float) -> np.ndarray:
+        """In front of `back`, seen by a camera that looks at (cx, cy), w of this picture's pixels wide."""
+        s = kit.W / w
+        t = np.float32([[s, 0, kit.W / 2 - s * cx], [0, s, kit.H / 2 - s * cy]])
+        q = cv2.INTER_AREA if s < 0.8 else cv2.INTER_LINEAR
+        a = cv2.warpAffine(self.through, t, (kit.W, kit.H), flags=q, borderValue=(255, 255, 255))
+        return cv2.add(cv2.multiply(back, a, scale=1 / 255), cv2.warpAffine(self.m, t, (kit.W, kit.H), flags=q))
+
+    def stamp(self, f: np.ndarray, x: float, y: float, size: float) -> np.ndarray:
+        """Small, somewhere on a frame: `size` is the width it gets on the screen."""
+        n = max(2, round(size))
+        x, y = round(x - n / 2), round(y - n / 2)
+        if x < 0 or y < 0 or x + n > f.shape[1] or y + n > f.shape[0]:
+            return f
+        s = f[y : y + n, x : x + n]
+        s[:] = cv2.add(cv2.multiply(s, cv2.resize(self.through, (n, n), interpolation=cv2.INTER_AREA), scale=1 / 255), cv2.resize(self.m, (n, n), interpolation=cv2.INTER_AREA))
+        return f
+
+
+class Monitor:
+    """A rendered room with a white screen in it. What stands on the screen is put there while the film is drawn, so it can change."""
+
+    def __init__(self, room: Still, corners, size: tuple[int, int]):
+        """corners: where the screen is in the room's picture, in its pixels, clockwise from the top left. size: of what is shown on it."""
+        self.room, self.size = room, size
+        w, h = size
+        self.map = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(corners))
+        self.wide = float(np.hypot(*np.subtract(corners[1], corners[0]))) / w
+
+    def at(self, shown: np.ndarray, cx: float, cy: float, w: float, glow: float = 0.10) -> np.ndarray:
+        f, s = self.room.at(cx, cy, w), kit.W / w
+        t = np.float64([[s, 0, kit.W / 2 - s * cx], [0, s, kit.H / 2 - s * cy], [0, 0, 1]]) @ self.map
+        k = s * self.wide
+        if k < 0.85:  # smaller first, then into place: straight to its place, thin strokes would break up
+            n = (round(self.size[0] * k), round(self.size[1] * k))
+            shown, t = cv2.resize(shown, n, interpolation=cv2.INTER_AREA), t @ np.diag([self.size[0] / n[0], self.size[1] / n[1], 1.0])
+        a = cv2.warpPerspective(np.full(shown.shape, 255, np.uint8), t, (kit.W, kit.H), flags=cv2.INTER_LINEAR)
+        lit = cv2.multiply(cv2.warpPerspective(shown, t, (kit.W, kit.H), flags=cv2.INTER_LINEAR), (1.0, 0.965, 0.905, 0.0))
+        f = cv2.add(cv2.multiply(f, cv2.bitwise_not(a), scale=1 / 255), lit)
+        soft = cv2.GaussianBlur(cv2.resize(lit, (kit.W // 8, kit.H // 8), interpolation=cv2.INTER_AREA), (0, 0), 7)
+        return cv2.addWeighted(f, 1.0, cv2.resize(soft, (kit.W, kit.H)), glow, 0)
+
+
 # ------------------------------------------------------------------------------------------------ light
 _x = np.arange(65536, dtype=np.float32) / 65535 * 8.0
 _FILM = (255 * np.clip((_x * (2.51 * _x + 0.03)) / (_x * (2.43 * _x + 0.59) + 0.14), 0, 1) ** (1 / 2.2) + 0.5).astype(np.uint8)
