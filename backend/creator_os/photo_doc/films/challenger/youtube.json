@@ -1,0 +1,26 @@
+{
+ "film": {
+  "title": "Engineers Said Don’t Launch Challenger. 30 Minutes Later: Go",
+  "ask": "Launch, or wait? Write your vote in the comments.",
+  "hashtags": ["Challenger", "NASA", "Engineering"],
+  "tags": ["Challenger disaster", "Space Shuttle Challenger", "Challenger 1986", "Challenger launch decision", "STS-51-L", "O-ring", "Roger Boisjoly", "Morton Thiokol", "Rogers Commission", "NASA", "why did Challenger fail", "engineering disaster", "engineering ethics", "engineering failure", "space disaster", "disaster documentary", "Fatal Flaws"],
+  "playlists": ["Space Disasters", "Engineering Investigations"],
+  "hi": {
+   "title": "इंजीनियरों ने कहा: चैलेंजर को मत उड़ाओ। 30 मिनट बाद जवाब बदल गया",
+   "description": "27 जनवरी 1986 की रात, स्पेस शटल के बूस्टर बनाने वाले इंजीनियरों ने कहा कि चैलेंजर को उड़ाने के लिए ठंड बहुत ज़्यादा है। तीस मिनट बाद उनकी कंपनी ने हाँ कह दिया।\n\nयह फ़िल्म आपको एक-एक करके सबूत देती है, और हर सबूत का स्रोत स्क्रीन पर दिखाती है। फिर फ़ैसला आपका है: उड़ान, या इंतज़ार? उसके बाद आप देखेंगे कि क्या छूट गया था।\n\nक्रू और उनके परिवारों के सम्मान में, यह फ़िल्म वह पल नहीं दिखाती जब शटल टूटा।",
+   "ask": "उड़ान, या इंतज़ार? अपना वोट कमेंट में लिखिए।",
+   "chapters": ["तीन सवाल", "सबूत 1: रबर का छल्ला", "सबूत 2: कालिख", "सबूत 3: मौसम का पूर्वानुमान", "आपका वोट: उड़ान, या इंतज़ार?", "तीस मिनट", "28 जनवरी 1986", "उन्होंने हाँ क्यों कहा", "क्या छूट गया था", "याद रखने वाला सवाल"]
+  }
+ },
+ "short": {
+  "title": "What’s Missing From This Chart? (Challenger, 1986)",
+  "ask": "Did you spot it before the answer? Write it in the comments.",
+  "hashtags": ["Challenger", "NASA", "Engineering"],
+  "tags": ["Challenger disaster", "Space Shuttle Challenger", "Challenger 1986", "chart puzzle", "missing data", "selection bias", "data visualization", "O-ring", "NASA", "engineering disaster", "Fatal Flaws"],
+  "hi": {
+   "title": "इस चार्ट में क्या छूट गया है? (चैलेंजर, 1986)",
+   "description": "इस चार्ट में कुछ छूट गया है। क्या आप पहचान सकते हैं? चैलेंजर के लॉन्च से एक रात पहले सिर्फ़ उन उड़ानों की तुलना की गई जिनमें नुक़सान हुआ था।\n\nपूरी फ़िल्म वे तीस मिनट दिखाती है जिनमें “नहीं” बदलकर “हाँ” हो गया।",
+   "ask": "क्या आपने जवाब से पहले पहचान लिया? कमेंट में लिखिए।"
+  }
+ }
+}

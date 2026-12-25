@@ -1,0 +1,48 @@
+{
+ "film": {
+  "title": "Kalpana Chawla's Last Flight: Would You Have Sent This Email?",
+  "ask": "Would you have sent it? Write your answer in the comments.",
+  "hashtags": ["KalpanaChawla", "Columbia", "NASA"],
+  "tags": ["Kalpana Chawla", "Kalpana Chawla last flight", "Kalpana Chawla NASA", "कल्पना चावला", "Columbia disaster", "Space Shuttle Columbia", "Columbia 2003", "STS-107", "foam strike", "Columbia Accident Investigation Board", "NASA engineer email", "NASA", "space disaster", "engineering disaster", "engineering ethics", "disaster documentary", "Fatal Flaws"],
+  "playlists": ["Space Disasters", "Engineering Investigations"],
+  "hi": {
+   "title": "कल्पना चावला की आख़िरी उड़ान: क्या आप यह ईमेल भेजते?",
+   "description": "कल्पना चावला की आख़िरी उड़ान के सातवें दिन NASA के एक इंजीनियर ने उनके यान के बारे में एक ईमेल लिखा। उसने उसे प्रिंट किया, लेकिन कभी भेजा नहीं।\n\nयह फ़िल्म आपको एक-एक करके सबूत देती है, और फिर फ़ैसला आपका है: क्या आप यह ईमेल भेजते? उसके बाद आप पढ़ेंगे कि उसने क्या लिखा था, और क्रू को क्या बताया गया।",
+   "ask": "क्या आप यह ईमेल भेजते? अपना जवाब कमेंट में लिखिए।",
+   "chapters": ["तीन सवाल", "सबूत 1: फ़िल्म", "सबूत 2: आकार", "सबूत 3: पिछली उड़ानें", "सबूत 4: वह तस्वीर जो नहीं ली गई", "आपका फ़ैसला: क्या आप भेजते?", "उसने क्या लिखा", "क्रू को क्या बताया गया", "1 फ़रवरी 2003", "क्या वजह फ़ोम थी?", "याद रखने वाली एक बात"]
+  }
+ },
+ "short": {
+  "title": "Can You See What Hits the Space Shuttle?",
+  "ask": "Did you see it the first time? Write it in the comments.",
+  "hashtags": ["Columbia", "NASA", "SpaceShuttle"],
+  "tags": ["Space Shuttle Columbia", "Columbia foam strike", "foam strike", "Columbia launch film", "Columbia disaster", "STS-107", "NASA film", "Kalpana Chawla", "engineering disaster", "Fatal Flaws"],
+  "hi": {
+   "title": "स्पेस शटल से क्या टकराया? ध्यान से देखिए",
+   "description": "यह NASA के एक कैमरे की असली फ़िल्म है, 16 जनवरी 2003 को कोलंबिया के लॉन्च के 82 सेकंड बाद की। उस समय इसे किसी ने नहीं देखा। अगली सुबह यह फ़िल्म में दिखा, और तब तक सात लोग अंतरिक्ष में पहुँच चुके थे।\n\nपूरी फ़िल्म में सारे सबूत आपके सामने हैं, और फ़ैसला आपका है।",
+   "ask": "क्या आपने पहली बार में ही देख लिया? कमेंट में लिखिए।"
+  }
+ },
+ "short2": {
+  "title": "A NASA Engineer Never Sent This Email. Would You?",
+  "ask": "Would you have pressed send? Answer in the comments.",
+  "hashtags": ["Columbia", "NASA", "Engineering"],
+  "tags": ["NASA engineer email", "unsent email", "Columbia disaster", "Space Shuttle Columbia", "STS-107", "engineering ethics", "speaking up at work", "chain of command", "Kalpana Chawla", "NASA", "Fatal Flaws"],
+  "hi": {
+   "title": "NASA के इंजीनियर ने यह ईमेल कभी नहीं भेजा। क्या आप भेजते?",
+   "description": "ये उस ईमेल के असली शब्द हैं जो NASA के एक इंजीनियर ने 22 जनवरी 2003 को लिखा, और कभी नहीं भेजा। ये कोलंबिया दुर्घटना की जाँच रिपोर्ट के पेज 157 पर छपे हैं।\n\nपूरी फ़िल्म में सारे सबूत आपके सामने हैं, और फ़ैसला आपका है।",
+   "ask": "क्या आप Send दबाते? कमेंट में लिखिए।"
+  }
+ },
+ "short3": {
+  "title": "What Did NASA Tell Kalpana Chawla's Crew?",
+  "ask": "What would you have told the crew? Answer in the comments.",
+  "hashtags": ["KalpanaChawla", "Columbia", "NASA"],
+  "tags": ["Kalpana Chawla", "Kalpana Chawla crew", "Kalpana Chawla last flight", "कल्पना चावला", "Columbia disaster", "Space Shuttle Columbia", "STS-107", "NASA email to crew", "foam impact test", "NASA", "Fatal Flaws"],
+  "hi": {
+   "title": "NASA ने कल्पना चावला के क्रू को क्या बताया था?",
+   "description": "ये उस ईमेल के असली शब्द हैं जो NASA ने 23 जनवरी 2003 को कोलंबिया के क्रू को भेजा। ये जाँच रिपोर्ट के पेज 159 पर छपे हैं। छेद की तस्वीर भी असली है: जुलाई 2003 में शटल के असली विंग पैनल पर किया गया परीक्षण।\n\nपूरी फ़िल्म में सारे सबूत आपके सामने हैं, और फ़ैसला आपका है।",
+   "ask": "आप क्रू को क्या बताते? कमेंट में लिखिए।"
+  }
+ }
+}

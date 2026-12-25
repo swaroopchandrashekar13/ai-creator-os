@@ -15,6 +15,7 @@ creator-os photo-doc vajont              # the film:  data/photo-doc/vajont/vajo
 creator-os photo-doc vajont --short      # the vertical Short
 creator-os photo-doc columbia --short 2  # the second one of a series
 creator-os photo-doc vajont --check      # measures the finished film: loudness, still or black pictures, lost words, background
+creator-os photo-doc columbia --texts    # only the words for YouTube: columbia.txt and youtube.json next to the film, nothing is drawn
 ```
 
 It needs ffmpeg and the cairo library: `sudo apt install ffmpeg libcairo2`. These steps were run in an empty environment on
@@ -55,6 +56,7 @@ Copy `films/vajont` and replace the content:
 - `photos.json` and `photos/`: every picture needs its page, author and licence. The tests refuse one without.
 - `shots.py`: `SHOTS` lists which line each shot starts with. A shot is one function that draws frame `T`.
 - `score.py`: the sound, tied to the same words.
+- `youtube.json`: the words for YouTube, one entry for the film and one for each Short (see "Words for YouTube").
 - `scenes/`: reconstructions, if the film needs any (see below). The Blender scripts are in `scenes/src`.
 
 Lines that belong together go into one `passage(...)`. Each sentence is then spoken as the continuation of the one before. A line
@@ -94,6 +96,33 @@ so make flights after the voice, and again when the voice changes. `put` and `je
 
 To show a sentence of a report, cut the passage out of the page as a picture and use `Passage`: it sets the page's own words in short lines
 that can be read on a phone, and `read` runs the highlighter over them while she says them.
+
+## Words for YouTube
+
+`youtube.json` holds what is typed into Studio: title, the question for the comments, three hashtags, tags, playlists, and title, text,
+question and chapter names in Hindi. `publish.py` puts them together with what the film knows by itself: chapters with their times, sources,
+photo credits, what was drawn or rendered by us. The tests check the lengths that YouTube takes (100, 5,000 and 500 characters).
+
+- The description begins with what happened, not with the channel. After it: the question, the playlist and the subscribe link. YouTube
+  folds the rest away. In a Short nobody can tap a link, so it gets none.
+- A Short is in no playlist. It would play between two films.
+- The sources and credits stay in English in the Hindi text. They are names and addresses, and the licences ask for them.
+
+What to do in Studio, in the order that worked on 25 December 2026:
+
+1. Upload as a private draft.
+2. At once: Languages, "Upload manual", the `.srt`. Then the pencil next to "Video language", "Manual subtitles", "Publish", "Update".
+   Until that second step the subtitles are only a draft and viewers get what YouTube heard. YouTube also makes the translated voices from
+   the subtitles that are switched on when it starts, some ten minutes after the upload. Six Shorts were too late: YouTube had heard
+   "breaked" for "braked" and "Colombia" for "Columbia".
+3. Title, description, tags, category and playlists in the draft window (`Edit draft`). It saves by itself. The page "Details" cannot
+   save anything while the question about children is open.
+4. Languages, Hindi: title, description and, for a film, a thumbnail with Hindi words. "Update".
+5. Editor, End screen: works on a draft, and a private film can be chosen. YouTube shows another one until that film is public.
+6. The owner answers the questions about children, paid promotion and altered content, listens to the Hindi voice before he publishes it,
+   and sets the Short's related video, which needs the answer about children first.
+
+Never delete a translated voice to get a better one: YouTube does not make it again.
 
 ## House rules
 

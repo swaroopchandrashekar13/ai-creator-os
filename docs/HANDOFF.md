@@ -9,10 +9,10 @@ Read this first in a new chat. Updated 25 December 2026. Each branch builds on t
 | --- | --- |
 | Thumbnails | All 26 old long videos have real photographs since 23 December 2026. Looked at again on 25 December next to the biggest videos on the same topics: seven were changed (Sayano, Quebec, Millennium, Columbia, Hartford, Challenger and the new Vajont film). |
 | Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
-| Challenger remake, film and Short | Private drafts in YouTube Studio with title, description, subtitles and thumbnail: 6:00 (`FL0K81I4Mto`) and 0:47. The owner answers YouTube's questions and schedules them. |
-| Teton Dam remake, film and Short | Private drafts since 25 December: 6:04 (`RlOphvlWxuI`) and 0:46. The same is missing. |
-| Columbia, film and a series of three Shorts | Made on 25 December: `films/columbia`, 6:28, and 0:43, 0:47, 0:42. Sent to him in the chat for review. Not uploaded. |
-| Chandrayaan-2 to 3, film and a series of three Shorts | Made on 25 December for viewers in India: `films/chandrayaan`, 6:37, and 0:45, 0:49, 0:49. Sent to him for review. Not uploaded. |
+| Challenger remake, film and Short | Private drafts: 6:00 (`FL0K81I4Mto`) and 0:47 (`73aqYRAKezY`). |
+| Teton Dam remake, film and Short | Private drafts: 6:04 (`RlOphvlWxuI`) and 0:46 (`BDJD8M3jLvU`). |
+| Columbia, film and a series of three Shorts | Private drafts since 25 December: 6:28 (`ATXt0eTjt10`), Shorts `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`. |
+| Chandrayaan-2 to 3, film and a series of three Shorts | Made for viewers in India. Private drafts since 25 December: 6:37 (`9pu0jFMjTfs`), Shorts `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. |
 | The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
 | GPU footage | Not used. Real photographs, and 3D pictures made on the processor, cost nothing. |
 

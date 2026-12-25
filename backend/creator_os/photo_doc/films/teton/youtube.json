@@ -1,0 +1,26 @@
+{
+ "film": {
+  "title": "Teton Dam: The Warning Arrived One Day Late",
+  "ask": "When would you have called? Write the time in the comments.",
+  "hashtags": ["TetonDam", "DamFailure", "Engineering"],
+  "tags": ["Teton Dam", "Teton Dam failure", "Teton Dam collapse", "Teton Dam 1976", "Idaho", "Rexburg flood", "dam failure", "dam collapse", "dam break", "internal erosion", "earth dam", "Bureau of Reclamation", "civil engineering", "geotechnical engineering", "engineering disaster", "engineering failure", "disaster documentary", "Fatal Flaws"],
+  "playlists": ["Dam Failures", "Engineering Investigations"],
+  "hi": {
+   "title": "टीटन बाँध: चेतावनी एक दिन देर से पहुँची",
+   "description": "जून 1976 में एक रिपोर्ट उन इंजीनियरों तक पहुँचने वाली थी जिन्होंने अमेरिका में टीटन बाँध डिज़ाइन किया था। वह बाँध टूटने के एक दिन बाद पहुँची।\n\nयह फ़िल्म आपको एक-एक करके सबूत देती है, और फिर फ़ैसला आपका है: अभी फ़ोन करें, या पक्का होने तक रुकें? उसके बाद आप देखेंगे कि उस रिपोर्ट में क्या लिखा था।\n\nरिसाव और टूटते हुए बाँध की तस्वीरें असली हैं। वे उसी सुबह ली गई थीं।",
+   "ask": "आप कब फ़ोन करते? समय कमेंट में लिखिए।",
+   "chapters": ["तीन सवाल", "सबूत 1: दरारें", "सबूत 2: झील", "सबूत 3: कुएँ", "सबूत 4: पानी", "आपका फ़ैसला: अभी, या इंतज़ार?", "उसने क्या किया", "5 जून 1976", "रिपोर्ट", "याद रखने वाली एक बात"]
+  }
+ },
+ "short": {
+  "title": "Which Glass Means the Dam Is About to Break?",
+  "ask": "Would you have waited? Answer in the comments.",
+  "hashtags": ["TetonDam", "DamFailure", "Engineering"],
+  "tags": ["Teton Dam", "Teton Dam failure", "Teton Dam 1976", "dam leak", "muddy water", "how dams fail", "dam failure", "internal erosion", "civil engineering", "engineering quiz", "Fatal Flaws"],
+  "hi": {
+   "title": "कौन सा गिलास बताता है कि बाँध टूटने वाला है?",
+   "description": "बड़े बाँधों से थोड़ा पानी रिसता है, और साफ़ पानी सामान्य हो सकता है। मटमैले पानी का मतलब है कि उसके साथ मिट्टी भी निकल रही है, इसलिए इसकी ख़बर तुरंत देनी होती है।\n\nतस्वीरें असली हैं: टीटन बाँध, अमेरिका, 5 जून 1976 की सुबह। पूरी फ़िल्म में सबूत आपके सामने हैं, और फ़ैसला आपका है।",
+   "ask": "क्या आप इंतज़ार करते? कमेंट में लिखिए।"
+  }
+ }
+}

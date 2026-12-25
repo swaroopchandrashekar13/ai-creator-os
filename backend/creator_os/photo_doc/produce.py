@@ -27,6 +27,7 @@ from types import ModuleType
 from ..config import get_settings
 from ..logging_setup import get_logger
 from . import narration as nar
+from . import publish
 
 log = get_logger("photo_doc.produce")
 FPS = 30
@@ -230,10 +231,16 @@ def _credits(photos: list[dict]) -> list[str]:
             leaves.setdefault((document, p["author"], p["licence"]), set()).add(int(leaf))
         else:
             pages.setdefault((p["page"], p["author"], p["licence"]), []).append(p["shows"])
-    lines = [f"- {'; '.join(shows)}: {author}, {licence}, {page}" for (page, author, licence), shows in pages.items()]
+    count: dict[tuple, int] = {}
+    for _, author, licence in pages:
+        count[author, licence] = count.get((author, licence), 0) + 1
+    shared = sorted(who for who, n in count.items() if n > 4)  # nine photographs from one archive: its name once, above them, and last in the list
+    lines = [f"- {'; '.join(shows)}: {author}, {licence}, {page}" for (page, author, licence), shows in pages.items() if (author, licence) not in shared]
     for (document, author, licence), found in leaves.items():
         n = [str(k) for k in sorted(found)]
         lines.append(f"- What is printed on page{'s' if len(n) > 1 else ''} {' and '.join([', '.join(n[:-1]), n[-1]] if len(n) > 1 else n)}, enlarged: {author}, {licence}, {document}")
+    for who in shared:
+        lines += [f"{', '.join(who)}:", *(f"- {'; '.join(shows)}: {page}" for (page, *whose), shows in pages.items() if tuple(whose) == who)]
     return lines
 
 
@@ -255,8 +262,11 @@ def description(film: Film, takes: list[nar.Take], voices: dict[str, nar.Voice],
     first = {x["id"]: x["start"] for x in tl["lines"]}
     chapters = [f"{int(first[i] if k else 0) // 60}:{int(first[i] if k else 0) % 60:02d} {name}"
                 for k, (i, name) in enumerate(getattr(film.module("script"), "CHAPTERS", {}).items())]
-    return "\n".join([film.module("script").SUMMARY, "", *([*chapters, ""] if chapters else []), "Sources", *(f"- {s}" for s in info["sources"]), "", "Photographs", *photos, "",
-                      getattr(film.module("script"), "DRAWN", "The photographs are real. Lines and labels are drawn on top by us."), *ai, *credit]) + "\n"
+    entry = publish.card(film)
+    return "\n".join([film.module("script").SUMMARY, "", *publish.invitation(film, entry), *([*chapters, ""] if chapters else []),
+                      "Sources", *(f"- {s}" for s in info["sources"]), "", "Photographs", *photos, "",
+                      getattr(film.module("script"), "DRAWN", "The photographs are real. Lines and labels are drawn on top by us."), *ai, *credit,
+                      *publish.hashtags(entry)]) + "\n"
 
 
 def home(film: Film) -> Path:
@@ -274,6 +284,17 @@ def narrate(film: Film, voices: list[nar.Voice], voice: str, swap: dict[str, str
     tl = nar.timeline(takes, getattr(film.module("script"), "LEAD", 0.35))
     (out / "timeline.json").write_text(json.dumps(tl, indent=1), encoding="utf-8")
     return n, before, takes, tl
+
+
+def texts(film: Film, voices: list[nar.Voice], voice: str, swap: dict[str, str] | None = None, listen: Callable | None = None) -> Path:
+    """Write only the words that go with a finished film: its description, and one file with everything that is typed into Studio."""
+    n, _, takes, tl = narrate(film, voices, voice, swap, listen)
+    text = description(film, takes, n.voices, tl)
+    out = home(film)
+    (out / f"{out.name}.txt").write_text(text, encoding="utf-8")
+    sheet = out / "youtube.json"
+    sheet.write_text(json.dumps(publish.sheet(film, text), indent=1, ensure_ascii=False), encoding="utf-8")
+    return sheet
 
 
 def stills(film: Film, voices: list[nar.Voice], voice: str, swap: dict[str, str] | None = None, listen: Callable | None = None,

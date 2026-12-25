@@ -14,7 +14,7 @@ for package in ("cv2", "cairocffi", "scipy", "soundfile"):
 
 import cv2  # noqa: E402
 
-from creator_os.photo_doc import kit, parts, produce, scenes  # noqa: E402
+from creator_os.photo_doc import kit, parts, produce, publish, scenes  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 
 FILMS = Path(produce.__file__).parent / "films"
@@ -211,6 +211,42 @@ def test_credits_name_every_page_once():
                               {"page": "https://b.org", "author": "B", "licence": "CC0", "shows": "two"}])
     assert lines == ["- page 7: Board, public domain, https://a.gov/r.pdf#page=7", "- one; two: B, CC0, https://b.org",
                      "- What is printed on pages 3 and 12, enlarged: Board, public domain, https://a.gov/r.pdf"]
+
+
+def test_an_archive_with_many_pictures_is_named_once():
+    photo = lambda n, who="Archive": {"page": f"https://a.org/{n}", "author": who, "licence": "public domain", "shows": f"picture {n}"}
+    lines = produce._credits([photo(1), photo(2), photo(3), photo(4), photo(5), photo(9, "Someone")])
+    assert lines == ["- picture 9: Someone, public domain, https://a.org/9", "Archive, public domain:", *(f"- picture {n}: https://a.org/{n}" for n in range(1, 6))]
+
+
+CARDS = [(p.parent.name, part) for p in sorted(FILMS.glob("*/youtube.json")) for part in json.loads(p.read_text(encoding="utf-8"))]
+
+
+def test_every_new_film_has_its_words_for_youtube():
+    assert {f for f, _ in CARDS} >= {"challenger", "teton", "columbia", "chandrayaan"}
+    for name in {f for f, _ in CARDS}:
+        assert [p for f, p in CARDS if f == name] == ["film", *("short" if n == 1 else f"short{n}" for n in produce.shorts(name))]
+
+
+@pytest.mark.parametrize("name, part", CARDS, ids=[f"{f}-{p}" for f, p in CARDS])
+def test_the_words_fit_into_studio(name, part):
+    """Studio cuts or refuses what is too long, and a viewer sees only the first three hashtags."""
+    film = produce.Film(name, short=0 if part == "film" else int(part[5:] or 1))
+    entry = publish.card(film)
+    assert 10 < len(entry["title"]) <= publish.TITLE and 10 < len(entry["hi"]["title"]) <= publish.TITLE
+    assert publish.tag_room(entry["tags"]) <= publish.TAGS and len(set(entry["tags"])) == len(entry["tags"]) and not any("," in t for t in entry["tags"])
+    assert len(entry["hashtags"]) == 3 and all(re.fullmatch(r"\w+", h) for h in entry["hashtags"])
+    assert "comments" in entry["ask"] and "कमेंट" in entry["hi"]["ask"], "the question asks for an answer"
+    assert re.search(r"[\u0900-\u097f]", entry["hi"]["title"]) and re.search(r"[\u0900-\u097f]", entry["hi"]["description"])
+    assert bool(entry.get("playlists")) == (part == "film"), "a Short in a playlist interrupts the films"
+    if part == "film":
+        times = [f"{k}:00" for k in range(len(film.module("script").CHAPTERS))]
+        text = "\n".join(["Summary", "", *(f"{t} English" for t in times), "", "Sources", "- a page"])
+        hindi = publish.hindi(film, entry, text)["description"]
+        assert re.findall(r"^\d+:00", hindi, re.M) == times and "English" not in hindi and hindi.endswith("Sources\n- a page")
+        assert publish.CASES in hindi and publish.SUBSCRIBE in hindi
+    else:
+        assert "https" not in " ".join(publish.invitation(film, entry)), "a link under a Short cannot be tapped"
 
 
 def test_a_new_class_does_not_redraw_what_never_used_it():

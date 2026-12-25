@@ -36,7 +36,7 @@
   photo-doc [FILM] [--short [N]] [--voice pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
                             draw a documentary on archive photographs (docs/PHOTO_DOCUMENTARIES.md);
                             --estimate shows what is left to make and its cost, --stills N a contact sheet,
-                            --check measures the finished film
+                            --check measures the finished film, --texts writes only its texts for YouTube
   gpu-status                the AI video endpoints and GPU machines on your RunPod account
   gpu-teardown [--profile NAME] [--yes]
                             remove a profile's RunPod endpoint or GPU machine
@@ -122,6 +122,7 @@ def main(argv=None):
     pd.add_argument("--estimate", action="store_true", help="what is left to make and what it costs; makes nothing")
     pd.add_argument("--stills", type=int, metavar="N", help="a contact sheet of N frames instead of the film")
     pd.add_argument("--check", action="store_true", help="measure the finished film: loudness, still or black pictures, lost words, background")
+    pd.add_argument("--texts", action="store_true", help="write only the description and the sheet for YouTube Studio again; draws nothing")
     pd.add_argument("--workers", type=int, default=0, help="shots drawn at the same time (default: one per CPU)")
     pd.add_argument("--get-models", action="store_true", help="download the local narrator and listener (about 480 MB)")
     sub.add_parser("gpu-status")
@@ -264,6 +265,9 @@ def photo_doc(args) -> None:
             if not video.exists():
                 raise SystemExit(f"{video} is not there yet. Make it first, without --check.")
             print(json.dumps(check.report(film, video, listen), indent=2, ensure_ascii=False))
+            return None
+        if args.texts:
+            print(produce.texts(film, voices, args.voice, swap, listen))
             return None
         if args.stills:
             print(produce.stills(film, voices, args.voice, swap, listen, args.stills))

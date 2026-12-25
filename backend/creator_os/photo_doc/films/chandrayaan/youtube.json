@@ -1,0 +1,48 @@
+{
+ "film": {
+  "title": "Why Did Chandrayaan-2 Crash? Its Brakes Worked Too Well",
+  "ask": "A or B? Write your choice in the comments.",
+  "hashtags": ["Chandrayaan2", "Chandrayaan3", "ISRO"],
+  "tags": ["Chandrayaan 2", "Chandrayaan 2 crash", "why Chandrayaan 2 failed", "Vikram lander", "Chandrayaan 3", "Chandrayaan 3 landing", "ISRO", "India Moon mission", "India Moon landing", "Moon landing", "Moon south pole", "Shanmuga Subramanian", "lunar lander", "space engineering", "चंद्रयान 2", "चंद्रयान 3", "इसरो", "Fatal Flaws"],
+  "playlists": ["Space Disasters", "Engineering Investigations"],
+  "hi": {
+   "title": "चंद्रयान-2 क्यों क्रैश हुआ? ब्रेक ज़रूरत से ज़्यादा लग गए",
+   "description": "भारत के पहले मून लैंडर का जो कुछ बचा है, वह इस तस्वीर में है। NASA की टीम ने उसे ढूँढा, पर वह नहीं मिला। फिर चेन्नई के एक इंजीनियर ने घर पर तस्वीरें मिलाईं और उसे ढूँढ निकाला।\n\nयह फ़िल्म आपको एक-एक करके सबूत देती है: चंद्रयान-2 का लैंडर कहाँ गिरा, और ज़रूरत से ज़्यादा ब्रेक किसी अंतरिक्ष यान को कैसे गिरा सकते हैं। फिर अगले लैंडर का फ़ैसला आपका है: A या B?",
+   "ask": "A या B? अपना चुनाव कमेंट में लिखिए।",
+   "chapters": ["तीन सवाल", "सबूत 1: नीचे उतरने का रास्ता", "सबूत 2: तस्वीरें", "सबूत 3: संसद में दिया गया जवाब", "सबूत 4: निशाना", "आपका फ़ैसला: A या B?", "भारत ने क्या बदला", "23 अगस्त 2023", "याद रखने वाली एक बात"]
+  }
+ },
+ "short": {
+  "title": "Can You Find India's Lost Moon Lander?",
+  "ask": "Did you find it before the answer? Write it in the comments.",
+  "hashtags": ["Chandrayaan2", "ISRO", "Moon"],
+  "tags": ["Vikram lander found", "Vikram lander", "Chandrayaan 2", "Shanmuga Subramanian", "NASA LRO", "Moon picture puzzle", "ISRO", "India Moon mission", "चंद्रयान 2", "विक्रम लैंडर", "Fatal Flaws"],
+  "hi": {
+   "title": "भारत का खोया हुआ मून लैंडर: क्या आप उसे ढूँढ सकते हैं?",
+   "description": "भारत के पहले मून लैंडर का जो कुछ बचा है, वह इस तस्वीर में है। NASA की टीम ने उसे ढूँढा, पर वह नहीं मिला। चेन्नई के इंजीनियर शनमुगा सुब्रमण्यन ने ख़ाली समय में घर पर तस्वीरें मिलाईं और उसे ढूँढ निकाला। NASA ने इसकी पुष्टि की।\n\nदोनों तस्वीरें असली हैं: 7 सितंबर 2019 की लैंडिंग की कोशिश से पहले की, और बाद की।",
+   "ask": "क्या आपने जवाब से पहले उसे ढूँढ लिया? कमेंट में लिखिए।"
+  }
+ },
+ "short2": {
+  "title": "It Braked Too Well. How Can That Crash a Moon Lander?",
+  "ask": "What would you change for the next lander? Answer in the comments.",
+  "hashtags": ["Chandrayaan2", "ISRO", "Engineering"],
+  "tags": ["Chandrayaan 2 crash", "why Chandrayaan 2 failed", "Chandrayaan 2", "Vikram lander", "ISRO", "Moon landing", "lunar lander", "lander engines", "spacecraft software", "space engineering", "चंद्रयान 2", "Fatal Flaws"],
+  "hi": {
+   "title": "ब्रेक इतने अच्छे कि लैंडर क्रैश हो गया। कैसे?",
+   "description": "भारत का पहला मून लैंडर 7 सितंबर 2019 को इसलिए क्रैश हुआ क्योंकि उसने ज़रूरत से ज़्यादा ब्रेक लगा दिए थे। सरकार ने नवंबर 2019 में संसद को यही बताया। 2023 में ISRO के अध्यक्ष ने बाक़ी बात समझाई: इंजनों ने उम्मीद से ज़्यादा ज़ोर लगाया, सॉफ़्टवेयर ने तेज़ी से मुड़ने नहीं दिया, और लैंडर एक छोटे से निशाने तक पहुँचने की कोशिश कर रहा था।\n\nउस पर कोई सवार नहीं था। पूरी फ़िल्म में सारे सबूत हैं, और फिर अगला लैंडर आपके हाथ में है।",
+   "ask": "अगले लैंडर के लिए आप क्या बदलते? कमेंट में लिखिए।"
+  }
+ },
+ "short3": {
+  "title": "A or B: Where Would You Land on the Moon?",
+  "ask": "A or B? Write your choice in the comments.",
+  "hashtags": ["Chandrayaan3", "ISRO", "Moon"],
+  "tags": ["Chandrayaan 3", "Chandrayaan 3 landing", "Moon landing", "India Moon landing", "ISRO", "where to land on the Moon", "Moon south pole", "Vikram lander", "23 August 2023", "चंद्रयान 3", "Fatal Flaws"],
+  "hi": {
+   "title": "A या B: चाँद पर आप कहाँ उतरते?",
+   "description": "चाँद पर उतरने का एक ही मौक़ा है। आप वह छोटी जगह चुनेंगे जिसे आप अच्छी तरह जानते हैं, या वह जो 40 गुना बड़ी है? भारत ने 2019 में छोटी जगह चुनी और लैंडर क्रैश हो गया। चंद्रयान-3 के लिए 4 x 2.5 किलोमीटर की जगह चुनी गई, और 23 अगस्त 2023 को वह उतर गया।\n\nलैंडिंग की तस्वीरें असली हैं, लैंडर के अपने कैमरे की।",
+   "ask": "A या B? अपना चुनाव कमेंट में लिखिए।"
+  }
+ }
+}

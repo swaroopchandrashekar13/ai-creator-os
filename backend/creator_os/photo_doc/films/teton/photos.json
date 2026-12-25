@@ -70,19 +70,22 @@
    "shows": "Page 51 of the audit",
    "author": "US General Accounting Office",
    "licence": "public domain",
-   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=62"
+   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=62",
+   "passage": false
   },
   "page52": {
    "shows": "Page 52 of the audit: the map of the wells",
    "author": "US General Accounting Office",
    "licence": "public domain",
-   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=63"
+   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=63",
+   "passage": false
   },
   "page67": {
    "shows": "Page 67 of the audit: what the sheriff said",
    "author": "US General Accounting Office",
    "licence": "public domain",
-   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=78"
+   "page": "https://www.gao.gov/assets/ced-77-85.pdf#page=78",
+   "passage": false
   },
   "vajont": {
    "shows": "Vajont Dam after the wave, 1963",
