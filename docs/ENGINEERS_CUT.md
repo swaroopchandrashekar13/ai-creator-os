@@ -3,7 +3,8 @@
 Growth strategy v2 ("Four channels: subscriber growth strategy v2") moves Fatal Flaws from 4-6 minute videos with two
 standalone Shorts to two 12-20 minute episodes a week, each cut into a three-part cliffhanger Shorts series that ends by
 handing viewers to the full episode. This is the default for this app's own channel. Studio runs from yt-automation (Hard
-Light, The Unseen Years, Fortune and Folly) are not changed.
+Light, The Unseen Years, Fortune and Folly) get the same shape when their channel profile asks for it (see "Studio channels"
+below); a profile without it keeps the classic format.
 
 Switch back for one run with `"episode_format": "classic"` in `POST /api/runs`, or for every run with
 `CREATOR_OS_EPISODE_FORMAT=classic`. The format is fixed on a run when it is created, so a settings change never changes a
@@ -64,3 +65,26 @@ public or unlisted.
 ASDSO's case study and Wikipedia, and the three-part series. Before it goes out, check every number against the Italian
 parliamentary inquiry and the trial records, as the strategy asks. Make it with
 `POST /api/runs {"topic_slug": "vajont-dam"}`.
+
+## Studio channels: the series cut
+
+A studio channel's profile in yt-automation (`channels/<slug>.yaml`) asks for this format with an `episode:` block, which the
+studio sends with every script request:
+
+```yaml
+episode:
+  format: series                  # or classic
+  wedge: "the minutes that mattered: what one person knew at each moment and what they decided"
+  parts:                          # the channel's own words for any of the six parts; the keys stay the same
+    moment: "Inside the worst minute, with the clock time"
+  series:                         # name, hashtag and the words that place a story in it; no match = the first
+    - {name: "Out of Fuel, Out of Options", hashtag: "#OutOfFuel", words: [fuel, glider, engines]}
+```
+
+The script is then written in the channel's own voice (about, tone, opening, ending) with the six parts in place of its
+classic structure, at 1,800-3,000 words, with a three-part Shorts series. Research asks for 40 facts with a brief that isn't
+about engineering. The quality checks are the engineer's cut's. The studio export (`studio_export.py`) writes the parts into
+story.yaml as `short_only` scenes with `part: 1`, `2` or `3`, and the series' titles and hashtag under `series:`; Parts 2
+and 3 open on a "PART n OF 3" title card with the recap, and every part ends on its end line. If a part's line has no
+source, the whole series is left out and the story says why in its header. The studio renders the parts and writes the
+release plan.

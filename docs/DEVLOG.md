@@ -334,3 +334,12 @@ Measured on all finished videos: −14.7 LUFS integrated, true peak about −1.3
 2. Gemini key → live research for any topic.
 3. Phase 2: niche discovery, market research, competitor intelligence (public API stats), content strategy.
 4. Analytics loop and growth recommendations from real retention data.
+
+## 2026-12-22: the series cut for the studio's channels
+
+- Studio channels can ask for the engineer's cut shape with `episode: {format: series}` in their brief: six parts in their
+  own words, their own series and hashtags, a research brief that isn't about engineering. `episode_format()` stays classic
+  for a studio channel that doesn't ask.
+- The studio storyboard and export carry the Shorts series as three parts (`short_only` scenes with `part:`), with a
+  "PART n OF 3" card and the end lines.
+- The API keeps only known fields of the episode block and refuses a bad one.

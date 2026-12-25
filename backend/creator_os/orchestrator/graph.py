@@ -142,7 +142,7 @@ def n_research(s: State):
     t = s["topic"]
     p = s.get("params", {})
     out = content.ResearchAgent().run({"topic_id": t["topic_id"], "slug": t["slug"], "title": t["title"], "angle": t["angle"],
-                                       "channel": p.get("channel") or {}, "brief": episode.RESEARCH_BRIEF if episode.is_engineers_cut(p) else ""}, R(s))
+                                       "channel": p.get("channel") or {}, "brief": episode.research_brief(p)}, R(s))
     return {"research": out.model_dump()}
 
 
