@@ -9,7 +9,7 @@ script, its own shots and its own sound, and only the tools are shared.
 ```bash
 cd backend
 pip install -e '.[photo-doc]'
-creator-os photo-doc --get-models        # the narrator and the listener, about 480 MB to download, once
+creator-os photo-doc --get-models        # the narrators and the listener, about 600 MB to download, once
 creator-os photo-doc vajont --stills 24  # a contact sheet, to look at first
 creator-os photo-doc vajont              # the film:  data/photo-doc/vajont/vajont.mp4, .srt and .txt (description)
 creator-os photo-doc vajont --short      # the vertical Short
@@ -30,7 +30,7 @@ carries on.
 ## Change the voice
 
 ```bash
-creator-os photo-doc vajont --swap g8=recorded             # you say line g8, she says the rest
+creator-os photo-doc vajont --swap g8=recorded             # you say line g8, he says the rest
 creator-os photo-doc vajont --voice recorded               # you say everything
 creator-os photo-doc vajont --voice elevenlabs --estimate  # what that would cost, in dollars and rupees; sends nothing
 ```
@@ -44,7 +44,8 @@ she says *crack*"), never to a second on a clock, and because a shot is drawn in
 
 | Voice | Cost | Notes |
 | --- | --- | --- |
-| `pocket` | free | Copies the pace of a reference clip. Up to six tries a line; a speech recogniser picks the take that says the right words. Put a clean minute of your own voice in `backend/models/narrator.wav` and it narrates as you. |
+| `supertonic` | free | The narrator since 26 December 2026: a man of about 91 Hz, two voices of Supertonic blended (`NARRATOR_BLEND` in `models.py`). Says a whole passage in one go. |
+| `pocket` | free | The young woman of the first films. Starts again at every full stop. Copies the pace of a reference clip. Up to six tries a line; a speech recogniser picks the take that says the right words. Put a clean minute of your own voice in `backend/models/narrator.wav` and it narrates as you. |
 | `recorded` | free | You. The only one that is not a synthetic voice. |
 | `kokoro` | free | The app's older voice. |
 | `elevenlabs` | paid | Off until `CREATOR_OS_ALLOW_PAID_CALLS`, a budget, a voice ID and a price per 1,000 characters are set. A request that breaks off is never repeated by itself. |
@@ -61,9 +62,25 @@ Copy `films/vajont` and replace the content:
 - `thumbnail.py`: the photograph, the part of it, and two to four words in English and Hindi. The tools are in `photo_doc/thumbnail.py`.
 - `scenes/`: reconstructions, if the film needs any (see below). The Blender scripts are in `scenes/src`.
 
-Lines that belong together go into one `passage(...)`. Each sentence is then spoken as the continuation of the one before. A line
-recorded alone starts and ends like a speech of its own, and ten of them in a row sound like ten moods. Pauses where there is no
-punctuation are closed automatically (`steady`), so punctuate the way it should be said, and no comma just for effect.
+Lines that belong together go into one `passage(...)`. The narrator says a passage in one go (up to about 260 letters, longer ones in two) and
+it is cut into its lines afterwards. A line recorded alone starts and ends like a speech of its own, and ten of them in a row sound like ten
+moods. Punctuate the way it should be said, and no comma just for effect.
+
+### What makes it sound like a person
+
+Measured on 26 December 2026: seven volunteers of LibriVox reading for three minutes each (the pauses and the pitch) and six short clips of others
+(the score), against our narrators. "Natural" is what UTMOS, a program trained on
+people's opinions, gives out of 5. It is a guide, not an ear.
+
+| | People reading aloud | The woman (Pocket) | The first deep samples (Pocket) | The narrator now |
+| --- | --- | --- | --- | --- |
+| Natural | 3.9 to 4.4 | 2.5 | 3.3 to 3.8 | 4.4 |
+| A short pause, a middling one, a long one | 0.3 / 0.5 / 0.8 s | 0.5 / 0.5 / 1.0 s | 0.6 / 0.6 / 0.7 s | 0.4 / 0.7 / 1.0 s |
+| How far the pitch moves (standard deviation, semitones) | 2.7 to 5.4 | 3.0 | 2.5 to 3.3 | 3.1 |
+
+What had made it a machine was our own code: every sentence spoken by itself, the same 0.42 s after each, then speed, pitch and loudness evened
+out. `Narration.tell` leaves all of that alone. It only touches a pause that is far too short or too long, and says a passage of a few words a little slower,
+because it stands alone for a reason.
 
 A name that the voice gets wrong is spelled the way it sounds, with the real spelling in the caption, and `names=` says what the
 recogniser writes when it is right: `("chaavla", "chavla")`. Find both by trying a few spellings on one sentence.
@@ -94,7 +111,7 @@ new film's `shots.py` and put `_parts` into `BASED_ON`. Ways to use a 3D scene, 
 hand's width through it), `Joint` (a row of states, with fire drawn in), `Seep` (a row of states with a gap, with water drawn in), `Cut` (a
 thing on nothing, that moves in front of whatever is behind it), `Monitor` (a screen in a room, that shows what you put on it) and `Flight`
 (a camera flight that was computed beforehand; `films/chandrayaan/scenes/src` makes one over the Moon). A flight lasts as long as its shot,
-so make flights after the voice, and again when the voice changes. `put` and `jet` place a rocket in front of it with its fire.
+so make flights after the voice, and again when the voice changes (the Chandrayaan film: about 45 minutes on two cores). `put` and `jet` place a rocket in front of it with its fire.
 
 To show a sentence of a report, cut the passage out of the page as a picture and use `Passage`: it sets the page's own words in short lines
 that can be read on a phone, and `read` runs the highlighter over them while she says them.
@@ -136,15 +153,15 @@ is shown now it could not tell which one is better.
 2. Nothing drawn may pass for footage. That is also why `ai_video.py` no longer asks a video model for the disaster itself.
 3. On-screen dates come from the photograph's own record. If the record is unsure, the label is too ("early 1960s").
 4. The person who died is never the punchline: no music, no drawing, no text effect on that shot.
-5. No effect may hide a word. The mix pushes everything 10 dB under the voice while she speaks (`make_room` in `sound.py`). In the pauses
-   the rest stays about 20 dB under her; `--check` measures it, and the end of `score.py` is the place to turn it down.
+5. No effect may hide a word. The mix pushes everything 10 dB under the voice while he speaks (`make_room` in `sound.py`). In the pauses
+   the rest stays about 20 dB under him; `--check` measures it, and the end of `score.py` is the place to turn it down.
 6. No empty board and no chart for more than about half a minute: cut to a photograph.
 7. The viewer is the investigator. The film opens with two or three questions in the first 15 seconds, hands over numbered
    evidence cards with their source, asks for a decision, and answers every question it opened.
 8. One lesson at the end that is useful outside the disaster, and only one.
 9. Nothing in the sound scratches, sweeps or hits. Sounds come from things on the screen; music is one quiet chord or nothing. A
    countdown is a clock. (From the owner's review of the first Challenger version; a test checks it.)
-10. She says it plainly. No sentence is there for effect, and what happened is not made more dramatic than it was.
+10. The narrator says it plainly. No sentence is there for effect, and what happened is not made more dramatic than it was.
 11. A chart is one line with dots. If it needs explaining for longer than one sentence, it is too much.
 12. A reconstruction says "Reconstruction" on the screen for as long as it is there, and shows no person. A test checks the label.
 13. Quote marks only around words that somebody is on record as having said.

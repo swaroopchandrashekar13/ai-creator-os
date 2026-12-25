@@ -33,7 +33,7 @@
                             write a run (id or folder) or research pack as a studio
                             story.yaml for one of the studio's channels; render and
                             upload it with: python -m studio make ID (yt-automation)
-  photo-doc [FILM] [--short [N]] [--voice pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
+  photo-doc [FILM] [--short [N]] [--voice supertonic|pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
                             draw a documentary on archive photographs (docs/PHOTO_DOCUMENTARIES.md);
                             --estimate shows what is left to make and its cost, --stills N a contact sheet,
                             --check measures the finished film, --texts writes only its texts for YouTube,
@@ -117,7 +117,7 @@ def main(argv=None):
     pd = sub.add_parser("photo-doc", help="draw a documentary on archive photographs")
     pd.add_argument("film", nargs="?", default="vajont")
     pd.add_argument("--short", type=int, nargs="?", const=1, default=0, metavar="N", help="one of the film's vertical Shorts instead of the film (1 if no number)")
-    pd.add_argument("--voice", default="pocket", choices=["pocket", "kokoro", "elevenlabs", "recorded"])
+    pd.add_argument("--voice", default="supertonic", choices=["supertonic", "pocket", "kokoro", "elevenlabs", "recorded"])
     pd.add_argument("--swap", action="append", default=[], metavar="LINE=VOICE", help="give one line to another voice, e.g. g8=recorded")
     pd.add_argument("--recordings", type=Path, help="folder with your own takes, one file per line (g8.wav)")
     pd.add_argument("--estimate", action="store_true", help="what is left to make and what it costs; makes nothing")
@@ -258,7 +258,7 @@ def photo_doc(args) -> None:
 
         print(*thumbnail.make(args.film, produce.home(produce.Film(args.film))), sep="\n")
         return None
-    voices = [nar.PocketVoice(), nar.KokoroVoice(), nar.ElevenLabsVoice(), nar.RecordedVoice(args.recordings or home / "recordings")]
+    voices = [nar.SupertonicVoice(), nar.PocketVoice(), nar.KokoroVoice(), nar.ElevenLabsVoice(), nar.RecordedVoice(args.recordings or home / "recordings")]
     try:
         swap = dict(x.split("=", 1) for x in args.swap)
         if args.estimate:

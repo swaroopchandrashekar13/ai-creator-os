@@ -1,6 +1,6 @@
 # Handoff: Fatal Flaws remakes
 
-Read this first in a new chat. Updated 25 December 2026. Each branch builds on the one before, so the last one has everything:
+Read this first in a new chat. Updated 26 December 2026. Each branch builds on the one before, so the last one has everything:
 `feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`.
 
 ## Where things stand
@@ -11,7 +11,8 @@ Read this first in a new chat. Updated 25 December 2026. Each branch builds on t
 | Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
 | Challenger, Teton Dam, Columbia, Chandrayaan, the films | Published by the owner on 25 December: `FL0K81I4Mto` (6:00), `RlOphvlWxuI` (6:04), `ATXt0eTjt10` (6:28), `9pu0jFMjTfs` (6:37). |
 | Their Shorts | Private drafts: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`, Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. The Challenger Short leads to its film; the others can have their related video once the owner has answered the question about children. |
-| Mars Climate Orbiter, film | Made on 25 December, 6:36, waiting for the owner's review. Not uploaded. It has no Shorts of its own: the owner has a series of three from another tool, "Signal Lost" (`PpTAsrMAs8Y`, private draft, leads to the old template video `BltM7zp8qdM` until this film is online), "Thruster Error" and "Last Correction" (files not found yet). |
+| Mars Climate Orbiter, film | Made on 25 December, told again by the new narrator on the 26th, with the faster opening: 6:44, waiting for the owner's review. Not uploaded. It has no Shorts of its own: the owner has a series of three from another tool, "Signal Lost" (`PpTAsrMAs8Y`, private draft, leads to the old template video `BltM7zp8qdM` until this film is online), "Thruster Error" and "Last Correction" (files not found yet). |
+| New narrator for the films that are online | Asked for by the owner on 26 December. Chandrayaan, Columbia, Teton Dam and Challenger are told again and drawn again here; the public videos still have the woman's voice. YouTube cannot exchange the file or the voice of a video, so a new version is a new upload with a new address, and what happens to the old one is the owner's decision. The eight private Shorts still have the woman's voice, too. |
 | Words of every video | Title, description with chapters and sources, tags, hashtags, thumbnail, subtitles switched on, Hindi title and description. They are in `films/<film>/youtube.json`. The owner answers YouTube's three questions and publishes. |
 | The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
 | GPU footage | Not used. Real photographs, and 3D pictures made on the processor, cost nothing. |
@@ -34,8 +35,8 @@ could guess at halfway. The film chat checks all of it again.
   records; every episode leaves a lesson that applies beyond the disaster.
 - Real photographs and natural colour. "AI looking" pictures and strong colour were rejected.
 - Selective cinematic reconstructions next to the real pictures, for what no photograph shows. Labelled, no people.
-- Narration that sounds like a person: natural pauses, steady emphasis, nothing theatrical. A young woman's voice up to Chandrayaan; a man with a
-  deep voice from the next production on (25 December).
+- Narration that sounds like a person: natural pauses, steady emphasis, nothing theatrical. A man with a deep voice, "not too deep" (25 December): about 91 Hz.
+  What makes him sound like a person is measured in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md), "What makes it sound like a person".
 - The thumbnail and the first ten seconds decide (25 December): rules 17 and 18 in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md).
 - Quiet sound. No scratching or sweeping, no music that asks for attention, a countdown that is only a clock.
 - Two or three questions in the viewer's mind within the first seconds. A guess in the middle, answered later in the film.

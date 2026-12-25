@@ -10,7 +10,7 @@ SIZE = (1080, 1920)
 LEAD = 0.05
 NEXT = ("Part 3 of 3", "Subscribe. The next case:", "you decide again")
 LINES = [
-    *passage(Line("s1", "On the eighth day of Kull-puh-nah Chaavla's last flight, the crew got an email from Houston.", 0.4,
+    *passage(Line("s1", "On the eighth day of Kulpana Chaavla's last flight, the crew got an email from Houston.", 0.4,
                   "On the 8th day of Kalpana Chawla's last flight, the crew got an email from Houston.", names=KALPANA)),
     *passage(
         Line("s2", "Something had hit the left wing at launch, it said. But it was not even worth mentioning.", 0.4, "Something had hit the left wing at launch, it said. But it was “not even worth mentioning”."),

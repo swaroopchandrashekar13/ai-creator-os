@@ -1,5 +1,18 @@
 # Development log
 
+## 2026-12-26: a narrator who tells instead of reads
+
+- The owner still heard a machine. Measured against seven volunteers who read books aloud: people mix short pauses with long ones (a third of a second to more
+  than one), and our pauses were nearly all 0.6 s. The cause was `Narration.read`: each sentence by itself, a fixed gap, then pace, pitch and loudness evened out.
+- `SupertonicVoice` and `Narration.tell`: a passage is said in one go, cut into lines afterwards, and left as he said it. Two of the engine's voices are
+  blended into one of about 91 Hz (`NARRATOR_BLEND`), so he is not a copy of anybody. It is about twenty times faster than Pocket and got every line of the Mars
+  film right on the first pass. UTMOS gives the whole film 4.4, the woman's version 2.5, and short clips of real readers 3.9 to 4.4.
+- Tried and left out: ZipVoice (unintelligible with these files), Supertonic 3 (as good, but every pause 0.38 s through sherpa-onnx), cloning a real reader
+  (nobody asked them).
+- sherpa-onnx fixes this engine's random numbers, so "another try" is another pace, a few hundredths away.
+- `--voice` is now `supertonic` for every film. The flights of the Chandrayaan film were flown again for the new timing.
+- New spellings: "Kulpana Chaavla" (at the end of a sentence "Kulpuhnah Chaavla"), "Teeton".
+
 ## 2026-12-25, late: a deep man's voice, and the first ten seconds
 
 - The pitch of a voice was searched down to 110 Hz only. A deep man had no pitch at all or twice his own, and the step that keeps the passages at one

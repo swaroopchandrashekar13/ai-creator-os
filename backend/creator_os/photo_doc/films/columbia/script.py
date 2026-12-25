@@ -32,10 +32,10 @@ CHAPTERS = {
     "e1": "The one thing to keep",
 }  # line: chapter that starts there
 LEAD = 0.10  # she starts at once: there is no slow opening
-KALPANA = (("kull-puh-nah", "kulpuna"), ("chaavla", "chavla"))  # say her name the way she did
+KALPANA = (("kulpana", "kulpana"), ("chaavla", "chavla"))  # say her name the way she did
 LINES = [
     *passage(
-        Line("o1", "On the seventh day of Kull-puh-nah Chaavla's last flight, a NASA engineer wrote an email about her spacecraft.", 0.15,
+        Line("o1", "On the seventh day of Kulpana Chaavla's last flight, a NASA engineer wrote an email about her spacecraft.", 0.15,
              "On the 7th day of Kalpana Chawla's last flight, a NASA engineer wrote an email about her spacecraft.", names=KALPANA),
         Line("o2", "He printed it, and showed it to a colleague. But he never sent it.", 0.4),
         Line("o3", "Ten days later, the shuttle broke apart on its way home.", 0.9, "10 days later, the shuttle broke apart on its way home."),
@@ -50,7 +50,7 @@ LINES = [
     *passage(
         Line("r1", "This is Columbia, on the sixteenth of January, two thousand and three. There were seven people on board.", 0.3,
              "This is Columbia, on the 16th of January 2003. There were 7 people on board."),
-        Line("r2", "Kull-puh-nah Chaavla was the flight engineer. She had studied in India, and this was her second time in space.", 0.8,
+        Line("r2", "Kulpana Chaavla was the flight engineer. She had studied in India, and this was her second time in space.", 0.8,
              "Kalpana Chawla was the flight engineer. She had studied in India, and this was her second time in space.", names=KALPANA),
     ),
     *passage(

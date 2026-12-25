@@ -95,6 +95,72 @@ def test_changing_how_a_name_should_sound_makes_that_take_again(tmp_path):
     assert n.path(plain, "mumbler") != n.path(named, "mumbler")
 
 
+# ------------------------------------------------------------------------------------------------ a narrator who tells
+class Teller(nar.Voice):
+    """One beep a word, and pauses of his own: a short one after "five.", a very long one after "eight."."""
+
+    name, takes, tells, SR = "teller", 6, True, 24000
+
+    def __init__(self):
+        self.asked = []
+
+    def speak(self, line, attempt):
+        self.asked.append(line.text)
+        beep = 0.3 * np.sin(2 * np.pi * 200 * np.arange(int(0.2 * self.SR)) / self.SR).astype("f4")
+        rest = {"five.": 0.10, "eight.": 1.60}
+        return np.concatenate([x for w in line.text.split() for x in (beep, np.zeros(int(rest.get(w, 0.06) * self.SR), "f4"))]), self.SR
+
+
+def _starts(a, sr):
+    loud = np.convolve(np.abs(a), np.ones(240) / 240, "same") > 0.05
+    return np.flatnonzero(loud[1:] & ~loud[:-1]) / sr
+
+
+def test_a_passage_is_told_in_one_go_and_keeps_its_own_pauses(tmp_path):
+    """The narrator before this one began again at every full stop and was then evened out. That is what sounded like a machine."""
+    lines = nar.passage(nar.Line("a1", "One two three four five. Six seven eight."), nar.Line("a2", "Nine ten."))
+    said, voice = nar.spoken(lines[0].within), Teller()
+
+    def listen(a, sr):
+        at = _starts(a, sr)
+        return list(zip(said if len(at) == 10 else said[:8] if len(at) == 8 else said[8:], at))
+
+    n = nar.Narration(tmp_path, [voice], listen)
+    takes = n.takes(lines, "teller")
+    assert voice.asked == [lines[0].within], "said once, as a whole"
+    assert [[w for w, _ in t.words] for t in takes] == [nar.spoken(x.text) for x in lines]
+    a, sr = nar._mono(takes[0].audio)
+    b, _ = nar._mono(takes[1].audio)
+    gap = np.diff(_starts(a, sr)) - 0.2
+    assert gap[:4] == pytest.approx(0.06, abs=0.02), "inside a sentence nothing is touched"
+    assert gap[4] == pytest.approx(nar.WITHIN[0], abs=0.05), "too short to breathe: made longer"
+    after = len(a) / sr - _starts(a, sr)[-1] - 0.2 + _starts(b, sr)[0]
+    assert after == pytest.approx(nar.AFTER_LINE[1], abs=0.08), "far too long: shortened, because the script adds its own"
+    assert n.takes(lines, "teller")[1].cached and len(voice.asked) == 1
+
+
+def test_a_long_passage_is_told_in_goes_of_whole_sentences():
+    said = [(k, f"Sentence number {k} is about as long as this one here.") for k in range(12)]
+    goes = nar.in_goes(said)
+    assert [x for g in goes for x in g] == said
+    assert len(goes) > 1 and all(sum(len(s) + 1 for _, s in g) <= nar.AT_ONCE for g in goes)
+    assert nar.in_goes([(0, "x" * 400)]) == [[(0, "x" * 400)]], "one sentence is never cut"
+
+
+def test_the_narrator_is_a_blend_of_two_voices(tmp_path):
+    shape = np.array([10, 2, 3, 10, 1, 2], np.int64)
+    first = np.arange(10, dtype=np.float32).repeat(6)  # voice k is all k: F1 to F5, then M1 to M5
+    (tmp_path / "voice.bin").write_bytes(shape.tobytes() + first.tobytes() + np.arange(10, dtype=np.float32).repeat(2).tobytes())
+    raw = nar.SupertonicVoice(tmp_path, {"M2": 1, "M5": 3}).blended().read_bytes()
+    assert np.frombuffer(raw[:48], np.int64).tolist() == [1, 2, 3, 1, 1, 2]
+    assert np.frombuffer(raw[48:], np.float32) == pytest.approx([6 * 0.25 + 9 * 0.75] * 8)
+
+
+def test_a_hundred_and_one_hundred_are_the_same_number():
+    assert nar.misheard("came a hundred too low".split(), "came one hundred too low".split()) == []
+    assert nar.misheard("a wing".split(), "one wing".split()) == ["a"]
+
+
 # ------------------------------------------------------------------------------------------------ several Shorts
 def test_a_film_can_have_a_series_of_shorts():
     assert produce.shorts("columbia") == [1, 2, 3] and produce.shorts("vajont") == [1]

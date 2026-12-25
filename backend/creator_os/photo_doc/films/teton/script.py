@@ -46,7 +46,7 @@ LINES = [
     *passage(Line("q4", "Here's the evidence, one piece at a time, and then it's your decision.", 1.0)),
     # ---------------------------------------------------------------- evidence 1: the cracks
     *passage(
-        Line("r1", "This is Tee-ton Dam in Idaho, two weeks before it broke. It was ninety three metres high, and it was made of earth.", 0.3,
+        Line("r1", "This is Teeton Dam in Idaho, two weeks before it broke. It was ninety three metres high, and it was made of earth.", 0.3,
              "This is Teton Dam in Idaho, two weeks before it broke. It was 93 metres high, and it was made of earth."),
         Line("r2", "The middle of it was soil as fine as dust, packed down hard. That holds back water very well, as long as no water runs through it.", 0.6),
     ),

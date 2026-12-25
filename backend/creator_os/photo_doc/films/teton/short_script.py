@@ -19,7 +19,7 @@ LINES = [
         Line("s4", "It comes from inside the dam.", 0.8),
     ),
     *passage(
-        Line("s5", "At Tee-ton Dam in Idaho, they saw muddy water before eight in the morning.", 0.3, "At Teton Dam in Idaho, they saw muddy water before 8 in the morning."),
+        Line("s5", "At Teeton Dam in Idaho, they saw muddy water before eight in the morning.", 0.3, "At Teton Dam in Idaho, they saw muddy water before 8 in the morning."),
         Line("s6", "These are real photographs of what came next. Before noon, the dam was gone.", 1.2),
     ),
     *passage(

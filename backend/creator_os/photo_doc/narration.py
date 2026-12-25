@@ -195,6 +195,60 @@ class PocketVoice(Voice):
         return np.array(r.samples, np.float32), r.sample_rate
 
 
+class SupertonicVoice(Voice):
+    """Supertonic on the CPU: it says a whole passage in one go, up to about three hundred letters, the way a person does.
+
+    That is the difference to Pocket, which starts from nothing at every full stop. Two of its own voices are blended, a warm
+    storyteller and a deep, serious one, so that the narrator is nobody in particular and only this channel has him. Its random numbers are
+    fixed, so the same words come out the same; another try is another pace, a few hundredths away."""
+
+    name = "supertonic"
+    takes = 6
+    tells = True
+    hurries = False
+    credit = "Voice: Supertonic 2 by Supertone (Open RAIL-M), two of its voices blended."
+    PACES = (0.97, 0.955, 0.985, 0.94, 1.0, 0.925)
+
+    def __init__(self, model: Path | None = None, blend: dict[str, float] | None = None):
+        from . import models
+
+        self.model, self.blend, self._engine = Path(model or models.folder() / "supertonic"), blend or models.NARRATOR_BLEND, None
+
+    def settings(self, line: Line) -> dict:
+        return {"blend": self.blend, "told": TOLD}
+
+    def problem(self) -> str:
+        try:
+            import sherpa_onnx  # noqa: F401
+        except ImportError:
+            return "pip install -e '.[photo-doc]' (sherpa-onnx is missing)"
+        return "" if (self.model / "voice.bin").exists() else f"Supertonic is not in {self.model}. Run: creator-os photo-doc --get-models"
+
+    def blended(self) -> Path:
+        """One voice made of several: the file holds two tables of numbers for each voice, and their weighted mean is a voice too."""
+        raw = (self.model / "voice.bin").read_bytes()
+        shape, numbers = np.frombuffer(raw[:48], np.int64), np.frombuffer(raw[48:], np.float32)
+        cut, total, parts = int(shape[:3].prod()), sum(self.blend.values()), []
+        for table in (numbers[:cut].reshape(shape[:3]), numbers[cut:].reshape(shape[3:])):
+            parts.append(sum(table["FM".index(v[0]) * 5 + int(v[1]) - 1] * (w / total) for v, w in self.blend.items()).astype(np.float32))
+        out = self.model / f"blend-{'-'.join(f'{v}{w:g}' for v, w in sorted(self.blend.items()))}.bin"
+        out.write_bytes(np.array([1, *shape[1:3], 1, *shape[4:]], np.int64).tobytes() + b"".join(x.tobytes() for x in parts))
+        return out
+
+    def speak(self, line: Line, attempt: int) -> tuple[np.ndarray, int]:
+        import sherpa_onnx as so
+
+        if self._engine is None:
+            m = self.model
+            parts = [str(m / f"{x}.int8.onnx") for x in ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")]
+            config = so.OfflineTtsSupertonicModelConfig(*parts, str(m / "tts.json"), str(m / "unicode_indexer.bin"), str(self.blended()))
+            self._engine = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=config, num_threads=2, provider="cpu")))
+        g = so.GenerationConfig()
+        g.sid, g.num_steps, g.speed, g.extra = 0, 16, self.PACES[attempt % 6] * (WEIGHTY if len(spoken(line.text)) <= FEW else 1.0), {"lang": "en"}
+        r = self._engine.generate(line.text, g)
+        return np.array(r.samples, np.float32), r.sample_rate
+
+
 class ElevenLabsVoice(Voice):
     """ElevenLabs, one request per line, only inside the budget. A request that breaks off half way is never repeated by
     itself: the line stays locked until someone has looked at the account, because it may have been charged."""
@@ -303,11 +357,16 @@ SAME = {w: g.split()[0] for g in (
     "main mane", "role roll", "crew crue", "rows rose", "fourth forth", "eight ate") for w in g.split()}
 
 
+def _one_hundred(words: Sequence[str]) -> list[str]:
+    """"A hundred" and "one hundred" are the same number, and listeners write the second."""
+    return ["one" if w == "a" and after in ("hundred", "thousand") else w for w, after in zip(words, [*words[1:], ""])]
+
+
 def misheard(want: Sequence[str], got: Sequence[str]) -> list[str]:
     """The words that did not come across, and "+" for each stretch that was never written. A listener that writes "rocket" for
     "rockets" has understood; "old" for "cold" means that the first sound is missing, and that is what this is looking for."""
     wrong = []
-    want, got = [SAME.get(w, w) for w in want], [SAME.get(w, w) for w in got]
+    want, got = ([SAME.get(w, w) for w in _one_hundred(x)] for x in (want, got))
     for op, i, j, p, q in difflib.SequenceMatcher(None, want, got, autojunk=False).get_opcodes():
         if op == "equal":
             continue
@@ -393,6 +452,11 @@ def _faded(a: np.ndarray, sr: int, ms: float = 8) -> np.ndarray:
     return a
 
 
+LEVEL = 0.10  # how loud a passage is on average
+TOLD = 2  # change it when tell() below changes: then every passage is told again
+FEW, WEIGHTY = 13, 0.94  # a passage of so few words stands alone because it matters: said a little slower
+AT_ONCE = 260  # letters: longer passages are told in two goes
+WITHIN, AFTER_LINE = (0.30, 0.80), (0.20, 0.40)  # a pause as he made it, kept between these: inside a line; after one, where the script adds its own
 LEAD_IN, BETWEEN = 6, 0.42  # words of the last sentence that lead into the next one; seconds between two sentences
 SENTENCE, COMMA, NOWHERE = (0.36, 0.60), (0.0, 0.28), (0.0, 0.14)  # shortest and longest pause, in seconds
 ONSET = 90  # milliseconds before a word that are never cut
@@ -426,6 +490,31 @@ def steady(a: np.ndarray, sr: int, text: str, heard: Sequence[tuple[str, float]]
             last = x1 - (min(keep, x1 - x0) - head)
         i = max(j, i + 1)
     return np.concatenate([*parts, _faded(a[last:], sr, 4)])
+
+
+def in_goes(said: Sequence[tuple[int, str]]) -> list[list[tuple[int, str]]]:
+    """Sentences grouped into stretches that he can say in one go, cut in two where that leaves the halves most alike."""
+    if sum(len(s) + 1 for _, s in said) <= AT_ONCE or len(said) == 1:
+        return [list(said)]
+    size = [len(s) for _, s in said]
+    k = min(range(1, len(said)), key=lambda i: abs(sum(size[:i]) - sum(size[i:])))
+    return [*in_goes(said[:k]), *in_goes(said[k:])]
+
+
+def quiet_between(a: np.ndarray, sr: int, before: float, after: float) -> tuple[int, int]:
+    """Where the pause between two words begins and ends, given when each of them starts."""
+    hop = int(sr * 0.005)
+    lo, hi = int((before + 0.08) * sr), max(int((after + 0.10) * sr), int((before + 0.20) * sr))
+    env = np.sqrt(np.convolve(a**2, np.ones(hop * 4) / (hop * 4), "same"))
+    seg = env[lo:hi:hop]
+    quiet = seg < max(0.002, float(np.percentile(env, 90)) * 0.05, float(seg.min()) * 1.5)
+    best, start = (int(np.argmin(seg)), int(np.argmin(seg))), None
+    for i, q in enumerate([*quiet, False]):
+        if q and start is None:
+            start = i
+        elif not q and start is not None:
+            best, start = max(best, (start, i), key=lambda r: r[1] - r[0]), None
+    return lo + best[0] * hop, lo + best[1] * hop
 
 
 def unevenness(a: np.ndarray, sr: int, words: Sequence[Sequence]) -> float:
@@ -511,6 +600,65 @@ class Narration:
         seconds = len(a) / sr
         words = word_times(line.text, heard, seconds)
         return self.keep(line, name, a, sr, words, score)
+
+    def tell(self, lines: Sequence[Line], name: str) -> list[Take]:
+        """A passage told in one go and only then cut into its lines.
+
+        Measured against people who read books aloud for a living or for love (26 December 2026): their pauses run from two tenths of a second to
+        well over one, their voice falls at the end of a thought and starts higher with the next one, and no two sentences have the
+        same speed. Everything that used to even that out (the same gap after every sentence, the same pace, the same pitch and loudness)
+        is left out here. What he does stays as he does it; a pause is only touched when it is far too short or too long."""
+        if all(self.path(x, name).with_suffix(".json").exists() and self.path(x, name).exists() for x in lines):
+            return [self.take(x, name) for x in lines]
+        voice = self.voice(name)
+        if problem := voice.problem():
+            raise NarrationError(f"{name}: {problem}")
+        said = [(k, s) for k, x in enumerate(lines) for s in sentences(x.text)]
+        sound: list[list] = [[] for _ in lines]
+        score, before = 1.0, 0  # samples of quiet owed to the start of the next piece
+        for go in in_goes(said):
+            text = " ".join(s for _, s in go)
+            a, sr, well = self.told(voice, text, {k: v for x in lines for k, v in x.names})
+            times, n, x0, score = word_times(text, self.listen(a, sr), len(a) / sr), 0, 0, min(score, well)
+            for i, (k, s) in enumerate(go):
+                n += len(spoken(s))
+                if i == len(go) - 1:
+                    x1, x2, extra = len(a), len(a), int(sum(AFTER_LINE) / 2 * sr)
+                else:
+                    q0, q1 = quiet_between(a, sr, times[n - 1][1], times[n][1])
+                    least, most = WITHIN if go[i + 1][0] == k else AFTER_LINE
+                    extra = int(float(np.clip((q1 - q0) / sr, least, most)) * sr) - (q1 - q0)
+                    middle, less = (q0 + q1) // 2, max(0, -extra) // 2  # too long: taken from its middle. Too short: made longer there
+                    x1, x2, extra = middle - less, middle + less, max(0, extra)
+                sound[k] += [np.zeros(before, np.float32), _faded(a[x0:x1], sr, 4), np.zeros(extra // 2, np.float32)]
+                x0, before = x2, extra // 2
+        sound[-1].pop()  # after the last word the script's own pause begins
+        found = []
+        for x, mine in zip(lines, sound):
+            a = np.concatenate(mine)
+            found.append(self.keep(x, name, a, sr, word_times(x.text, self.listen(a, sr), len(a) / sr), score))
+        return found
+
+    def told(self, voice: Voice, text: str, names: dict[str, str]) -> tuple[np.ndarray, int, float]:
+        """The first telling in which every word is there; if there is none, the one that lost the fewest."""
+        as_heard, mine, best = text.lower(), [], None
+        for written, sounds in names.items():
+            if written.lower() in as_heard:
+                as_heard, mine = as_heard.replace(written.lower(), sounds), [*mine, sounds]
+        want = spoken(as_heard)
+        spelled = {w for token in as_heard.split() if "-" in token for w in spoken(token)}
+        for attempt in range(voice.takes):
+            a, sr = voice.speak(Line("", text), attempt)
+            a = trim(a, sr)
+            a *= LEVEL / (float(np.sqrt((a[np.abs(a) > 0.01] ** 2).mean())) + 1e-6)  # passages alike; inside one, he may rise and fall
+            got = spoken(" ".join(w for w, _ in self.listen(a, sr)))  # it writes "half-past" for "half past"
+            wrong = [w for w in misheard(want, got) if w not in spelled and w != "+"]
+            wrong += [n for n in mine if n not in wrong and not any(alike(n, w) for w in got)]
+            if best is None or len(wrong) < best[3]:
+                best = (a, sr, 1 - len(wrong) / len(want), len(wrong))
+            if not wrong:
+                break
+        return best[:3]
 
     def read(self, lines: Sequence[Line], name: str) -> list[Take]:
         """A passage, sentence by sentence, each one said as the continuation of the one before.
@@ -641,6 +789,9 @@ class Narration:
         found: list[Take] = []
         for (whole, name), group in itertools.groupby(lines, key=lambda x: (x.within, swap.get(x.id, default))):
             some = list(group)
+            if self.listen and getattr(self.voice(name), "tells", False):
+                found += self.tell(some, name)
+                continue
             together = whole and self.listen and getattr(self.voice(name), "reads_passages", False) and " ".join(x.text for x in some) == whole
             found += self.read(some, name) if together else [self.take(x, name) for x in some]
         return found

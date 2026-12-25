@@ -15,7 +15,7 @@ SUMMARY = """In 1999, NASA's Mars Climate Orbiter flew to Mars for nine months, 
 
 This film gives you the evidence one piece at a time, with its source on the screen: a signal that stopped 49 seconds too early, a spacecraft with one wing, a number that two teams read differently, and the people who had noticed. Then it is the day before Mars, and you decide: A or B?
 
-And in the first seconds, the narrator makes the same mistake herself.
+And in the first seconds, the narrator makes the same mistake himself.
 
 The photographs and the pages of NASA's investigation report are real."""
 DRAWN = "Scenes marked “Reconstruction” are computer animation made by us: our own simplified model of the spacecraft, built after NASA's drawing and photographs, over NASA's real pictures of Mars. Sizes and distances are not to scale, and the small engines are drawn much brighter than they would look. The number 10 in the file is an example. Photographs are cropped and enlarged; nothing in them was added or removed."

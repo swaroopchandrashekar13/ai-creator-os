@@ -32,7 +32,7 @@ LEAD = 0.10  # she starts at once: there is no slow opening
 # spelled the way it sounds, and what the recogniser writes when it sounds right
 MOONCRAFT = (("chundra-yaan", "chundrayan"),)
 CHENNAI = (("chen-nigh", "chennai"),)
-KALPANA = (("kull-puh-nah", "kulpuna"), ("chaavla", "chavla"))
+KALPANA = (("kulpuhnah", "kulpuna"), ("chaavla", "chavla"))
 LINES = [
     *passage(
         Line("o1", "What's left of India's first Moon lander is in this picture. Can you see it?", 1.5),
@@ -150,6 +150,6 @@ LINES = [
         Line("e2", "So before your next big day, don't only ask what has to go right. Ask, what will I do if it doesn't?", 1.7),
     ),
     *passage(Line("e3", "So tell me. What did you choose, A, or B?", 0.9)),
-    *passage(Line("e4", "Our next film is about the last flight of Kull-puh-nah Chaavla, and an email that was never sent.", 1.2,
+    *passage(Line("e4", "Our next film is about the last flight of Kulpuhnah Chaavla, and an email that was never sent.", 1.2,
              "Our next film is about the last flight of Kalpana Chawla, and an email that was never sent.", names=KALPANA)),
 ]
