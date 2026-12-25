@@ -1,5 +1,18 @@
 # Development log
 
+## 2026-12-25: twelve private drafts on YouTube, and the words that go with them
+
+- Uploaded with the owner's yes: Columbia, Chandrayaan and their six Shorts. The upload copies are HEVC, because the way into his browser takes
+  3.8 MB at a time; they were compared with the originals (SSIM 0.975 to 0.986) and byte for byte after the upload.
+- `publish.py` and `films/*/youtube.json`: title, question, hashtags, tags, playlists and Hindi texts, in one place and tested. Before this
+  they lay in description files that nobody could compare with Studio. `--texts` writes them again without drawing.
+- `thumbnail.py` and `--thumbnail`: the thumbnails can now be drawn from the repository, with Hindi words where there is a Hindi title.
+- An archive with more than four pictures is named once in the credits, or two of the descriptions would have passed 5,000 characters.
+- Found while checking: the subtitles of the drafts of Challenger and Teton Dam, and of the public Vajont film, had been uploaded and never
+  switched on. The four drafts are put right. The public film waits for a yes.
+- Also found: YouTube makes its Hindi voice from the subtitles that are switched on when it starts, about ten minutes after the upload. For
+  the first Shorts that was too late. The order that works is in `PHOTO_DOCUMENTARIES.md`, "Words for YouTube".
+
 ## 2026-12-25: Chandrayaan-2 to 3, the fifth film, for viewers in India
 
 - `films/chandrayaan`: 38 shots and three Shorts (6, 6 and 4 shots). A case without victims, so it may end well, and it ends with the real landing.

@@ -13,6 +13,7 @@ Read this first in a new chat. Updated 25 December 2026. Each branch builds on t
 | Teton Dam remake, film and Short | Private drafts: 6:04 (`RlOphvlWxuI`) and 0:46 (`BDJD8M3jLvU`). |
 | Columbia, film and a series of three Shorts | Private drafts since 25 December: 6:28 (`ATXt0eTjt10`), Shorts `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`. |
 | Chandrayaan-2 to 3, film and a series of three Shorts | Made for viewers in India. Private drafts since 25 December: 6:37 (`9pu0jFMjTfs`), Shorts `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. |
+| All twelve private drafts | Title, description with chapters and sources, tags, hashtags, thumbnail, subtitles switched on, Hindi title and description, category Education. The films also have playlists and an end screen. Uploads compared byte for byte, YouTube's own checks: no issues. The words are in `films/<film>/youtube.json`. The owner answers YouTube's three questions and publishes. |
 | The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
 | GPU footage | Not used. Real photographs, and 3D pictures made on the processor, cost nothing. |
 
@@ -134,9 +135,20 @@ These measure craft, not success. Whether people stay is only known after the up
 - What gets millions of views there on these topics is in Hindi: Columbia and Kalpana Chawla 72, 24 and 11 million, the search for Vikram
   2.8 million. The best English ones had 10,000 to 179,000. So an Indian topic is right, and the language decides how far it goes.
 - YouTube translates the sound of English videos into Hindi, Tamil, Telugu, Bengali and more by itself, free, and for every channel since
-  February 2026. On this channel it is off (looked at on 25 December): Studio, Settings, Channel, Advanced settings, "Automatic dubbing",
-  Enable. With "Manually review dubs before publishing" nothing goes out unheard. The owner decides.
-- A title, a description and a thumbnail in Hindi can be added to each video under "Languages" in Studio. That needs the owner's yes.
+  February 2026. With the owner's yes it is on since 25 December, with "Manually review automatic dubs before publishing". Each voice waits as
+  a draft under "Languages" in Studio until the owner publishes it. Nobody has listened to one yet.
+- Titles and descriptions in Hindi are in all twelve drafts, and Hindi thumbnails in the Columbia and Chandrayaan films. For Challenger and
+  Teton Dam `--thumbnail` draws one; add it when they have a Hindi voice, or the picture promises something the film does not do.
+
+  | Hindi voice | Videos |
+  | --- | --- |
+  | made from our own subtitles | Columbia film and Short 1, Chandrayaan film and Short 2 |
+  | made from what YouTube misheard: do not publish | Columbia Shorts 2 and 3 ("Colombia", and Kalpana Chawla's name is lost), Chandrayaan Short 1 ("breaked") |
+  | none | Challenger and Teton Dam, films and Shorts (uploaded before it was on), and Chandrayaan Short 3 (lost, see below) |
+
+- Changing a video's language to Hindi and back to English threw the voices of Chandrayaan Short 3 away and made a few useless ones from
+  "Hindi". "Not applicable" and back made none within ten minutes on the Challenger Short. The sure way to a good voice is a new upload with
+  the subtitles switched on at once.
 
 ## How to continue
 
@@ -182,9 +194,12 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- Watch Columbia and Chandrayaan with their Shorts, listen to the voice, and say whether they may be uploaded as private drafts.
-- Answer YouTube's two questions (made for children, altered content) on the four drafts of Challenger and Teton Dam, and schedule them.
-- Decide whether automatic dubbing may be switched on (see "Viewers in India"), and whether Hindi titles and descriptions may be added.
+- On each of the twelve drafts: made for children, paid promotion, altered content. Then publish on the dates above.
+- Listen to the Hindi voices in the first row of the table under "Viewers in India", and publish the good ones there.
+- When a Short's question about children is answered, set its film as "Related video" (this chat can do it).
+- The public Vajont film: its subtitles are uploaded but were never switched on, and its Short has only YouTube's own. Both can be put right
+  without a new upload. It is public, so it needs a yes.
+- "Space Disasters" holds the Hartford roof by mistake, and the playlist "kannada hit" is public on the channel. Nothing was changed.
 - Decide what happens to the old Vajont video, now that the new one is public.
 - Photo credits for eleven of the thumbnails belong in those videos' descriptions, because the licences ask for it:
 
