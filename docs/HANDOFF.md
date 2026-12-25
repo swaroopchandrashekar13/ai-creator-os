@@ -142,13 +142,12 @@ These measure craft, not success. Whether people stay is only known after the up
 
   | Hindi voice | Videos |
   | --- | --- |
-  | made from our own subtitles | Columbia film and Short 1, Chandrayaan film and Short 2 |
-  | made from what YouTube misheard: do not publish | Columbia Shorts 2 and 3 ("Colombia", and Kalpana Chawla's name is lost), Chandrayaan Short 1 ("breaked") |
-  | none | Challenger and Teton Dam, films and Shorts (uploaded before it was on), and Chandrayaan Short 3 (lost, see below) |
+  | made from our own subtitles | Columbia and Chandrayaan: both films and all six Shorts. Not yet seen after the change of 16:15 on 25 December: `lbRf9Si-f8Y` and `rvjCK2XcI6U`, because his Chrome no longer answered |
+  | none | Challenger and Teton Dam, films and Shorts, uploaded before it was on. YouTube says it may add voices to older videos by itself. The sure way is a new upload |
 
-- Changing a video's language to Hindi and back to English threw the voices of Chandrayaan Short 3 away and made a few useless ones from
-  "Hindi". "Not applicable" and back made none within ten minutes on the Challenger Short. The sure way to a good voice is a new upload with
-  the subtitles switched on at once.
+- Four Shorts first had voices made from words that YouTube misheard. How to have them made again: set the video language to Hindi, wait until
+  the new rows under "Languages" have settled (within 40 minutes), then set it back to English. The new voices were there 25 to 35 minutes later. Going
+  back too early, or by way of "Not applicable", did nothing, and so did all of it for a video that never had a voice.
 
 ## How to continue
 
@@ -195,7 +194,7 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 ## Waiting for the owner
 
 - On each of the twelve drafts: made for children, paid promotion, altered content. Then publish on the dates above.
-- Listen to the Hindi voices in the first row of the table under "Viewers in India", and publish the good ones there.
+- Listen to the eight Hindi voices (Studio, the video, Languages, Hindi), and publish the good ones there.
 - When a Short's question about children is answered, set its film as "Related video" (this chat can do it).
 - The public Vajont film: its subtitles are uploaded but were never switched on, and its Short has only YouTube's own. Both can be put right
   without a new upload. It is public, so it needs a yes.

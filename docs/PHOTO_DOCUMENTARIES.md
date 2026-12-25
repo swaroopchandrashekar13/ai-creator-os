@@ -124,7 +124,11 @@ What to do in Studio, in the order that worked on 25 December 2026:
 6. The owner answers the questions about children, paid promotion and altered content, listens to the Hindi voice before he publishes it,
    and sets the Short's related video, which needs the answer about children first.
 
-Never delete a translated voice to get a better one: YouTube does not make it again.
+Never delete a translated voice to get a better one: YouTube does not make it again. The way to a new one is in `HANDOFF.md`, "Viewers in India".
+
+Two things in Studio that were left alone. "Quizzes" in the editor needs one right answer and tells the viewer at once, which would give away
+the decision that a film answers minutes later. "Experiments" compares up to three titles or thumbnails, and with the few times the channel
+is shown now it could not tell which one is better.
 
 ## House rules
 
