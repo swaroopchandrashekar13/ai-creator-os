@@ -9,7 +9,7 @@ from statistics import median
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from .. import episode
+from .. import episode, studio_kit
 from ..config import get_settings
 from ..db import AnalyticsSnapshot, Asset, ComplianceReport, Publication, Topic, Video, session
 from ..media import render
@@ -225,7 +225,8 @@ class SEOAgent(Agent[SEOIn, SEOOut]):
         Related video links to set by hand."""
         titles = [_trim(sh["title"], 100) for sh in parts]
         question = series.get("question") or episode.DECIDE_TITLE
-        comment = episode.pinned_comment(titles, long["title"], question)
+        style = series.get("style") or (parts[0].get("style") if parts else None)
+        comment = episode.pinned_comment(titles, long["title"], question, style)
         long = {**long, "series": {"name": series["name"], "hashtag": series["hashtag"], "parts": titles},
                 "pinned_comment": f"{question.rstrip('?')}? Tell us below.\n\nThe Shorts series: " + " / ".join(titles)}
         shorts = []
@@ -361,7 +362,9 @@ class VideoQAAgent(Agent[QAIn, QAOut]):
             ordered = all(spans[i][1] <= spans[i + 1][0] + 0.001 for i in range(len(spans) - 1))
             inside = all(b_ <= dur + 0.05 for _, b_ in spans)
             chk("captions_sync", bool(spans) and ordered and inside, f"{len(spans)} cues, ordered={ordered}, within runtime={inside}")
-        return QAOut(passed=all(c["passed"] for c in checks), checks=checks)
+        # the Fatal Flaws Studio check-film checks: black frames, frozen picture, unreadable captions. They warn, a person decides
+        checks += studio_kit.film_checks(p.video_path, p.captions_path, dur, p.kind)
+        return QAOut(passed=all(c["passed"] for c in checks if c.get("severity") != "warn"), checks=checks)
 
 
 # =========================================================================== Compliance
@@ -401,6 +404,13 @@ class ComplianceAgent(Agent[ComplianceIn, ComplianceOut]):
         d = load_json(p.verified_path)
         unsourced = [f["id"] for f in d["facts"] if not f.get("verification", {}).get("sources")]
         chk("claims_sourced", not unsourced, f"{len(d['facts'])} verified claims; unsourced: {unsourced}")
+        # the Fatal Flaws Studio research-pack ledger and rights list, written beside the run for the owner's review
+        out_dir = run_dir(run_id)
+        (out_dir / "evidence.md").write_text(studio_kit.evidence_ledger(d), encoding="utf-8")
+        (out_dir / "assets.csv").write_text(studio_kit.rights_csv(assets), encoding="utf-8")
+        single = [r["id"] for r in studio_kit.ledger_rows(d) if r["number"] and r["weight"] != "cross-checked"]
+        chk("single_source_numbers", True, (f"{len(single)} numbers rest on one source; check them in evidence.md: {single[:8]}"
+                                            if single else "every number rests on two or more sources"), severity="info")
         md = p.metadata
         if md.get("narration") == "recorded":
             chk("recorded_narration", any(a.provider == "recorded" for a in assets) and

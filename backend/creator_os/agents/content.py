@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from .. import episode
+from .. import episode, studio_kit
 from ..db import ResearchSource, Script, Topic, session
 from ..media.graphics import spec_problems
 from ..providers import research as research_providers
@@ -350,7 +350,23 @@ CHANNEL_DEFAULTS = {"about": "short documentaries", "tone": "clear and factual",
 
 def engineers_cut_prompt(**kw) -> str:
     parts = "\n".join(f"- {k}: {what}" for k, what in episode.PARTS if k != "sources")
-    return ENGINEERS_CUT_PROMPT.format(parts=parts, min_words=episode.WORDS[0], max_words=episode.WORDS[1], **kw)
+    text = ENGINEERS_CUT_PROMPT.format(parts=parts, min_words=episode.WORDS[0], max_words=episode.WORDS[1], **kw)
+    return standalone_series_prompt(text) if studio_kit.standalone() else text
+
+
+CLIFFHANGER_PARTS = '"parts": [{"title": "Story, Part 1/3: Question?", "recap": "", "hook": "...", "lines": ["..."], "cliffhanger": "...?", "fact_ids": ["f1"]}]'
+STANDALONE_PARTS = '"parts": [{"title": "Story: Question?", "hook": "what happened", "lines": ["..."], "payoff": "the answer, as a statement", "fact_ids": ["f1"]}]'
+SERIES_LEAD = "The Shorts series: 3 parts"
+
+
+def standalone_series_prompt(text: str) -> str:
+    """The engineer's cut prompt with the Fatal Flaws Studio Shorts rule (studio_kit.SERIES_RULE) in place of the
+    cliffhanger one: each part opens with what happened and ends on its own answer."""
+    head, lead, _ = text.partition(SERIES_LEAD)
+    if not lead or CLIFFHANGER_PARTS not in head:
+        raise RuntimeError("The engineer's cut prompt changed: update standalone_series_prompt to match")
+    return (head.replace(CLIFFHANGER_PARTS, STANDALONE_PARTS) + SERIES_LEAD + " (2 only if the story is thin) told in order, "
+            "posted on three days in a row, each 25-35 seconds spoken (55-85 words in all). " + studio_kit.SERIES_RULE)
 
 
 def channel_prompt(channel: dict, **kw) -> str:
@@ -527,12 +543,19 @@ def chat_script_brief(verified_path: str, feedback: list[str] | None = None, att
     d = load_json(verified_path)
     if episode_format == episode.ENGINEERS_CUT:
         rules = [r for r in CHAT_SCRIPT_RULES if not r.startswith(("At least 3 sections", "At least 2 Shorts"))] + ENGINEERS_CUT_RULES
+        if studio_kit.standalone():  # the Fatal Flaws Studio rule: every part opens with what happened and stands alone
+            rules = [r for r in rules if not r.startswith("Instead of 'shorts'")] + [
+                "Instead of 'shorts', write 'series': {story, question, parts: [3 parts (2 for a thin story), each {title "
+                "'Story: Question?', hook, lines (2-4 short sentences), payoff, fact_ids}]}. Each part is 55-85 spoken words. "
+                + studio_kit.SERIES_RULE]
         schema = {**{k: v for k, v in CHAT_SCRIPT_SCHEMA.items() if k != "shorts"},
                   "sections": [{"id": "section-id", "part": "moment", "title": "Section title",
                                 "beats": [{"fact_ids": ["f1"], "text": "Spoken narration for this beat."}]}],
                   "series": {"story": "Vajont Dam", "question": "What would you have done?",
                              "parts": [{"title": "Vajont Dam, Part 1/3: Did the Vajont Dam Break?", "recap": "", "hook": "First line",
                                         "lines": ["Spoken line."], "cliffhanger": "An open question?", "fact_ids": ["f1"]}]}}
+        if studio_kit.standalone():
+            schema["series"] = {**schema["series"], "parts": [dict(studio_kit.SERIES_SCHEMA_PART)]}
     else:
         rules, schema = CHAT_SCRIPT_RULES, CHAT_SCRIPT_SCHEMA
     return {

@@ -1,5 +1,6 @@
 """The engineer's cut (Fatal Flaws, strategy v2): 12-20 minute episodes in six parts, each with a three-part
-cliffhanger Shorts series, tested on the Vajont Dam research pack."""
+Shorts series, tested on the Vajont Dam research pack. The series is standalone by default (tests/test_studio_kit.py);
+the tests marked with the `cliffhanger` fixture keep the earlier cliffhanger style working."""
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -13,7 +14,15 @@ from creator_os.db import Video, session
 from creator_os.orchestrator import graph as orch
 from creator_os.youtube import client
 
+import pytest
+
 IST = ZoneInfo("Asia/Kolkata")
+
+
+@pytest.fixture
+def cliffhanger(monkeypatch):
+    monkeypatch.setenv("CREATOR_OS_SHORTS_STYLE", "cliffhanger")
+    reset_settings()
 CUT = {"episode_format": "engineers_cut"}
 
 
@@ -47,7 +56,7 @@ def test_studio_runs_and_older_runs_keep_their_format(monkeypatch):
 
 
 # --------------------------------------------------------------------------- the series and the release plan
-def test_series_titles_end_lines_and_labels():
+def test_series_titles_end_lines_and_labels(cliffhanger):
     part = {"part": 2, "of": 3, "hook": "What moved?", "recap": "The dam held.",
             "lines": ["The slope slid.", "Water rose."], "cliffhanger": "Who saw it?"}
     assert episode.spoken_lines(part) == ["What moved?", "The slope slid.", "The dam held.",
@@ -61,7 +70,7 @@ def test_series_titles_end_lines_and_labels():
     assert episode.series_for("Silver Bridge eyebar") == ("Bridges That Moved", "#BridgesThatMoved")
 
 
-def test_a_series_that_cannot_chain_is_flagged():
+def test_a_series_that_cannot_chain_is_flagged(cliffhanger):
     bad = episode.normalise_series({"story": "X", "parts": [{"title": "X Part 1", "hook": "h", "lines": [], "cliffhanger": "the answer.", "fact_ids": []},
                                                             {"title": "X, Part 2/2: Why?", "hook": "h", "lines": [], "cliffhanger": "Why?", "fact_ids": ["f1"]}]},
                                    {"f1"})
@@ -73,7 +82,7 @@ def test_a_series_that_cannot_chain_is_flagged():
     assert episode.series_problems(None) == ["no Shorts series (3 parts, or 2 for a thin story)"]
 
 
-def test_release_plan_keeps_every_short_linked_to_its_episode():
+def test_release_plan_keeps_every_short_linked_to_its_episode(cliffhanger):
     start = datetime(2026, 12, 29, 20, 30, tzinfo=IST)
     titles = ["V, Part 1/3: A?", "V, Part 2/3: B?", "V, Part 3/3: C?"]
     plan = episode.release_plan("Full episode title", titles, "What would you have done?", start=start)
@@ -107,8 +116,10 @@ def test_the_vajont_pack_makes_an_engineers_cut():
     assert "Wikipedia" not in sources["beats"][0]["text"]
     series = script["series"]
     assert series["hashtag"] == "#WarnedForYears" and [p["part"] for p in series["parts"]] == [1, 2, 3]
-    assert series["parts"][0]["title"] == "Vajont Dam, Part 1/3: Did the Vajont Dam Break?"
-    assert [sh["part"] for sh in script["shorts"]] == [1, 2, 3] and script["shorts"][1]["recap"] == "The dam held."
+    # standalone by default: no part number in the title, no recap, and each part ends on its own answer
+    assert series["parts"][0]["title"] == "Vajont Dam: How Did the Valley Flood If the Dam Held?"
+    assert [sh["part"] for sh in script["shorts"]] == [1, 2, 3] and script["shorts"][1]["recap"] == ""
+    assert script["shorts"][0]["payoff"] == "The dam held. The mountain behind it was the flaw."
     sb = content.StoryboardAgent().run({"script_path": sc.script_path, "verified_path": fc.verified_path}, "t-run")
     q = content.ContentQualityAgent().run({"script_path": sc.script_path, "storyboard_path": sb.storyboard_path,
                                            "min_words": episode.WORDS[0], "episode_format": "engineers_cut"}, "t-run")
@@ -150,17 +161,19 @@ def test_vajont_episode_end_to_end(monkeypatch):
         shorts = sorted((v for v in vids if v.kind == "short"), key=lambda v: v.metadata_["part"])
         for v in vids:
             assert Path(v.path).exists() and v.qa["passed"], v.qa
+            # the check-film warnings are recorded with the QA, and never block on their own
+            assert {"black_frames", "frozen_picture"} <= {c["check"] for c in v.qa["checks"]}
             assert v.compliance["passed"], v.compliance
             assert not v.approved
         assert long_v.duration_s >= episode.LONG_MIN_SECONDS, long_v.duration_s
-        assert [v.metadata_["title"] for v in shorts] == ["Vajont Dam, Part 1/3: Did the Vajont Dam Break?",
-                                                         "Vajont Dam, Part 2/3: Who Saw the Mountain Moving?",
-                                                         "Vajont Dam, Part 3/3: What Happened That Night?"]
+        assert [v.metadata_["title"] for v in shorts] == ["Vajont Dam: How Did the Valley Flood If the Dam Held?",
+                                                         "Vajont Dam: Who Saw the Mountain Moving?",
+                                                         "Vajont Dam: What Happened That Night?"]
         for v in shorts:
             assert v.duration_s <= episode.SHORT_MAX_SECONDS + 1, v.duration_s
             assert "#WarnedForYears" in v.metadata_["description"] and "#Shorts" in v.metadata_["description"]
-            assert v.metadata_["pinned_comment"].startswith("Watch in order:")
-        assert "Next: Vajont Dam, Part 2/3" in shorts[0].metadata_["description"]
+            assert v.metadata_["pinned_comment"].startswith("More from this story:")
+        assert "Next: Vajont Dam: Who Saw" in shorts[0].metadata_["description"]
         assert shorts[2].metadata_["description"].count("From our full video: ") == 1
         long_meta = long_v.metadata_
         assert long_meta["hashtags"][0] == "#WarnedForYears"
@@ -172,8 +185,12 @@ def test_vajont_episode_end_to_end(monkeypatch):
     plan = (run_folder / "release_plan.md").read_text(encoding="utf-8")
     assert plan.count("Related video to the full episode") == 3
     captions = [Path(v.captions_path).read_text(encoding="utf-8") for v in shorts]
-    assert "PART" not in captions[1]  # the label is drawn on screen, not spoken
-    assert "Part 2 tomorrow" in captions[0] and "The dam held" in captions[1] and "The full story is linked below" in captions[2]
+    assert "PART" not in captions[1]
+    # standalone: each part ends on its own answer, with no recap and no promise of another part
+    assert "Vajont Dam held, but the valley" in captions[0] and "The mountain behind it was the flaw" in captions[0]
+    assert not any("tomorrow" in c or "linked below" in c for c in captions)
+    assert "higher than before." in captions[1] and "into the lake." in captions[2]
+    assert (run_folder / "evidence.md").exists() and (run_folder / "assets.csv").exists()
 
     uploads = []
     monkeypatch.setattr(client, "upload_video", lambda vid, path, meta, privacy, publish_at=None, **kw:

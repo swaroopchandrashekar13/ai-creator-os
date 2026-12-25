@@ -716,9 +716,9 @@
     "question": "Would you have emptied the valley, or trusted the 25-metre margin?",
     "parts": [
       {
-        "title": "Vajont Dam, Part 1/3: Did the Vajont Dam Break?",
+        "title": "Vajont Dam, Part 1/3: How Did the Valley Flood If the Dam Held?",
         "recap": "",
-        "hook": "Vajont Dam held. How did the valley flood?",
+        "hook": "Vajont Dam held, but the valley below it flooded.",
         "lines": [
           "A landslide pushed water over the dam.",
           "An entire mountainside slid into the reservoir in less than a minute.",
@@ -731,12 +731,13 @@
           "k7",
           "m2",
           "k9"
-        ]
+        ],
+        "payoff": "The dam held. The mountain behind it was the flaw."
       },
       {
         "title": "Vajont Dam, Part 2/3: Who Saw the Mountain Moving?",
         "recap": "The dam held.",
-        "hook": "Who spotted the danger at Vajont?",
+        "hook": "At Vajont, the mountain moved for years before it fell.",
         "lines": [
           "Geologists identified an ancient landslide beside the reservoir.",
           "In 1960, a crack two and a half kilometres long opened across the slope.",
@@ -748,8 +749,10 @@
           "k1",
           "w4",
           "w5",
-          "w6"
-        ]
+          "w6",
+          "k4"
+        ],
+        "payoff": "Two years later, the lake was filled higher than before."
       },
       {
         "title": "Vajont Dam, Part 3/3: What Happened That Night?",
@@ -767,8 +770,10 @@
           "d3",
           "k4",
           "d5",
-          "d6"
-        ]
+          "d6",
+          "m1"
+        ],
+        "payoff": "At 10:39 that night, the mountain fell into the lake."
       }
     ]
   }
