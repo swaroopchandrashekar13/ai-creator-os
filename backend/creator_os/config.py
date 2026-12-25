@@ -71,9 +71,13 @@ class Settings(BaseSettings):
     seo_brand_suffix: bool = False  # " | <channel name>" at the end of titles; off: it pushed the subject past where search (60) and phones (40) cut titles
 
     # --- episode format (this app's own channel, Fatal Flaws; see creator_os/episode.py) ----
-    # engineers_cut: 12-20 minute episodes in six parts, each with a three-part cliffhanger Shorts series (strategy v2).
+    # engineers_cut: 12-20 minute episodes in six parts, each with a three-part Shorts series (strategy v2; see shorts_style).
     # classic: the earlier 4-6 minute video with 2 standalone Shorts. Studio runs (yt-automation) keep their own format.
     episode_format: str = "engineers_cut"
+    # How the engineer's cut writes its Shorts series (creator_os/studio_kit.py, from the Fatal Flaws Studio plugin):
+    # standalone: each part opens with what happened and answers its own question (57% kept against 14% on this channel).
+    # cliffhanger: the earlier strategy v2 parts, with a recap, an open question at the end and "Part n tomorrow".
+    shorts_style: str = "standalone"
     episode_days: str = "tue,fri"  # the fixed publishing days the release plan uses
     episode_time: str = "20:30"  # 24-hour time on those days
     episode_timezone: str = "Asia/Kolkata"

@@ -1,5 +1,25 @@
 # Development log
 
+## 2026-12-25: Fatal Flaws Studio's rules in the pipeline; standalone Shorts by default
+
+The Fatal Flaws Studio plugin (1.1.0) holds the channel's production playbook as skills. `studio_kit.py` runs four of them
+on every video. See docs/STUDIO_KIT.md.
+
+- **shorts-series:** the engineer's cut's Shorts series is now standalone by default (`CREATOR_OS_SHORTS_STYLE`). Each part
+  opens with what happened and answers its own question; no recap, no open question at the end, no "Part n tomorrow";
+  titles "Story: Question?". Shorts that opened with the event kept 57% of viewers against 14% for ones that opened on a
+  setup or recap (docs/FATAL_FLAWS_28_DAYS.md). The script prompt and the chat brief carry the rule; the quality gate and
+  the Shorts step check it. A series keeps the style it was written in, so runs already under way don't change. The
+  Vajont pack's series has new hooks and endings that follow the rule.
+- **research-pack:** Compliance writes `evidence.md` (every claim, its sources, and the numbers that rest on one source)
+  and `assets.csv` (every file and its licence) in the run folder, and reports the single-source numbers.
+- **check-film:** Video QA adds black frames, frozen picture and caption readability (too fast, too brief, overlapping,
+  past the end). They are warnings: they're recorded and shown, and never fail QA on their own.
+- **thumbnail-lab:** each thumbnail also gets 320 and 160 px previews in `thumbnails/phone/`, and the headline is checked
+  for 1-5 words, 38 characters and absolute claims (notes only).
+- Tests: `tests/test_studio_kit.py` (20); the engineer's cut tests now expect standalone parts, and the cliffhanger ones run
+  with that style set.
+
 ## 2026-12-20: the engineer's cut and three-part Shorts series (growth strategy v2, Fatal Flaws)
 
 Fatal Flaws' Shorts brought about 99% of its ~6,500 views but almost no subscribers, and its 4-minute videos can't earn

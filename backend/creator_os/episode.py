@@ -5,9 +5,12 @@ One long documentary of 12-20 minutes in six parts, and a three-part Shorts seri
 * Six parts, in this order: the decisive moment (the number or decision, in the first 30 seconds), the mechanism
   (a diagram or a simple calculation), the warnings (who saw it coming and how they were overruled), "what would you
   have done?" (a pause for the viewer), what changed, and the sources on screen.
-* Shorts: Part 1, 2 and 3, each 25-35 seconds, posted on three days in a row. Each opens with a hook and answer.
-  The recap follows that answer. Every part ends on a new question, then "Part n tomorrow" or, on the last part, "The full
-  story is linked below." Titles read "Story, Part 2/3: Question?" and every part carries the series hashtag.
+* Shorts: Part 1, 2 and 3, each 25-35 seconds, posted on three days in a row, every part with the series hashtag.
+  How they are written follows the shorts_style setting (studio_kit.py, from the Fatal Flaws Studio plugin):
+  - standalone (default): each part opens with what happened, answers its own question and ends on that answer.
+    No recap, no "Part n tomorrow". Titles read "Story: Question?".
+  - cliffhanger (the earlier format): hook and answer, then a recap, then a new open question and "Part n tomorrow" or,
+    on the last part, "The full story is linked below." Titles read "Story, Part 2/3: Question?".
 * Related video links lead directly to the full episode. YouTube has no API for
   them, so the release plan lists them for the owner to set in Studio by hand, day by day.
 
@@ -18,6 +21,7 @@ import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from . import studio_kit
 from .config import get_settings
 
 ENGINEERS_CUT = "engineers_cut"
@@ -61,6 +65,14 @@ RESEARCH_BRIEF = (
 )
 
 PART_TITLE = re.compile(r"^(?P<story>.+?), Part (?P<n>\d)/(?P<of>\d): (?P<q>.+\?)$")
+STANDALONE_TITLE = re.compile(r"^(?P<story>[^:?]+): (?P<q>.+\?)$")
+
+
+def title_question(title: str) -> str:
+    """The question in a part's title, in either style, or the title itself."""
+    t = str(title or "").strip()
+    m = PART_TITLE.match(t) or STANDALONE_TITLE.match(t)
+    return m.group("q") if m else t
 
 
 def episode_format(params: dict | None) -> str:
@@ -85,7 +97,10 @@ def series_for(text: str) -> tuple[str, str]:
     return DEFAULT_SERIES
 
 
-def end_line(n: int, of: int) -> str:
+def end_line(n: int, of: int, style: str | None = None) -> str:
+    """What the app adds after a part's last line: nothing for a standalone part, which ends on its answer."""
+    if studio_kit.standalone(style):
+        return ""
     return "The full story is linked below." if n >= of else f"Part {n + 1} tomorrow."
 
 
@@ -93,16 +108,22 @@ def part_label(n: int, of: int) -> str:
     return f"PART {n} OF {of}"
 
 
-def part_title(story: str, n: int, of: int, question: str) -> str:
+def part_title(story: str, n: int, of: int, question: str, style: str | None = None) -> str:
     q = " ".join(str(question or "").split()).rstrip(" ?.") + "?"
-    return f"{story.strip()}, Part {n}/{of}: {q[:1].upper()}{q[1:]}"
+    q = f"{q[:1].upper()}{q[1:]}"
+    if studio_kit.standalone(style):
+        return f"{story.strip()}: {q}"
+    return f"{story.strip()}, Part {n}/{of}: {q}"
 
 
 def spoken_lines(part: dict) -> list[str]:
     """Deliver the first answer before the recap, including when the viewer starts on part three."""
     n, of = int(part.get("part") or 1), int(part.get("of") or 3)
     body = part.get("lines") or []
-    out = [part.get("hook"), *body[:1], part.get("recap") if n > 1 else None, *body[1:], part.get("cliffhanger"), end_line(n, of)]
+    if studio_kit.standalone(part.get("style")):  # what happened, the answer, and an ending that answers it: nothing borrowed from other parts
+        out = [part.get("hook"), *body, part.get("payoff") or part.get("cliffhanger")]
+        return [" ".join(str(x).split()) for x in out if x and str(x).strip()]
+    out = [part.get("hook"), *body[:1], part.get("recap") if n > 1 else None, *body[1:], part.get("cliffhanger"), end_line(n, of, part.get("style"))]
     return [" ".join(str(x).split()) for x in out if x and str(x).strip()]
 
 
@@ -115,39 +136,50 @@ def normalise_series(series: dict | None, verified_ids: set[str], story: str = "
     of = len(parts)
     story = str(series.get("story") or story or "").strip()
     out = []
+    style = studio_kit.shorts_style()
+    alone = studio_kit.standalone(style)
     for i, p in enumerate(parts, 1):
-        m = PART_TITLE.match(str(p.get("title") or "").strip())
+        m = PART_TITLE.match(str(p.get("title") or "").strip()) or STANDALONE_TITLE.match(str(p.get("title") or "").strip())
         question = m.group("q") if m else str(p.get("question") or p.get("title") or p.get("cliffhanger") or "").split(":")[-1]
         out.append({
-            "part": i, "of": of,
-            "title": part_title(m.group("story") if m else story, i, of, question) if (story or m) else str(p.get("title") or ""),
-            "recap": " ".join(str(p.get("recap") or "").split()) if i > 1 else "",
+            "part": i, "of": of, "style": style,
+            "title": part_title(m.group("story") if m else story, i, of, question, style) if (story or m) else str(p.get("title") or ""),
+            "recap": " ".join(str(p.get("recap") or "").split()) if i > 1 and not alone else "",
             "hook": " ".join(str(p.get("hook") or "").split()),
             "lines": [" ".join(str(x).split()) for x in p.get("lines") or [] if str(x).strip()],
             "cliffhanger": " ".join(str(p.get("cliffhanger") or "").split()),
+            # standalone parts end on their answer; a writer that sent only a cliffhanger keeps it, and
+            # series_problems says why an open question won't do there
+            "payoff": " ".join(str(p.get("payoff") or p.get("cliffhanger") or "").split()),
             "fact_ids": [f for f in p.get("fact_ids") or [] if f in verified_ids],
         })
     name, tag = series.get("name"), series.get("hashtag")
     if not (name and tag):
         name, tag = series_for(f"{story} {series.get('topic', '')}")
-    return {"story": story, "name": name, "hashtag": tag if str(tag).startswith("#") else f"#{tag}",
+    return {"story": story, "name": name, "style": style, "hashtag": tag if str(tag).startswith("#") else f"#{tag}",
             "question": " ".join(str(series.get("question") or DECIDE_TITLE).split()), "parts": out}
 
 
 def series_problems(series: dict | None) -> list[str]:
-    """What keeps a Shorts series from working as a chain of cliffhangers."""
+    """What keeps a Shorts series from working: as standalone Shorts (the default) or as a chain of cliffhangers."""
     if not series or not series.get("parts"):
         return ["no Shorts series (3 parts, or 2 for a thin story)"]
     parts = series["parts"]
     out = []
+    alone = studio_kit.standalone(series.get("style"))
     if not 2 <= len(parts) <= 3:
         out.append(f"the Shorts series needs 2 or 3 parts (has {len(parts)})")
     for p in parts:
         n = p["part"]
-        if not PART_TITLE.match(p.get("title") or ""):
-            out.append(f"part {n} title must read 'Story, Part {n}/{p['of']}: Question?'")
-        if n > 1 and not p.get("recap"):
-            out.append(f"part {n} needs a one-line recap of the part before")
+        if alone:
+            if not STANDALONE_TITLE.match(p.get("title") or "") or PART_TITLE.match(p.get("title") or ""):
+                out.append(f"part {n} title must read 'Story: Question?' (no part number: it stands alone)")
+            out += studio_kit.standalone_problems(p)
+        else:
+            if not PART_TITLE.match(p.get("title") or ""):
+                out.append(f"part {n} title must read 'Story, Part {n}/{p['of']}: Question?'")
+            if n > 1 and not p.get("recap"):
+                out.append(f"part {n} needs a one-line recap of the part before")
         if not p.get("hook"):
             out.append(f"part {n} needs a hook")
         first = (p.get("lines") or [""])[0].strip()
@@ -157,7 +189,7 @@ def series_problems(series: dict | None) -> list[str]:
             out.append(f"part {n} restarts the setup after the hook. Show the action or answer first.")
         elif len(f"{p.get('hook', '')} {first}".split()) > 18:
             out.append(f"part {n} needs the hook and first answer within 18 words")
-        if not str(p.get("cliffhanger") or "").endswith("?"):
+        if not alone and not str(p.get("cliffhanger") or "").endswith("?"):
             out.append(f"part {n} must end on an open question")
         if not p.get("fact_ids"):
             out.append(f"part {n} must cite at least one verified fact")
@@ -171,14 +203,18 @@ def as_shorts(series: dict | None) -> list[dict]:
     """The series as the pipeline's Shorts plans (title, hook, fact_ids, lines, payoff), with the series fields kept."""
     if not series:
         return []
-    return [{"title": p["title"], "hook": p["hook"], "fact_ids": p["fact_ids"], "lines": p["lines"], "payoff": p["cliffhanger"],
+    payoff = "payoff" if studio_kit.standalone(series.get("style")) else "cliffhanger"
+    return [{"title": p["title"], "hook": p["hook"], "fact_ids": p["fact_ids"], "lines": p["lines"], "payoff": p.get(payoff) or p["cliffhanger"],
              "part": p["part"], "of": p["of"], "recap": p["recap"], "cliffhanger": p["cliffhanger"],
-             "series": series["name"], "hashtag": series["hashtag"], "story": series["story"]} for p in series["parts"]]
+             "series": series["name"], "hashtag": series["hashtag"], "story": series["story"],
+             "style": series.get("style") or studio_kit.shorts_style()} for p in series["parts"]]
 
 
-def pinned_comment(part_titles: list[str], long_title: str, question: str) -> str:
+def pinned_comment(part_titles: list[str], long_title: str, question: str, style: str | None = None) -> str:
     """The order of the series and the episode's question (YouTube's API can post a comment but not pin it)."""
     order = "\n".join(f"{i}. {t}" for i, t in enumerate(part_titles, 1))
+    if studio_kit.standalone(style):  # each part stands alone, so there's no order to watch them in
+        return f"More from this story:\n{order}\nFull episode: {long_title}\n\n{question.rstrip('?')}?"
     return f"Watch in order:\n{order}\n{len(part_titles) + 1}. Full episode: {long_title}\n\n{question.rstrip('?')}?"
 
 

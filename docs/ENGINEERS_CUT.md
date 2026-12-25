@@ -26,6 +26,11 @@ asks for at least 40 facts. Video QA fails a rendered episode under 10 minutes.
 
 ## The Shorts series
 
+**Since 25 Dec 2026 the parts are standalone by default** (`CREATOR_OS_SHORTS_STYLE=standalone`; see
+[STUDIO_KIT.md](STUDIO_KIT.md)): each part opens with what happened, answers its own question and ends on that answer, with
+no recap, no open question at the end and no "Part n tomorrow", and titles read "Story: Question?". The cliffhanger
+format below is still there with `CREATOR_OS_SHORTS_STYLE=cliffhanger`. A series keeps the style it was written in.
+
 Three parts (two for a thin story), each 25-35 seconds, posted on three days in a row:
 
 | Part | What it tells | Opens with | Ends with |

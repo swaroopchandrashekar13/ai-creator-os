@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from .. import episode
+from .. import episode, studio_kit
 from ..config import get_settings
 from ..db import Asset, Channel, session
 from ..media import graphics, render, sfx
@@ -319,7 +319,10 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
             sdir = run_dir(run_id) / "shorts" / f"short_{k + 1}"
             # fit to length: drop trailing lines (or facts) until the Short fits
             recap = series and plan["part"] > 1 and plan.get("recap")
-            tail = [episode.end_line(plan["part"], plan["of"])] if series else []
+            tail = [x for x in [episode.end_line(plan["part"], plan["of"], plan.get("style"))] if x] if series else []  # none for standalone parts
+            if series and studio_kit.standalone(plan.get("style")) and (why := studio_kit.standalone_problems(plan)):
+                rejected.append({"title": plan.get("title"), "reason": "; ".join(why)})
+                break  # a part that can't stand alone stops the series here; the check below says why
             while True:
                 body = spoken or [beats.get(f) or facts[f].get("narration") or facts[f]["claim"] for f in ids]
                 lines = [plan["hook"], *body, plan["payoff"]]
@@ -381,7 +384,7 @@ class ShortsGenerationAgent(Agent[ShortsIn, ShortsOut]):
             _asset(run_id, "video", out, "ffmpeg", graphics.LICENSE, video_kind="short")
             made.append({"path": str(out), "captions_path": str(srt), "title": plan["title"], "hook": plan["hook"], "payoff": plan["payoff"],
                          "fact_ids": ids, "duration_s": round(total, 2), "standalone_check": {"hook": True, "payoff": True, "facts": len(ids)},
-                         **({key: plan.get(key) for key in ("part", "of", "recap", "cliffhanger", "series", "hashtag", "story")} | {"end_line": tail[0]}
+                         **({key: plan.get(key) for key in ("part", "of", "recap", "cliffhanger", "series", "hashtag", "story", "style")} | {"end_line": tail[0] if tail else ""}
                             if series else {})})
         if series and len(made) < len(plans):
             raise NonRetryable(f"The Shorts series is missing part {len(made) + 1} of {len(plans)}, so it can't chain: {rejected}")
@@ -432,8 +435,8 @@ def short_visuals(plan: dict, ids: list[str], facts: dict, beats: dict, board: l
         return max(options, key=lambda d: len(terms & texts[id(d)]), default=None)
 
     title = re.sub(r"\s*#\w+", "", plan["title"]).strip()
-    if plan.get("part") and (match := episode.PART_TITLE.match(title)):
-        title = match.group("q")
+    if plan.get("part"):
+        title = episode.title_question(title)
     prompt = f"{title} {plan['hook']}"
     hook = near(prompt, free + [d for d in drawings if d in used])
     if hook and not _visual_terms(prompt) & texts[id(hook)]:
@@ -465,6 +468,8 @@ class ThumbIn(BaseModel):
 class ThumbOut(BaseModel):
     long_variants: list[str]
     headline: str
+    phone_previews: list[str] = Field(default_factory=list)  # each variant at 320 and 160 px wide, as phones show them
+    headline_notes: list[str] = Field(default_factory=list)  # the thumbnail-lab rules the headline breaks, for the owner
 
 
 class ThumbnailGenerationAgent(Agent[ThumbIn, ThumbOut]):
@@ -501,7 +506,9 @@ class ThumbnailGenerationAgent(Agent[ThumbIn, ThumbOut]):
                 out.append(str(path))
         else:
             out = render_thumbnail_variants(run_id, headline, p.storyboard_path, alternate=script.get("alternate", ""))
-        return ThumbOut(long_variants=out, headline=headline)
+        # Fatal Flaws Studio thumbnail-lab: judge each option at phone size, and flag headlines that break its rules
+        notes = studio_kit.headline_problems(headline) if not script.get("cover_art") else []
+        return ThumbOut(long_variants=out, headline=headline, phone_previews=studio_kit.phone_previews(out), headline_notes=notes)
 
 
 def render_thumbnail_variants(run_id: str, headline: str, storyboard_path: str, record_assets: bool = True, alternate: str = "") -> list[str]:
