@@ -207,7 +207,7 @@ class SupertonicVoice(Voice):
     tells = True
     hurries = False
     credit = "Voice: Supertonic 2 by Supertone (Open RAIL-M), two of its voices blended."
-    PACES = (0.97, 0.955, 0.985, 0.94, 1.0, 0.925)
+    PACES = (1.04, 1.025, 1.055, 1.01, 1.07, 0.995)
 
     def __init__(self, model: Path | None = None, blend: dict[str, float] | None = None):
         from . import models
@@ -453,10 +453,12 @@ def _faded(a: np.ndarray, sr: int, ms: float = 8) -> np.ndarray:
 
 
 LEVEL = 0.10  # how loud a passage is on average
-TOLD = 2  # change it when tell() below changes: then every passage is told again
-FEW, WEIGHTY = 13, 0.94  # a passage of so few words stands alone because it matters: said a little slower
+TOLD = 3  # change it when tell() below changes: then every passage is told again
+FEW, WEIGHTY = 13, 0.95  # a passage of so few words stands alone because it matters: said a little slower
 AT_ONCE = 260  # letters: longer passages are told in two goes
-WITHIN, AFTER_LINE = (0.30, 0.80), (0.20, 0.40)  # a pause as he made it, kept between these: inside a line; after one, where the script adds its own
+WITHIN, AFTER_LINE = (0.25, 0.60), (0.12, 0.30)  # a pause as he made it, kept between these: inside a line; after one, where the script adds its own
+BRISK = {"supertonic": 0.72}  # the scripts' pauses were written for a voice without any of its own; he brings his, so he gets less
+LONG = 2.0  # seconds: a pause from here on is for a picture, a clock or the names of the dead, and stays as it is written
 LEAD_IN, BETWEEN = 6, 0.42  # words of the last sentence that lead into the next one; seconds between two sentences
 SENTENCE, COMMA, NOWHERE = (0.36, 0.60), (0.0, 0.28), (0.0, 0.14)  # shortest and longest pause, in seconds
 ONSET = 90  # milliseconds before a word that are never cut
@@ -812,7 +814,7 @@ def timeline(takes: Sequence[Take], lead: float = 0.35) -> dict:
         t = math.ceil(t * FPS - 1e-6) / FPS
         lines.append({"id": x.line.id, "start": round(t, 4), "end": round(t + x.seconds, 4), "caption": x.line.caption or x.line.text,
                       "words": x.words, "audio": str(x.audio), "voice": x.voice})
-        t += x.seconds + x.line.pause
+        t += x.seconds + x.line.pause * (BRISK.get(x.voice, 1.0) if x.line.pause < LONG else 1.0)
     return {"lines": lines, "total": round(t, 3)}
 
 
