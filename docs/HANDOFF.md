@@ -21,6 +21,25 @@ only its finished file exists. How the uploads are done: [studio-upload/README.m
 
 Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 
+## The second voice is public since 27 December 2026, 5 am
+
+The owner liked the "Voice review" copies (another synthetic voice, uploaded by another tool on 26 December; which voice it is, nobody has written down) and asked to make them the public ones, with
+proper titles, the old ones private and the Shorts linked to the right films. Done, nothing was deleted:
+
+- **23 films** have a new address. Title, text, tags, thumbnail and playlists moved over, the old voice's name taken out, the thumbnail's photographer named where the licence asks for it. Old and new:
+  Hubble `x3_P3fWtgb8` `ZEdBwBi_c1A`, cholera map `fKt5EdzU4jw` `yxP25mEhPWw`, Tacoma `DMuV-zKTnL4` `DwBmdUFqGaA`, Hyatt `8eYZsgEY8zk` `pzGt890cRWg`, Ariane `yhH-MhNlWA0` `Yp-P0ZezmqI`,
+  Comet `pS9NV5J7rk8` `fzXF20GSAL4`, Therac `LQWD6m0d6Jg` `JIyzGdKRcP4`, Silver Bridge `OkRfiHvIOPY` `nvFkyVUNfB8`, Quebec `_xpwrgW2ZYU` `CO18u0glujs`, Citicorp `9t4VBsC2P4A` `pG1rH-9DGyU`,
+  Tay `ZACkpoklaxk` `1Bqhegnsxpk`, Millennium `WoxNulTCRhY` `cRGZ0XZRklY`, Apollo 13 `IXCxfYBLiRw` `9pVJNax6drg`, Ronan Point `fPZEulTCYFM` `JaYGaLTP9rs`, Malpasset `feV8iiduglk` `GUOVe3NiRdo`,
+  Sayano `aDmX8t6gJKY` `nQFJfoHk0Q8`, Kemper `jQ8YyBvjIN8` `aqndl04--zA`, Hartford `LC2cdGefTMk` `51w8YJfOHXg`, Banqiao `aWnkuQhoyCE` `lP8f0j_sAAY`, Vajont `yiAnnlA5X2k` `JrHSO1DsGlc`,
+  Challenger `FL0K81I4Mto` `8XzJ6cpzU80`, Teton `RlOphvlWxuI` `GgzDIgePA48`, Columbia `ATXt0eTjt10` `6J0bYhsmdX4`.
+- **28 Shorts** too: the three he had already published, and all that had fewer than ten views. The other 33 public Shorts still have the first voice. They hold about 10,200 of the channel's views,
+  and views of private videos do not count towards earning money, so they stay until he says otherwise. All public Shorts link to the new film, except the first three about Oroville, whose film is not up yet.
+- Private without a copy, because a newer film replaces them: the first Mars film `BltM7zp8qdM` and the first Chandrayaan voice `9pu0jFMjTfs`.
+- Seven copies stay private and unused, their films were made again: `UcsfP-MnIWg`, `dcxvavXdDts`, `cZ_ZONrMibM`, `KcxqQJ0CjzM`, `73zYW0z0zsY`, `LVm8dnD439M`, `2ipRwR6IHbM`.
+- End screens with the next film are on Mars, Chandrayaan, Six Tricks, Fly or Wait, Vajont, Challenger, Teton Dam and Columbia. "Hartford" is now in "Building Collapses".
+- The other tool answered "altered content: yes" on all its uploads. The four remakes had no answer before; that answer is the owner's to check.
+- Public now: 27 films and 61 Shorts. How it was done: [studio-upload/README.md](studio-upload/README.md), "A new version of a video that is online".
+
 ## Where things stand
 
 | What | State |
@@ -29,7 +48,6 @@ Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 | Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
 | Challenger, Teton Dam, Columbia, Chandrayaan, the films | Published by the owner on 25 December: `FL0K81I4Mto` (6:00), `RlOphvlWxuI` (6:04), `ATXt0eTjt10` (6:28), `9pu0jFMjTfs` (6:37). |
 | Their Shorts | Public since 25 December, with the first voice, 475 views together a day later: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI` (128), `gpAZ66E_A5g`, `lbRf9Si-f8Y` (225), Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. Told again on 26 December by David (Teton Dam) and Samayra, same pictures and facts, private drafts: Teton Dam `nrWpMlEgmjc`, Columbia 1 `XAJZYzIvbIs` and 2 `ccmYIx7CuNw`. Columbia 3 and Chandrayaan 1 to 3 wait for the daily limit. If the owner publishes one, its first version has to go private first, or the Short is there twice. The Challenger Short was not made again, "10 Toppers on a Poster" tells the same case better. |
-| Other things on the channel | 87 private videos called "Voice review ...", copies of 30 films and 57 Shorts with another synthetic voice, uploaded on 26 December by another tool. |
 | Set to private with his yes on the evening of 26 December, nothing deleted | The first versions of Vajont `uS53TSRMxJw`, Columbia `dhXmfYppk-M`, Teton Dam `igAQs6w8vFw` and Challenger `5HJ48qk9wUU`, and the second copy of "The Map That Stopped an Epidemic" `yqLeonpcANg`. On 27 December the first Oroville film `kywZXr2SIhU`: 5 views in six days, 23 seconds on average. 25 long videos are public. Fifteen older Shorts point to the new films. |
 | Mars Climate Orbiter, Shorts | None of its own. The owner has a series of three from another tool: "Signal Lost" (`PpTAsrMAs8Y`, private draft), "Thruster Error" and "Last Correction" (files not found yet). |
 | Narrators | Chosen by the owner on 26 December: **David** and **Samayra**, two voices of the ElevenLabs library, on his Starter plan (about 35,600 letters a month; a film is about 4,700, and until the launch discount ends half of that is charged). She tells the films about India, he the others. How: `--script-for-narrator`, each act through the connector with `eleven_v4`, download, `--performance FOLDER`, make the film. |
@@ -283,14 +301,15 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - Fourteen private drafts: made for children, paid promotion, altered content. Then the end screens and related videos can follow, and he publishes.
 - Posts on Reddit: the texts are in his Claude project. This chat cannot open Reddit; he posts them himself, one group at a time, saying that it is his own video.
 - The new versions of the older Shorts: use them instead of the public ones or not.
-- What the 87 "Voice review" copies are for, and whether they can go.
+- Which voice the other tool used for the copies that are public now: some voices ask for a credit.
+- Whether the 33 Shorts with ten and more views get their new voice too.
 - Parts 2 and 3 of the Mars Shorts, as MP4 files.
 - On each draft: made for children, paid promotion, altered content. Then publish.
 - Listen to the eight Hindi voices (Studio, the video, Languages, Hindi), and publish the good ones there.
 - When a Short's question about children is answered, set its film as "Related video" (this chat can do it).
 - The public Vajont film: its subtitles are uploaded but were never switched on, and its Short has only YouTube's own. Both can be put right
   without a new upload. It is public, so it needs a yes.
-- "Space Disasters" holds the Hartford roof by mistake, and the playlist "kannada hit" is public on the channel. Nothing was changed.
+- The playlist "kannada hit" is public on the channel. Nothing was changed.
 - Oroville: publish it after or together with "This Video Will Trick You 6 Times", because it ends with "the next film will trick you six more times".
 - The first Oroville Shorts stay public by his rule (only what has a single digit of views goes): `x6cJxkBFrQ8` 116 views, `KFS2qA1ekck` 47, `36lPUMpaaZM` 92. Their related video is the private film, so
   viewers see no link. When the new film is public: set it as their related video, and put its title and address into the line "From our full video: ..." of their descriptions.

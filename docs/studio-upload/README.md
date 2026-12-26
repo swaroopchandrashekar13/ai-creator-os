@@ -29,3 +29,19 @@ Tab A is `/channel/ID/videos/upload` and stays open. Tab B walks from one `/vide
 - Don't press Return when `ffGo` said that a piece is missing: the focus is then on the file input, and Return opens a file window on the owner's screen.
 - One script call may take 45 seconds and return strings of 1,000 characters.
 - The first three hashtags of a description stand above the title. They must not give away a test: "#Challenger" had to go from the balloon film.
+
+## A new version of a video that is online
+
+YouTube cannot exchange the file of a video, so a new version is a new address. `swap.js` moves everything else over. After the owner's yes, for the videos he named:
+
+1. Keep in `localStorage`: `swLib` (the file), `swMap` ({old address: new address}), `swFilm` ({address: title} of the public films) and `swOldT` ({title of a film that is gone: address of
+   the new one}); the thumbnails in the cache `sw` as `/sw/OLD.jpg`. Load `swLib` on every page with a script element and a Trusted Types policy.
+2. On the page of the old video: `await sw.read()`. On the page of the new one: `await sw.write(OLD, true)` (without `true` for a Short), the Return key, `await sw.finish(OLD, 'Public')`
+   or, for a Short, `await sw.done(OLD, FILM)`. It saves only when the page holds exactly what was meant.
+3. Films first, then the Shorts: a Short that stays gets `await sw.relink(FILM)`. Without it viewers see no link, because its film is private now.
+4. **Look at Languages.** YouTube translates a title once, about when it is uploaded, and does not do it again: the videos that were uploaded as "Voice review ..." were still called that in up to
+   20 languages, Hindi among them. `await sw.wipe()` on `/video/ID/translations` takes these away; three videos in one go, more makes the browser tool give up.
+5. The old ones to private in the content list: tick, Edit, Visibility, Update videos. The list changes its order afterwards, so read it again before the next round.
+6. The end screen: `await sw.end(SOURCE, 'words of its title')`, `await sw.endFilm(NEXT)`, Save.
+
+52 pages like this took two and a half hours on 27 December 2026.
