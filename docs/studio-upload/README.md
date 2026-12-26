@@ -24,7 +24,8 @@ Tab A is `/channel/ID/videos/upload` and stays open. Tab B walks from one `/vide
 
 ## What to know
 
-- YouTube stops with "Daily upload limit reached" and lets you go on after 24 hours. On 26 December that came after 14 uploads through Studio; another tool had put up 87 the same day.
+- YouTube stops with "Daily upload limit reached" and lets you go on after 24 hours. On 26 December that came after 14 uploads through Studio; another tool had put up 87 the same day,
+  so about 100 in all. When they went up can be read in the content list: `document.querySelector('ytcp-video-row').video.timeCreatedSeconds`. A refused upload leaves no draft.
 - Don't press Return when `ffGo` said that a piece is missing: the focus is then on the file input, and Return opens a file window on the owner's screen.
 - One script call may take 45 seconds and return strings of 1,000 characters.
 - The first three hashtags of a description stand above the title. They must not give away a test: "#Challenger" had to go from the balloon film.

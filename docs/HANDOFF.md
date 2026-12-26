@@ -1,6 +1,6 @@
 # Handoff: Fatal Flaws remakes
 
-Read this first in a new chat. Updated 26 December 2026. Each branch builds on the one before, so the last one has everything:
+Read this first in a new chat. Updated 27 December 2026. Each branch builds on the one before, so the last one has everything:
 `feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`.
 
 ## The direction since 26 December: the viewer makes the mistake first
@@ -13,7 +13,7 @@ has seen one yet. What it rests on is under "What people watch".
 | --- | --- | --- |
 | `films/tricks`, "This Video Will Trick You 6 Times. Can You Find the 6th?" | 6:15, David | film `fX4uT0n_xac`; Shorts 1 to 5: `1IqRmpFXtFw`, `JQ7agmFBkGc`, `BvDqcFNfCQc`, `5itcpliIL3A`, `p9xVvC1auzw` |
 | `films/balloon`, "Fly or Wait? Decide Before I Tell You What This Really Is" | 4:11, Samayra | film `KuezANA9_kI`; Shorts `dKnr6sp5ukQ` ("You Have 5 Seconds") and `mtiu_qejsXU` ("10 Toppers on a Poster", for viewers in India) |
-| `films/oroville`, "Nobody in the Room Disagreed. Then 188,000 People Had to Leave" | 5:15, David | not uploaded. The first of the old films that is made again in the new way, with three Shorts (0:49, 0:48, 0:42). Sent to the owner for his review |
+| `films/oroville`, "Nobody in the Room Disagreed. Then 188,000 People Had to Leave" | 5:15, David | not uploaded. The first of the old films that is made again in the new way, with three Shorts (0:49, 0:48, 0:42). "This looks good" (27 December, 1:25 am); goes up as private drafts as soon as YouTube's limit is over, Sunday from about 1:20 pm |
 
 All with title, text, tags, subtitles switched on and Hindi title and text, the films with thumbnail and playlists. The owner answers YouTube's three questions; after that the
 end screens and the related videos can be set. Number 1 of the Six Tricks Shorts, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository;
@@ -30,7 +30,7 @@ Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 | Challenger, Teton Dam, Columbia, Chandrayaan, the films | Published by the owner on 25 December: `FL0K81I4Mto` (6:00), `RlOphvlWxuI` (6:04), `ATXt0eTjt10` (6:28), `9pu0jFMjTfs` (6:37). |
 | Their Shorts | Public since 25 December, with the first voice, 475 views together a day later: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI` (128), `gpAZ66E_A5g`, `lbRf9Si-f8Y` (225), Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. Told again on 26 December by David (Teton Dam) and Samayra, same pictures and facts, private drafts: Teton Dam `nrWpMlEgmjc`, Columbia 1 `XAJZYzIvbIs` and 2 `ccmYIx7CuNw`. Columbia 3 and Chandrayaan 1 to 3 wait for the daily limit. If the owner publishes one, its first version has to go private first, or the Short is there twice. The Challenger Short was not made again, "10 Toppers on a Poster" tells the same case better. |
 | Other things on the channel | 87 private videos called "Voice review ...", copies of 30 films and 57 Shorts with another synthetic voice, uploaded on 26 December by another tool. |
-| Set to private with his yes on the evening of 26 December, nothing deleted | The first versions of Vajont `uS53TSRMxJw`, Columbia `dhXmfYppk-M`, Teton Dam `igAQs6w8vFw` and Challenger `5HJ48qk9wUU`, and the second copy of "The Map That Stopped an Epidemic" `yqLeonpcANg`. 26 long videos are public. Fifteen older Shorts point to the new films. |
+| Set to private with his yes on the evening of 26 December, nothing deleted | The first versions of Vajont `uS53TSRMxJw`, Columbia `dhXmfYppk-M`, Teton Dam `igAQs6w8vFw` and Challenger `5HJ48qk9wUU`, and the second copy of "The Map That Stopped an Epidemic" `yqLeonpcANg`. On 27 December the first Oroville film `kywZXr2SIhU`: 5 views in six days, 23 seconds on average. 25 long videos are public. Fifteen older Shorts point to the new films. |
 | Mars Climate Orbiter, Shorts | None of its own. The owner has a series of three from another tool: "Signal Lost" (`PpTAsrMAs8Y`, private draft), "Thruster Error" and "Last Correction" (files not found yet). |
 | Narrators | Chosen by the owner on 26 December: **David** and **Samayra**, two voices of the ElevenLabs library, on his Starter plan (about 35,600 letters a month; a film is about 4,700, and until the launch discount ends half of that is charged). She tells the films about India, he the others. How: `--script-for-narrator`, each act through the connector with `eleven_v4`, download, `--performance FOLDER`, make the film. |
 | Mars told by David (5:37), Chandrayaan told by Samayra (5:37) | Uploaded on 26 December as private drafts, `gim8p88T7eA` and `rBJAzPwBjbo`, with everything typed in. Open until the owner has answered YouTube's three questions: end screens, and the Mars Short `PpTAsrMAs8Y` pointing to the new film instead of `BltM7zp8qdM`. The public Chandrayaan video still has the first voice. |
@@ -291,7 +291,9 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - The public Vajont film: its subtitles are uploaded but were never switched on, and its Short has only YouTube's own. Both can be put right
   without a new upload. It is public, so it needs a yes.
 - "Space Disasters" holds the Hartford roof by mistake, and the playlist "kannada hit" is public on the channel. Nothing was changed.
-- Oroville: his review, then upload as private drafts. The first Oroville film `kywZXr2SIhU` and its Shorts `x6cJxkBFrQ8`, `KFS2qA1ekck`, `36lPUMpaaZM` stay public until he decides.
+- Oroville: publish it after or together with "This Video Will Trick You 6 Times", because it ends with "the next film will trick you six more times".
+- The first Oroville Shorts stay public by his rule (only what has a single digit of views goes): `x6cJxkBFrQ8` 116 views, `KFS2qA1ekck` 47, `36lPUMpaaZM` 92. Their related video is the private film, so
+  viewers see no link. When the new film is public: set it as their related video, and put its title and address into the line "From our full video: ..." of their descriptions.
 - Photo credits for eleven of the thumbnails belong in those videos' descriptions, because the licences ask for it:
 
   | Video | Photograph | Licence |
