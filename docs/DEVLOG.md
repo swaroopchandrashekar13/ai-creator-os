@@ -20,6 +20,7 @@
   a question or a task on the first picture, "full video" said, and the link shown. The first Short of the balloon opened with "This is YOUR balloon."; the test asked for a
   question, and "Would YOU fly?" is the better first picture.
 - The seven older Shorts read again by David and Samayra. The four upright flights over the Moon were flown again to fit the new times (19 minutes).
+- Twelve private drafts in 45 minutes through the owner's browser, with everything typed in, until YouTube's daily limit. The way is written down in `docs/studio-upload`.
 - Traps: `word("b2", "so")` also finds "some", because the search is by the beginning of a word. Shots are cached by code and cues, not by the scene pictures, so
   nothing may be rendered with draft pictures. The NRC's page on Three Mile Island no longer says that half of the core melted; an archived copy does.
 

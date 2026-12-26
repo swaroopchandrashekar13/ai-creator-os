@@ -141,6 +141,7 @@ photo credits, what was drawn or rendered by us. The tests check the lengths tha
 - The description begins with what happened, not with the channel. After it: the question, the playlist and the subscribe link. YouTube
   folds the rest away. In a Short nobody can tap a link, so it gets none.
 - A Short is in no playlist. It would play between two films.
+- The first three hashtags stand above the title. In a film that tests the viewer they must not name the accident.
 - The sources and credits stay in English in the Hindi text. They are names and addresses, and the licences ask for them.
 
 What to do in Studio, in the order that worked on 25 December 2026:

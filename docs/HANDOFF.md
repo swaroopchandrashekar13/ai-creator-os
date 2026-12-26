@@ -9,10 +9,14 @@ The owner asked for something that could break through, and for a new direction 
 only then say whose accident it was. Rules: "Films that test the viewer" in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md). It is a bet, not a result: nobody outside
 has seen one yet. What it rests on is under "What people watch".
 
-| Film | Length, voice | Shorts | State |
-| --- | --- | --- | --- |
-| `films/tricks`, "This Video Will Trick You 6 Times. Can You Find the 6th?" | 6:15, David | Five. Number 1, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository; only its finished file exists. Numbers 2 to 5 are in the folder | Sent to the owner on 26 December. Not uploaded |
-| `films/balloon`, "Fly or Wait? Decide Before I Tell You What This Really Is" | 4:11, Samayra | Two: "Fly or Wait? You Have 5 Seconds" and "10 Toppers on a Poster. What's Missing?" (for viewers in India) | Sent to the owner on 26 December. Not uploaded |
+| Film | Length, voice | Private drafts since the evening of 26 December |
+| --- | --- | --- |
+| `films/tricks`, "This Video Will Trick You 6 Times. Can You Find the 6th?" | 6:15, David | film `fX4uT0n_xac`; Shorts 1 to 5: `1IqRmpFXtFw`, `JQ7agmFBkGc`, `BvDqcFNfCQc`, `5itcpliIL3A`, `p9xVvC1auzw` |
+| `films/balloon`, "Fly or Wait? Decide Before I Tell You What This Really Is" | 4:11, Samayra | film `KuezANA9_kI`; Shorts `dKnr6sp5ukQ` ("You Have 5 Seconds") and `mtiu_qejsXU` ("10 Toppers on a Poster", for viewers in India) |
+
+All with title, text, tags, subtitles switched on and Hindi title and text, the films with thumbnail and playlists. The owner answers YouTube's three questions; after that the
+end screens and the related videos can be set. Number 1 of the Six Tricks Shorts, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository;
+only its finished file exists. How the uploads are done: [studio-upload/README.md](studio-upload/README.md).
 
 Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 
@@ -23,7 +27,8 @@ Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 | Thumbnails | All 26 old long videos have real photographs since 23 December 2026. Looked at again on 25 December next to the biggest videos on the same topics: seven were changed (Sayano, Quebec, Millennium, Columbia, Hartford, Challenger and the new Vajont film). |
 | Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
 | Challenger, Teton Dam, Columbia, Chandrayaan, the films | Published by the owner on 25 December: `FL0K81I4Mto` (6:00), `RlOphvlWxuI` (6:04), `ATXt0eTjt10` (6:28), `9pu0jFMjTfs` (6:37). |
-| Their Shorts | Private drafts with the first voice: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`, Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. Told again on 26 December, Teton Dam by David, Columbia and Chandrayaan by Samayra, same pictures and facts: sent to the owner, not uploaded. The Challenger Short was not made again, "10 Toppers on a Poster" tells the same case better. |
+| Their Shorts | Public since 25 December, with the first voice, 475 views together a day later: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI` (128), `gpAZ66E_A5g`, `lbRf9Si-f8Y` (225), Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. Told again on 26 December by David (Teton Dam) and Samayra, same pictures and facts, private drafts: Teton Dam `nrWpMlEgmjc`, Columbia 1 `XAJZYzIvbIs` and 2 `ccmYIx7CuNw`. Columbia 3 and Chandrayaan 1 to 3 wait for the daily limit. If the owner publishes one, its first version has to go private first, or the Short is there twice. The Challenger Short was not made again, "10 Toppers on a Poster" tells the same case better. |
+| Other things on the channel | 87 private videos called "Voice review ...", copies of 30 films and 57 Shorts with another synthetic voice, uploaded on 26 December by another tool. "The Map That Stopped an Epidemic" is public twice (`fKt5EdzU4jw`, `yqLeonpcANg`). |
 | Mars Climate Orbiter, Shorts | None of its own. The owner has a series of three from another tool: "Signal Lost" (`PpTAsrMAs8Y`, private draft), "Thruster Error" and "Last Correction" (files not found yet). |
 | Narrators | Chosen by the owner on 26 December: **David** and **Samayra**, two voices of the ElevenLabs library, on his Starter plan (about 35,600 letters a month; a film is about 4,700, and until the launch discount ends half of that is charged). She tells the films about India, he the others. How: `--script-for-narrator`, each act through the connector with `eleven_v4`, download, `--performance FOLDER`, make the film. |
 | Mars told by David (5:37), Chandrayaan told by Samayra (5:37) | Uploaded on 26 December as private drafts, `gim8p88T7eA` and `rBJAzPwBjbo`, with everything typed in. Open until the owner has answered YouTube's three questions: end screens, and the Mars Short `PpTAsrMAs8Y` pointing to the new film instead of `BltM7zp8qdM`. The public Chandrayaan video still has the first voice. |
@@ -258,9 +263,10 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- Watch Six Tricks and Fly or Wait, best without reading anything about them first. After his yes they and their Shorts go up as private drafts.
+- Fourteen private drafts: made for children, paid promotion, altered content. Then the end screens and related videos can follow, and he publishes.
 - Posts on Reddit: the texts are in his Claude project. This chat cannot open Reddit; he posts them himself, one group at a time, saying that it is his own video.
-- The new versions of the older Shorts (voices David and Samayra): replace the private drafts with them or not. Deleting the old drafts is his decision.
+- The new versions of the older Shorts: use them instead of the public ones or not.
+- What the 87 "Voice review" copies are for, and whether they can go.
 - Parts 2 and 3 of the Mars Shorts, as MP4 files.
 - On each draft: made for children, paid promotion, altered content. Then publish.
 - Listen to the eight Hindi voices (Studio, the video, Languages, Hindi), and publish the good ones there.
