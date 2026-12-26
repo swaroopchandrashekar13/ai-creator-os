@@ -72,6 +72,17 @@ def photo(name: str, cx: float, cy: float, wide: float) -> np.ndarray:
     return cv2.warpAffine(im, m, (kit.W, kit.H), flags=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)
 
 
+def fire(T: float, blasts) -> float:
+    """How bright the burner's flame is: a small one always, and a big one that comes at once and dies away. A blast: line, how long after it, for how long."""
+    k = 0.10
+    for i, at, long in blasts:
+        t = T - kit.starts(i) - at
+        if 0 <= t < long + 1.2:
+            up = min(1.0, t / 0.07) * (1.0 if t < long else math.exp(-(t - long) / 0.24))
+            k = max(k, 0.10 + up * (0.74 + 0.06 * math.sin(T * 47) + 0.05 * math.sin(T * 31 + 1)))
+    return k
+
+
 # ---------------------------------------------------------------- the gas in the pipe
 @lru_cache(1)
 def _streams() -> np.ndarray:
@@ -121,8 +132,14 @@ def travel(T: float, keys: list[tuple[float, float, float, float, float]]) -> Ca
     return Cam(x + 3.0 * math.sin(T * 0.43) / z, y + 2.4 * math.sin(T * 0.37 + 1) / z, z * (1 + 0.004 * math.sin(T * 0.31)))
 
 
+@lru_cache(1)
+def _upright() -> np.ndarray:
+    """The table for a Short: the same boards, running away from the viewer."""
+    return cv2.rotate(_picture("table"), cv2.ROTATE_90_COUNTERCLOCKWISE)
+
+
 def wood(cam: Cam, bright: float = 1.0) -> np.ndarray:
-    im = _picture("table")
+    im = _picture("table") if kit.W > kit.H else _upright()
     m = np.float32([[cam.z, 0, kit.W / 2 - cam.z * cam.x], [0, cam.z, kit.H / 2 - cam.z * cam.y]])
     f = cv2.warpAffine(im, m, (kit.W, kit.H), flags=cv2.INTER_LINEAR if cam.z >= 1 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)
     return f if bright == 1.0 else cv2.convertScaleAbs(f, alpha=bright)
@@ -193,7 +210,7 @@ def card(name: str, real: bool = False, words: float = 1.0, crosses: int = 4, st
         f[b : b + ph, b : b + W_] = inner
     elif name == "delays":
         p.write(f, "JANUARY 1986" if real else "JANUARY", w / 2, 46 * s, 30 * s, RUST, 1.0 if real else words, shadow=0)
-        for j in range(21):
+        for j in range(20):
             x, y = b + (j % 7 + 0.5) * W_ / 7, (92 + 48 * (j // 7)) * s
             p.write(f, str(j + 12), x, y, 26 * s, (0.30, 0.28, 0.27), 1.0, shadow=0, face=p.LABEL)
         for j, d in enumerate((22, 23, 26, 27)[:crosses]):  # the days that Challenger was put off: three times postponed, once scrubbed

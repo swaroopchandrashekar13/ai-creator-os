@@ -1,5 +1,24 @@
 # Development log
 
+## 2026-12-26, afternoon: the viewer makes the mistake first
+
+- The owner asked for two films that could break through, and for a new direction if it takes one. The channel's own numbers (10,277 views in its life, 34.8 % stayed
+  to watch, 7 subscribers): Shorts whose first picture is a real event hold 52 to 72 % of the people, diagrams and roofs 12 to 31 %. Outside, new small channels
+  get 300,000 to 2.6 million views with "last minutes of a crew" films of ten minutes, and attention tests have been watched for fifteen years. Nobody was
+  found who lets the viewer make the mistake of an accident report.
+- `films/tricks`, "Six Tricks" (6:15, David): five tests from five official reports, each of which does to the viewer what it did to the crew, and a sixth, the
+  colour of the frame, that changes from the first second to the end. Four Shorts, numbers 2 to 5. `films/balloon` (about 4:10, Samayra): the decision about Challenger
+  as a made-up story with the real numbers, then only the words change. Two Shorts.
+- `panel.Panel`: a scene is one picture without any lamp and one picture for the light of each lamp, all in linear light, packed into eight bits with a
+  logarithmic curve. A lamp is switched on by adding its picture. Six Tricks has 20 such pictures of 4 to 6 minutes each and nothing else out of Blender.
+- `evidence.py`: a table, cards with two faces and a camera over them. The technician's chart is the Commission's own figure 6 with its words painted out, so
+  nothing on it had to be invented and nothing moves when the words come back. The gas and the flame are the only things that are drawn live.
+- A narrator reads in acts. `ACTS` in a script says where a new one may begin, because a last act of three sentences sounded like another day. A Short asks only
+  for the lines that its film has not recorded yet (`performance.still_to_read`).
+- `sound.voice_track` lifts a line that is more than 3.5 dB softer than the others: "Let's put them on" was 12 dB down and gone on a phone.
+- Traps: `word("b2", "so")` also finds "some", because the search is by the beginning of a word. Shots are cached by code and cues, not by the scene pictures, so
+  nothing may be rendered with draft pictures. The NRC's page on Three Mile Island no longer says that half of the core melted; an archived copy does.
+
 ## 2026-12-26: a narrator who tells instead of reads
 
 - The owner still heard a machine. Measured against seven volunteers who read books aloud: people mix short pauses with long ones (a third of a second to more

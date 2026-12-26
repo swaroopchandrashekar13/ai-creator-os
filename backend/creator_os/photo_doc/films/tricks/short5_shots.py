@@ -58,7 +58,7 @@ def falling(T, a, b, i):
         c = WHITE if high > 9000 else RED
         write(f, f"{round(high / 100) * 100:,}", W / 2, 420, 260, c)
         write(f, "feet, and falling", W / 2, 540, 92, c)
-    tag(f, "Reconstruction", 1410)
+    tag(f, "Reconstruction", 1404 if z < 0.5 else 958, 1 - 4 * z * (1 - z))
     return f
 
 

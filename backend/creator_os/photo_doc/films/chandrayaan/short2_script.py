@@ -9,6 +9,8 @@ There was nobody on board. The full film shows all the evidence, and then you ar
 SIZE = (1080, 1920)
 LEAD = 0.05
 NEXT = ("Part 2 of 3", "Subscribe for part 3:", "A or B: where would you land?")
+NARRATOR = "samayra"
+DIRECTION = {"s1": "curious", "s2": "calm", "s3": "serious, calm", "s4": "calm", "s5": "thoughtfully", "s6": "curious"}  # for the narrator: how the line starts
 LINES = [
     *passage(
         Line("s1", "This Moon lander crashed because it braked too well. How is that possible?", 0.5),

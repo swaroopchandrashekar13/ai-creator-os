@@ -20,7 +20,7 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]
@@ -389,7 +389,7 @@ def test_a_shot_that_shows_a_photograph_says_what_it_is(film, drawer):
         code = _drawn(f)
         if re.search(r"\b(pic|moon|hole|photo|pool|paper|lakeside|footage|strip_of_film|lay|SCAR|CAKE)\b(?!=)|P\[|(CLIP|WORDS|MOON|LANDING)\[", re.sub(r'"[^"\n]*"', '""', code)) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
             said = code + (m.PAGE("1") if "PAGE(" in code else "")  # a label that every quoted page shares
-            assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames?|drawing|fax|page|map|pictures?)|\bREAL \+", said), f"{f.__name__} shows a photograph without a label"
+            assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames?|drawing|fax|page|map|chart|pictures?)|\bREAL \+|Made-up story|\bSTORY\b|\"Drawing\"", said), f"{f.__name__} shows a photograph without a label"
         if re.search(r"\b(surge|SCAR|streams)\b", code):
             assert re.search(r"drawn in|drawing on top", code), f"{f.__name__} draws water or rock on a photograph without saying so"
 
@@ -400,10 +400,11 @@ def test_a_rebuilt_scene_never_passes_for_a_record(film):
     shown = 0
     for _, _, f in film.module("shots").SHOTS:
         code = _drawn(f)
-        if re.search(r"\b(rebuilt\w*|fired|seep|tall\w*|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)|\b(room|engines|stallroom)\(", code):
+        if re.search(r"\b(rebuilt\w*|fired|seep|tall\w*|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)|\b(room|engines|stallroom|scene|field|cut)\(", code):
             shown += 1
-            assert re.search(r'(tag|note)\([^\n]*("[^"\n]*[Rr]econstruction|\bSEEPS\))', code), f"{f.__name__} shows a reconstruction without saying so"
-    assert shown >= (1 if film.short else 3), "the pattern above no longer finds them"
+            assert re.search(r'(tag|note|under)\([^\n]*("[^"\n]*([Rr]econstruction|Made-up story)|\b(SEEPS|STORY)\b)', code), f"{f.__name__} shows a reconstruction without saying so"
+    if film.name + film.suffix != "balloon-short2":  # a poster and a real chart, nothing rebuilt
+        assert shown >= (1 if film.short else 3), "the pattern above no longer finds them"
 
 
 @pytest.mark.parametrize("film", FILMS[2:], ids=IDS[2:])

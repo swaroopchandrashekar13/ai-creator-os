@@ -9,6 +9,8 @@ The pictures of the landing are real, from the lander's own camera. The full fil
 SIZE = (1080, 1920)
 LEAD = 0.05
 NEXT = ("Part 3 of 3", "Subscribe. The next film:", "Kalpana Chawla's last flight")
+NARRATOR = "samayra"
+DIRECTION = {"s1": "playfully", "s2": "calm", "s4": "serious, calm", "s5": "proudly", "s6": "curious"}  # for the narrator: how the line starts
 LINES = [
     *passage(
         Line("s1", "You have one try to land on the Moon. Do you choose A, or B?", 0.5),

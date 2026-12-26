@@ -9,6 +9,8 @@ The full film gives you all the evidence and lets you decide."""
 SIZE = (1080, 1920)
 LEAD = 0.05
 NEXT = ("Part 3 of 3", "Subscribe. The next case:", "you decide again")
+NARRATOR = "samayra"
+DIRECTION = {"s1": "warmly", "s2": "calm, reading aloud", "s4": "serious, calm", "s5": "calm", "s6": "curious"}  # for the narrator: how the line starts
 LINES = [
     *passage(Line("s1", "On the eighth day of Kulpana Chaavla's last flight, the crew got an email from Houston.", 0.4,
                   "On the 8th day of Kalpana Chawla's last flight, the crew got an email from Houston.", names=KALPANA)),

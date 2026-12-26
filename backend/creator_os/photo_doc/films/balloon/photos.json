@@ -1,0 +1,51 @@
+{
+ "sources": [
+  "Report of the Presidential Commission on the Space Shuttle Challenger Accident, 1986. Launch delays, chapter II: https://www.nasa.gov/history/rogersrep/v1ch2.htm",
+  "The same report: temperatures of the rings, chapter IV; the evening of 27 January 1986, chapter V; the flights that were compared, chapter VI: https://www.nasa.gov/history/rogersrep/v1ch6.htm",
+  "The two charts, figures 6 and 7: https://www.nasa.gov/history/rogersrep/v1p146.htm",
+  "Roger Boisjoly's testimony, February 1986: https://www.nasa.gov/history/rogersrep/v4part7.htm",
+  "The idea of hiding this decision in another story: Carter Racing, a business-school exercise by Jack Brittain and Sim Sitkin. Nothing is taken from its text"
+ ],
+ "photos": {
+  "launch": {
+   "shows": "Challenger lifts off, 28 January 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:STS-51-L.jpg"
+  },
+  "ice": {
+   "shows": "Icicles on the launch tower, 28 January 1986",
+   "author": "NASA",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Icicles_on_the_Launch_Tower_-_GPN-2000-001348.jpg"
+  },
+  "joint": {
+   "shows": "The joint, cut through",
+   "author": "Presidential Commission",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:RogersCommission-v1p57_cropped.jpg"
+  },
+  "frame70": {
+   "shows": "Challenger climbing, a frame of 70 mm film",
+   "author": "NASA (camera operator unknown)",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:70mm_frame_of_Challenger_during_ascent.png"
+  },
+  "fig6": {
+   "shows": "Figure 6 of the report: the flights with damage",
+   "author": "Presidential Commission on the Space Shuttle Challenger Accident",
+   "year": "1986",
+   "licence": "public domain",
+   "page": "https://www.nasa.gov/history/rogersrep/v1p146.htm",
+   "note": "The film also shows it with its words painted out and other words written in; it says so."
+  },
+  "fig7": {
+   "shows": "Figure 7 of the report: all flights",
+   "author": "Presidential Commission on the Space Shuttle Challenger Accident",
+   "year": "1986",
+   "licence": "public domain",
+   "page": "https://www.nasa.gov/history/rogersrep/v1p146.htm",
+   "note": "The film also shows it with its words painted out and other words written in; it says so."
+  }
+ }
+}

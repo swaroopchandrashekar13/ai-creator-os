@@ -26,20 +26,9 @@ STORY = "Made-up story, computer animation"
 BLASTS = (("o1", -0.12, 2.5), ("a1", 0.10, 1.9), ("a2", 0.05, 2.0))  # when the burner is lit: the line, how long after it, for how long. The sound uses this, too
 
 
-def fire(T: float) -> float:
-    """How bright the flame is: a small one always, and a big one that comes at once and dies away."""
-    k = 0.10
-    for i, at, long in BLASTS:
-        t = T - starts(i) - at
-        if 0 <= t < long + 1.2:
-            up = min(1.0, t / 0.07) * (1.0 if t < long else math.exp(-(t - long) / 0.24))
-            k = max(k, 0.10 + up * (0.74 + 0.06 * math.sin(T * 47) + 0.05 * math.sin(T * 31 + 1)))
-    return k
-
-
 def field(T, i, cx=0.5, cy=0.5, zoom=1.0) -> np.ndarray:
     s = scene("field", 0.50)
-    f, _ = view(s.lit(burner=fire(T)), s.w * cx, s.h * cy, zoom)
+    f, _ = view(s.lit(burner=e.fire(T, BLASTS)), s.w * cx, s.h * cy, zoom)
     return film(f, i, 0.45)
 
 
@@ -73,6 +62,7 @@ def jobs(T, a, b, i):
     t = word("o3", "were") - 0.05
     cap(f, T, starts("o3"), t, "The people who really had to decide it", 940, 92)
     cap(f, T, t, 99, "were very good at their jobs.", 940, 104, YELLOW)
+    tag(f, STORY)
     return f
 
 
@@ -108,7 +98,7 @@ def little(T, a, b, i):
     t, r, q = word("a3", "joint") - 0.55, word("a3", "rubber") - 0.05, word("a3", "burnt") - 0.45
     if T < t:
         s = scene("up", 0.05)
-        f, _ = view(s.lit(burner=0.30 * fire(T)), s.w / 2, s.h / 2, 1.02 + 0.02 * T, -3 + 0.8 * T)
+        f, _ = view(s.lit(burner=0.20 * e.fire(T, BLASTS)), s.w / 2, s.h / 2, 1.02 + 0.02 * T, -3 + 0.8 * T)
         f = film(f, i, 0.5)
         cap(f, T, starts("a2"), starts("a3") - 0.05, "There’s just one little thing.", 930, 112)
         cap(f, T, starts("a3") - 0.05, 99, "The gas for the flame …", 930, 104)
@@ -241,7 +231,8 @@ def answers(T, a, b, i):
     boxes(f, 1.0, YELLOW if T < t else (0.45, 0.45, 0.45), YELLOW if T >= t else (0.45, 0.45, 0.45), 850)
     near = word("e1", "nearly") - 0.05
     for s, u, words, col in ((starts("e1"), near, "I get it.", WHITE), (near, t, "Nearly everything here says: it’ll be fine.", WHITE), (t, q, "Good.", WHITE), (q, he, "But could you have PROVED it?", WHITE), (he, 99, "He couldn’t.", YELLOW)):
-        cap(f, T, s, u, words, 1020, 80, col)
+        cap(f, T, s, u, words, 1010, 80, col)
+    tag(f, "Made-up story, real numbers", y=1054)
     return f
 
 
@@ -258,6 +249,7 @@ def only(T, a, b, i):
     u = word("e3", "numbers") - 0.05
     cap(f, T, starts("e3"), u, "Only the WORDS change.", 960, 112)
     cap(f, T, u, 99, "The numbers stay.", 960, 112, YELLOW)
+    tag(f, "Made-up story, real numbers", y=1040)
     return f
 
 
@@ -271,9 +263,9 @@ def notballoon(T, a, b, i):
     f = wood(cam)
     for n, (X, Y, r) in PLACES.items():
         lay(f, cam, turned(card(n, words=0.0), card(n, True), k) if n == "flights" else card(n, words=0.0), X, Y, r)
-    f = film(f, i, 0.5)
-    cap(f, T, starts("f1") - 0.05, t + 0.1, "It wasn’t a balloon.", 960, 124)
-    label(f, "Real photograph: NASA, 28 January 1986", al=ease(t + 0.6, t + 0.9, T))
+    f = foot(film(f, i, 0.5), 300, 0.90)
+    cap(f, T, starts("f1") - 0.05, 99, "It wasn’t a balloon.", 960, 124)
+    label(f, "Real photograph: NASA, 28 January 1986", y=1040, al=ease(t + 0.4, t + 0.6, T))
     return f
 
 
@@ -290,7 +282,8 @@ def turning(T, a, b, i):
     lay_chart(f, cam, CHART, chart(round(8 * ease(b - 1.0, b - 0.4, T)) / 8, 0.0))
     f = foot(film(f, i, 0.5), 320, 0.88)
     for t, u, s in ((starts("f2"), word("f2", "technician") - 0.15, "A rubber ring in a rocket."), (word("f2", "technician") - 0.15, starts("f3") - 0.05, "An engineer: Roger Boisjoly."), (starts("f3") - 0.05, 99, "And the teacher: Christa McAuliffe.")):
-        cap(f, T, t, u, s, 975, 98)
+        cap(f, T, t, u, s, 960, 98)
+    label(f, "Real photographs: NASA. Real drawing and chart: report of the Presidential Commission, 1986", y=1040, size=27)
     return f
 
 
@@ -413,7 +406,7 @@ def missing(T, a, b, i):
     cap(f, T, warm, below, "Every one of them was warm.", 988, 104, WARM)
     cap(f, T, below, one, "Below 18 °C: never a flight without damage.", 988, 88)
     cap(f, T, one, 99, "Not one.", 988, 124, RED)
-    label(f, "The green dots: figure 7 of the same report", y=1055, size=27, al=ease(t0, t0 + 0.4, T))
+    label(f, "Real chart. The green dots are figure 7 of the same report", y=1055, size=27, al=ease(t0, t0 + 0.4, T))
     return f
 
 
@@ -447,6 +440,7 @@ def tomorrow(T, a, b, i):
     cap(f, T, starts("g8") - 0.05, that, "And tomorrow is over here.", 988, 104)
     cap(f, T, that, word("g9", "it") - 0.05, "That was the proof.", 988, 112, YELLOW)
     cap(f, T, word("g9", "it") - 0.05, 99, "It was hiding in the flights that went well.", 988, 90, YELLOW)
+    label(f, "Real chart. The line beyond the paper is ours; −2 °C is the Commission’s estimate for the ring", y=1055, size=27)
     return f
 
 
@@ -582,6 +576,7 @@ def ask(T, a, b, i):
     cap(f, T, starts("i4") - 0.05, t, "When somebody shows you their evidence, …", 990, 84)
     cap(f, T, t, u, "… don’t only look at what’s there.", 990, 96)
     cap(f, T, u, 99, "Ask what’s missing.", 990, 132, YELLOW)
+    label(f, "Real chart: figure 6 of the Commission’s report", y=1055, size=27)
     return f
 
 

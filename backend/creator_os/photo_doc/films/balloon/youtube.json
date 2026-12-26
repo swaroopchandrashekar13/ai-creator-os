@@ -1,0 +1,104 @@
+{
+ "film": {
+  "title": "Fly or Wait? Decide Before I Tell You What This Really Is",
+  "ask": "Did you fly, or did you wait? Be honest, and write it in the comments.",
+  "hashtags": [
+   "Challenger",
+   "DecisionMaking",
+   "Psychology"
+  ],
+  "tags": [
+   "decision making",
+   "would you fly",
+   "psychology test",
+   "survivorship bias",
+   "critical thinking",
+   "Challenger disaster",
+   "space shuttle Challenger",
+   "Roger Boisjoly",
+   "O-ring",
+   "Carter Racing",
+   "NASA",
+   "engineering ethics",
+   "data analysis",
+   "missing data",
+   "interactive documentary",
+   "coaching toppers",
+   "Fatal Flaws"
+  ],
+  "playlists": [
+   "Engineering Investigations",
+   "Space Disasters"
+  ],
+  "hi": {
+   "title": "उड़ेंगे या रुकेंगे? पहले फ़ैसला कीजिए, सच बाद में",
+   "description": "दो मिनट में आपको एक फ़ैसला करना है। कहानी बनाई हुई है, लेकिन सारे नंबर असली हैं।\n\nआपके पास एक हॉट-एयर बैलून है। 24 उड़ानें, और हर बार सब सही-सलामत घर लौटे। कल आपकी सबसे बड़ी उड़ान है, साथ में एक स्कूल टीचर हैं, और रात में पारा शून्य से नीचे जाने वाला है। आपका टेक्नीशियन रुकना चाहता है, पर वह साबित नहीं कर सकता। क्या आप उड़ेंगे?\n\nघड़ी रुकने से पहले अपना जवाब ज़ोर से बोलिए। फिर जानिए कि आपने असल में क्या तय किया, और सबूतों में क्या ग़ायब था।",
+   "ask": "आप उड़े या रुके? सच-सच कमेंट में लिखिए।",
+   "chapters": [
+    "कहानी बनाई हुई है",
+    "आपका बैलून",
+    "टेक्नीशियन",
+    "उड़ें या रुकें?",
+    "सिर्फ़ शब्द बदलते हैं",
+    "क्या ग़ायब था",
+    "यह आपको फिर कहाँ मिलेगा"
+   ]
+  }
+ },
+ "short1": {
+  "title": "Fly or Wait? You Have 5 Seconds #shorts",
+  "ask": "Fly, or wait? What did you say?",
+  "hashtags": [
+   "Shorts",
+   "DecisionMaking",
+   "Psychology"
+  ],
+  "tags": [
+   "would you fly",
+   "decision making",
+   "psychology test",
+   "hot air balloon",
+   "Challenger",
+   "space shuttle",
+   "critical thinking",
+   "NASA",
+   "Fatal Flaws"
+  ],
+  "playlists": [
+   "Engineering Investigations"
+  ],
+  "hi": {
+   "title": "उड़ेंगे या रुकेंगे? 5 सेकंड हैं #shorts",
+   "description": "आपका बैलून: 24 उड़ानें, हर बार सब घर लौटे। कल बर्फ़ीली सुबह है और टेक्नीशियन रुकना चाहता है। कहानी बनाई हुई है, नंबर असली हैं।",
+   "ask": "उड़ेंगे या रुकेंगे? आपने क्या कहा?"
+  }
+ },
+ "short2": {
+  "title": "10 Toppers on a Poster. What’s Missing? #shorts",
+  "ask": "Where have you seen this trick?",
+  "hashtags": [
+   "Shorts",
+   "CriticalThinking",
+   "Psychology"
+  ],
+  "tags": [
+   "coaching toppers",
+   "survivorship bias",
+   "critical thinking",
+   "IIT JEE toppers",
+   "NEET toppers",
+   "Challenger",
+   "data",
+   "psychology",
+   "Fatal Flaws"
+  ],
+  "playlists": [
+   "Engineering Investigations"
+  ],
+  "hi": {
+   "title": "पोस्टर पर 10 टॉपर। क्या ग़ायब है? #shorts",
+   "description": "एक कोचिंग सेंटर के पोस्टर पर दस टॉपर हैं। बाक़ी छात्र कहाँ हैं? जनवरी 1986 में एक चार्ट से भी यही चीज़ ग़ायब थी।",
+   "ask": "यह चाल आपने और कहाँ देखी है?"
+  }
+ }
+}

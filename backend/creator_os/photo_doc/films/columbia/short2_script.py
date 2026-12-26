@@ -10,6 +10,8 @@ The full film gives you all the evidence and lets you decide. Next in this serie
 SIZE = (1080, 1920)
 LEAD = 0.05
 NEXT = ("Part 2 of 3", "Subscribe for part 3:", "what the crew was told")
+NARRATOR = "samayra"
+DIRECTION = {"s1": "intrigued", "s2": "calm", "s3": "quietly", "s4": "seriously, reading aloud", "s6": "quietly", "s7": "softly", "s8": "curious"}  # for the narrator: how the line starts
 LINES = [
     *passage(Line("s1", "A NASA engineer wrote this email, and never sent it. Would you have?", 0.7)),
     *passage(

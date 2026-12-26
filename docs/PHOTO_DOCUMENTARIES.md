@@ -118,6 +118,20 @@ so make flights after the voice, and again when the voice changes (the Chandraya
 To show a sentence of a report, cut the passage out of the page as a picture and use `Passage`: it sets the page's own words in short lines
 that can be read on a phone, and `read` runs the highlighter over them while she says them.
 
+## Films that test the viewer
+
+Since 26 December 2026. The film does to the viewer what the flaw did to the experts, and only then says whose accident it was.
+
+1. **The mechanism comes from a report.** A test is only worth making if an official report says that this very thing got past trained people. The report's own words
+   stand on the screen afterwards.
+2. **Nothing is hidden, only unnoticed.** Whatever the viewer needed was visible or audible the whole time, at a readable size, and the film shows where. Before a render,
+   check that no caption covers it.
+3. **Made-up is called made-up.** A story, a panel or a timing that is ours carries its label from the first picture to the last. Numbers are real or absent.
+4. **The viewer is never the fool.** "You're in good company", then who else fell for it. The dead are not a punchline: black, silence, the number, and on.
+5. **One sentence to take home for each test**, and it has to work in an office, a kitchen or a class.
+6. **The evidence stays where it is.** In the balloon film the cards are turned over and the chart gets its words back, but nothing on the table moves. That is the proof
+   that the film did not cheat.
+
 ## Words for YouTube
 
 `youtube.json` holds what is typed into Studio: title, the question for the comments, three hashtags, tags, playlists, and title, text,

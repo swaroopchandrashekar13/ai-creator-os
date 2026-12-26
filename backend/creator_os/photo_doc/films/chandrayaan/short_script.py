@@ -10,6 +10,8 @@ Both pictures are real: NASA's Lunar Reconnaissance Orbiter, before and after th
 SIZE = (1080, 1920)
 LEAD = 0.05
 NEXT = ("Part 1 of 3", "Subscribe for part 2:", "the brakes that were too good")
+NARRATOR = "samayra"
+DIRECTION = {"s1": "intrigued", "s2": "calm", "s3": "warmly", "s4": "curious", "s5": "proudly", "s6": "intrigued"}  # for the narrator: how the line starts
 LINES = [
     *passage(
         Line("s1", "India lost a spacecraft on the Moon, and it's in this picture. Can you find it?", 0.9),
