@@ -244,15 +244,21 @@ def _strings(shot) -> list[str]:
 
 @pytest.mark.parametrize("name", [p.name for p in sorted(FILMS.iterdir()) if len(produce.shorts(p.name)) > 1])
 def test_each_short_is_a_puzzle_and_leads_on(name):
-    """A question at the start, the way to the film at the end, and a reason to come back for the next part."""
+    """A question or a task at the start and the way to the film at the end. In a series of parts, a reason to come back as well."""
     series = produce.shorts(name)
     for k in series:
         film = produce.Film(name, short=k)
-        first = _strings(film.module("shots").SHOTS[0][2])
+        script, shots = film.module("script"), film.module("shots").SHOTS
+        first, last = _strings(shots[0][2]), inspect.getsource(shots[-1][2])
+        said = " ".join(x.text for x in film.lines[-3:])
+        if not hasattr(script, "NEXT"):  # a test of the viewer is complete in itself, and what comes next is the film
+            assert any(s.endswith(("?", "…")) or s.startswith("Remember ") for s in first), f"Short {k} neither asks nor sets a task on its first picture"
+            assert "full video" in said and re.search(r"tap the link|\blink\(f", last), f"Short {k} doesn't say where the film is"
+            continue
         assert any(s.endswith("?") for s in first), f"Short {k} has no question on its first picture"
-        assert "film" in " ".join(x.text for x in film.lines[-3:]), f"Short {k} doesn't say that there is a film"
-        part, why, what = film.module("script").NEXT
-        assert "finish(T, " in inspect.getsource(film.module("shots").SHOTS[-1][2]) and part == f"Part {k} of {len(series)}" and what
+        assert "film" in said, f"Short {k} doesn't say that there is a film"
+        part, why, what = script.NEXT
+        assert "finish(T, " in last and part == f"Part {k} of {len(series)}" and what
         assert why.startswith(f"Subscribe for part {k + 1}:" if k < series[-1] else "Subscribe.")
 
 

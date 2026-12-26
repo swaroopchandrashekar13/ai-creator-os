@@ -26,7 +26,7 @@ def yours(T, a, b, i):
     f, _ = view(s.lit(burner=evidence.fire(T, BLASTS)), s.w / 2, s.h * 0.505, 1.0 + 0.008 * T)
     f = film(f, i, 0.5)
     t, u = word("p1", "twenty") - 0.10, word("p1", "everybody") - 0.05
-    say(f, T, -1, t, "This is YOUR balloon.", TOP - 20, 118)
+    say(f, T, -1, t, "Would YOU fly?", TOP - 10, 170, YELLOW)
     if T >= t:
         n = round(24 * ease(t, t + 0.75, T))
         write(f, f"{n} flights", W / 2, TOP - 10, 190, YELLOW)

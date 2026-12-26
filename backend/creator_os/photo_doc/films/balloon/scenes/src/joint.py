@@ -7,6 +7,7 @@ import numpy as np
 from mathutils import Vector, noise
 
 VIEW, PASS, OUT, W, H, SPP = (sys.argv[sys.argv.index("--") + 1 :] + ["64"])[:6]
+VIEW = VIEW[-4:]  # jwide, jtall: the names of the files
 W, H, SPP = int(W), int(H), int(SPP); GAS, BURNT = PASS == "gas", PASS == "burnt"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene; S.render.engine = "CYCLES"; c = S.cycles

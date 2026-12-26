@@ -1,7 +1,20 @@
 # Handoff: Fatal Flaws remakes
 
 Read this first in a new chat. Updated 26 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`.
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`.
+
+## The direction since 26 December: the viewer makes the mistake first
+
+The owner asked for something that could break through, and for a new direction if it takes one. The new films do to the viewer what a flaw did to trained people, and
+only then say whose accident it was. Rules: "Films that test the viewer" in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md). It is a bet, not a result: nobody outside
+has seen one yet. What it rests on is under "What people watch".
+
+| Film | Length, voice | Shorts | State |
+| --- | --- | --- | --- |
+| `films/tricks`, "This Video Will Trick You 6 Times. Can You Find the 6th?" | 6:15, David | Five. Number 1, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository; only its finished file exists. Numbers 2 to 5 are in the folder | Sent to the owner on 26 December. Not uploaded |
+| `films/balloon`, "Fly or Wait? Decide Before I Tell You What This Really Is" | 4:11, Samayra | Two: "Fly or Wait? You Have 5 Seconds" and "10 Toppers on a Poster. What's Missing?" (for viewers in India) | Sent to the owner on 26 December. Not uploaded |
+
+Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 
 ## Where things stand
 
@@ -10,10 +23,10 @@ Read this first in a new chat. Updated 26 December 2026. Each branch builds on t
 | Thumbnails | All 26 old long videos have real photographs since 23 December 2026. Looked at again on 25 December next to the biggest videos on the same topics: seven were changed (Sayano, Quebec, Millennium, Columbia, Hartford, Challenger and the new Vajont film). |
 | Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
 | Challenger, Teton Dam, Columbia, Chandrayaan, the films | Published by the owner on 25 December: `FL0K81I4Mto` (6:00), `RlOphvlWxuI` (6:04), `ATXt0eTjt10` (6:28), `9pu0jFMjTfs` (6:37). |
-| Their Shorts | Private drafts: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`, Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. The Challenger Short leads to its film; the others can have their related video once the owner has answered the question about children. |
-| Mars Climate Orbiter, film | Made on 25 December, told again by the new narrator on the 26th, with the faster opening: 6:44, waiting for the owner's review. Not uploaded. It has no Shorts of its own: the owner has a series of three from another tool, "Signal Lost" (`PpTAsrMAs8Y`, private draft, leads to the old template video `BltM7zp8qdM` until this film is online), "Thruster Error" and "Last Correction" (files not found yet). |
+| Their Shorts | Private drafts with the first voice: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI`, `gpAZ66E_A5g`, `lbRf9Si-f8Y`, Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. Told again on 26 December, Teton Dam by David, Columbia and Chandrayaan by Samayra, same pictures and facts: sent to the owner, not uploaded. The Challenger Short was not made again, "10 Toppers on a Poster" tells the same case better. |
+| Mars Climate Orbiter, Shorts | None of its own. The owner has a series of three from another tool: "Signal Lost" (`PpTAsrMAs8Y`, private draft), "Thruster Error" and "Last Correction" (files not found yet). |
 | Narrators | Chosen by the owner on 26 December: **David** and **Samayra**, two voices of the ElevenLabs library, on his Starter plan (about 35,600 letters a month; a film is about 4,700, and until the launch discount ends half of that is charged). She tells the films about India, he the others. How: `--script-for-narrator`, each act through the connector with `eleven_v4`, download, `--performance FOLDER`, make the film. |
-| Mars told by David (5:37), Chandrayaan told by Samayra (5:37) | Made, checked and sent to the owner on 26 December. Waiting for his review. Neither is uploaded; the public Chandrayaan video still has the first voice. |
+| Mars told by David (5:37), Chandrayaan told by Samayra (5:37) | Uploaded on 26 December as private drafts, `gim8p88T7eA` and `rBJAzPwBjbo`, with everything typed in. Open until the owner has answered YouTube's three questions: end screens, and the Mars Short `PpTAsrMAs8Y` pointing to the new film instead of `BltM7zp8qdM`. The public Chandrayaan video still has the first voice. |
 | New versions of films that are online | Chandrayaan, Columbia, Teton Dam and Challenger were told by Supertonic on 26 December and sent to him; not used. The public videos still have the first woman's voice. YouTube cannot exchange the file or the voice of a video, so a new version is a new upload with a new address, and what happens to the old one is the owner's decision. On 26 December at 3 am they had 0, 0, 0 and 1 views, so exchanging them costs nothing. |
 | Words of every video | Title, description with chapters and sources, tags, hashtags, thumbnail, subtitles switched on, Hindi title and description. They are in `films/<film>/youtube.json`. The owner answers YouTube's three questions and publishes. |
 | The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
@@ -148,6 +161,36 @@ These measure craft, not success. Whether people stay is only known after the up
   "asked" the engine is our way of saying it. No source says that ISRO took it from this accident, and the film does not either.
 - Mars is always a real picture: the horizon from Viking 1 (1976) and the Viking mosaic PIA00407. Our spacecraft is modelled after NASA's drawing.
 
+## Facts to know before touching Six Tricks
+
+- Each test comes from one official report; the sentences are on the screen and the pages are in the first lines of `films/tricks/script.py`.
+- Eastern 401: 99 people were killed and two died later, so 101. The report does not say what the nose wheel was doing; the film does not say that it was down.
+- Charkhi Dadri (1996): the radio calls are the ones India's authorities released. The names of the crew who misheard are left out. 349 people died.
+- Three Mile Island: "more than 2 hours", because the exact minutes could not be checked. "About half of the core" is the NRC's own fact sheet in the archive of
+  the University of North Texas; the page of today only says "partially".
+- Kegworth: why the shaking stopped is longer than a sentence, so the film says "for another reason".
+- Air France 447: 54 seconds without a break, quiet below 60 knots, back whenever the numbers became valid again (BEA, July 2012).
+- The sixth trick is the colour around the picture. It changes from the first second to the last and the film shows both at the end. Don't write about it in the title,
+  the description, a Short or a comment.
+
+## Facts to know before touching Fly or Wait
+
+- Every number in the balloon story is a number of the shuttle's boosters: 24 flights, 7 with damage at a field joint, 53 °F as the coldest before, 28 °F estimated for the
+  ring that morning, four delays (22, 23, 26 and 27 January 1986), seventeen flights without damage and all of them at 66 °F or warmer.
+- The chart that the technician shows is the Commission's figure 6 with its words painted out and ours written in. The film says so when the words come back. The Commission
+  drew it after the accident; nobody had it that evening, and the film says "drew the same two charts" about the Commission, not about the engineers.
+- "The managers had only compared the flights with damage" is the Commission's finding (chapter VI).
+- The idea of hiding this decision in another story is from Carter Racing, a business-school exercise by Jack Brittain and Sim Sitkin. It is credited; nothing is taken from it.
+- The picture stops before anything happens to the shuttle. Then two seconds of black and the seven names in silence. `--check` reports those seconds; they are meant.
+
+## What people watch (looked at on 26 December 2026)
+
+- The channel in its whole life: 10,277 views, of which 3,666 stayed past the first moment, 34.8 % stayed to watch, 7 subscribers.
+- Its Shorts whose first picture is a real event kept 52 to 72 % of the people. Diagrams and roofs kept 12 to 31 %.
+- Small new channels get 300,000 to 2.6 million views with films of ten to twelve minutes about the last minutes of a crew. Tests of attention have been watched for
+  fifteen years. Nobody was found who lets the viewer make the mistake out of the report.
+- Left alone on purpose: the mine accident in the news in West Bengal, and Air India 171. Both are too close to people who are still grieving.
+
 ## Viewers in India
 
 - They already are half of the audience (50 % of the views to 23 December), but they stay 13 seconds on average and Americans 28.
@@ -215,10 +258,9 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- Choose the new narrator: from the next production on, a man with a deep voice who sounds human, not the young woman (his note of 25 December). Four
-  samples were sent, the reference clips are in `seed/voices/candidates`. The Mars script and its opening are already changed for it; the film has
-  to be made again with the chosen voice (or go up as it was, commit f3ce36b). The published films keep the woman's voice.
-- Watch the Mars film. After a yes it goes up as a private draft, and the first Mars Short gets it as its related video.
+- Watch Six Tricks and Fly or Wait, best without reading anything about them first. After his yes they and their Shorts go up as private drafts.
+- Posts on Reddit: the texts are in his Claude project. This chat cannot open Reddit; he posts them himself, one group at a time, saying that it is his own video.
+- The new versions of the older Shorts (voices David and Samayra): replace the private drafts with them or not. Deleting the old drafts is his decision.
 - Parts 2 and 3 of the Mars Shorts, as MP4 files.
 - On each draft: made for children, paid promotion, altered content. Then publish.
 - Listen to the eight Hindi voices (Studio, the video, Languages, Hindi), and publish the good ones there.

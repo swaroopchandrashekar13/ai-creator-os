@@ -100,7 +100,9 @@ def rest(T, a, b, i):
         write(f, "−2°", x0 + 8, y0 - 76, 140, RED, q)
     for p_, u, s, col in ((starts("r5") - 0.05, t0 + 0.5, "Now add the flights", WHITE), (t0 + 0.5, warm, "WITHOUT any damage.", GREEN), (warm, word("r6", "and") - 0.05, "All of them were warm.", WARM), (word("r6", "and") - 0.05, 99, "The next launch: HERE", RED)):
         say(f, T, p_, u, s, 420, 100, col)
-    under(f, "Real chart. Green dots: figure 7 of the same report", ease(t0, t0 + 0.3, T), y=1290)
+    k = ease(word("r6", "and"), word("r6", "and") + 0.3, T)
+    under(f, "Real chart. Green dots: figure 7 of the same report", ease(t0, t0 + 0.3, T) * (1 - k), y=1290)
+    under(f, "The line is ours. −2 °C is the report’s estimate for the ring", k, y=1290)
     return f
 
 

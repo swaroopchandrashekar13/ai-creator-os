@@ -323,7 +323,7 @@ def lost(T, a, b, i):
     f = dim(f, ease(t, t + 1.0, T))
     cap(f, T, starts("f6") - 0.05, t + 0.2, "73 seconds", 930, 124)
     if T < t + 0.4:
-        label(f, "Real photograph, from a film that ends well before the accident. NASA", y=1010, size=27)
+        label(f, "Real photograph: Challenger climbing, 28 January 1986. NASA", x=120, y=1010, an="l", size=27)
     for j, n in enumerate(CREW):
         s = e_ + 0.5 + 0.42 * j
         write(f, n, W / 2, 268 + 92 * j, 66, WHITE, ease(s, s + 0.6, T) * (1 - ease(b - 0.6, b - 0.1, T)), shadow=0)

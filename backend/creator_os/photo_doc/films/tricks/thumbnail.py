@@ -6,7 +6,7 @@ from ... import kit
 from . import panel
 
 SOURCE = "Computer animation: our own simplified panel"
-WORDS = {"en": (("WATCH", (560, 440), 150), ("THIS LIGHT", (560, 582), 112)), "hi": (("इस बत्ती", (556, 430), 148), ("को देखिए", (556, 552), 134))}
+WORDS = {"en": (("WATCH", (58, -18), 158), ("THIS LIGHT", (58, 130), 146)), "hi": (("इस बत्ती", (56, -12), 160), ("को देखिए", (56, 142), 150))}
 
 
 def picture() -> np.ndarray:

@@ -16,6 +16,10 @@
 - A narrator reads in acts. `ACTS` in a script says where a new one may begin, because a last act of three sentences sounded like another day. A Short asks only
   for the lines that its film has not recorded yet (`performance.still_to_read`).
 - `sound.voice_track` lifts a line that is more than 3.5 dB softer than the others: "Let's put them on" was 12 dB down and gone on a phone.
+- A Short of such a film stands alone. It has no part number and no "next part"; what comes next is the film. `test_each_short_is_a_puzzle_and_leads_on` knows both kinds:
+  a question or a task on the first picture, "full video" said, and the link shown. The first Short of the balloon opened with "This is YOUR balloon."; the test asked for a
+  question, and "Would YOU fly?" is the better first picture.
+- The seven older Shorts read again by David and Samayra. The four upright flights over the Moon were flown again to fit the new times (19 minutes).
 - Traps: `word("b2", "so")` also finds "some", because the search is by the beginning of a word. Shots are cached by code and cues, not by the scene pictures, so
   nothing may be rendered with draft pictures. The NRC's page on Three Mile Island no longer says that half of the core melted; an archived copy does.
 

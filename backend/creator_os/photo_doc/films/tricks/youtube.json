@@ -47,7 +47,7 @@
  },
  "short2": {
   "title": "You Only Have to Remember 1 Number #shorts",
-  "ask": "150 or 140? What did you say?",
+  "ask": "150 or 140? Write what you said in the comments.",
   "hashtags": [
    "Shorts",
    "MemoryTest",
@@ -66,18 +66,15 @@
    "चरखी दादरी",
    "Fatal Flaws"
   ],
-  "playlists": [
-   "Engineering Investigations"
-  ],
   "hi": {
    "title": "बस एक नंबर याद रखना है #shorts",
    "description": "टावर से दो संदेश, और याद रखने के लिए एक नंबर। शब्द असली टेप के हैं: दिल्ली के पास, 12 नवंबर 1996।",
-   "ask": "150 या 140? आपने क्या कहा?"
+   "ask": "150 या 140? आपने क्या कहा, कमेंट में लिखिए।"
   }
  },
  "short3": {
   "title": "The Light Goes Off. Is the Valve Open or Closed? #shorts",
-  "ask": "Open or closed? What did you say?",
+  "ask": "Open or closed? Write what you said in the comments.",
   "hashtags": [
    "Shorts",
    "Engineering",
@@ -94,18 +91,15 @@
    "psychology",
    "Fatal Flaws"
   ],
-  "playlists": [
-   "Engineering Investigations"
-  ],
   "hi": {
    "title": "बत्ती बुझ गई। वाल्व खुला है या बंद? #shorts",
    "description": "एक बत्ती बुझती है। तो वाल्व खुला है या बंद? 1979 में एक परमाणु बिजलीघर के प्रशिक्षित लोगों ने बत्ती पर भरोसा किया।",
-   "ask": "खुला या बंद? आपने क्या कहा?"
+   "ask": "खुला या बंद? आपने क्या कहा, कमेंट में लिखिए।"
   }
  },
  "short4": {
   "title": "Left or Right? You Have 4 Seconds #shorts",
-  "ask": "Left or right? Be honest.",
+  "ask": "Left or right? Be honest in the comments.",
   "hashtags": [
    "Shorts",
    "Aviation",
@@ -123,18 +117,15 @@
    "psychology",
    "Fatal Flaws"
   ],
-  "playlists": [
-   "Engineering Investigations"
-  ],
   "hi": {
    "title": "बायाँ या दायाँ? आपके पास 4 सेकंड हैं #shorts",
    "description": "आपके दो इंजनों में से एक टूट रहा है। कौन सा बंद करेंगे? जवाब पूरे समय सामने पैनल पर है।",
-   "ask": "बायाँ या दायाँ? सच-सच बताइए।"
+   "ask": "बायाँ या दायाँ? सच-सच कमेंट में लिखिए।"
   }
  },
  "short5": {
   "title": "How Would You Stop This Alarm? #shorts",
-  "ask": "Push or pull? What did you do?",
+  "ask": "Push or pull? Write what you did in the comments.",
   "hashtags": [
    "Shorts",
    "Aviation",
@@ -151,13 +142,10 @@
    "psychology",
    "Fatal Flaws"
   ],
-  "playlists": [
-   "Engineering Investigations"
-  ],
   "hi": {
    "title": "यह अलार्म कैसे बंद करेंगे? #shorts",
    "description": "एक अलार्म चिल्ला रहा है। आगे धकेलो तो बजता रहता है, पीछे खींचो तो बंद हो जाता है। तो आप क्या करेंगे?",
-   "ask": "धकेलेंगे या खींचेंगे?"
+   "ask": "धकेलेंगे या खींचेंगे? कमेंट में लिखिए।"
   }
  }
 }

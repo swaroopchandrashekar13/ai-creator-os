@@ -45,9 +45,9 @@
    ]
   }
  },
- "short1": {
+ "short": {
   "title": "Fly or Wait? You Have 5 Seconds #shorts",
-  "ask": "Fly, or wait? What did you say?",
+  "ask": "Fly, or wait? Write it in the comments.",
   "hashtags": [
    "Shorts",
    "DecisionMaking",
@@ -64,18 +64,15 @@
    "NASA",
    "Fatal Flaws"
   ],
-  "playlists": [
-   "Engineering Investigations"
-  ],
   "hi": {
    "title": "उड़ेंगे या रुकेंगे? 5 सेकंड हैं #shorts",
    "description": "आपका बैलून: 24 उड़ानें, हर बार सब घर लौटे। कल बर्फ़ीली सुबह है और टेक्नीशियन रुकना चाहता है। कहानी बनाई हुई है, नंबर असली हैं।",
-   "ask": "उड़ेंगे या रुकेंगे? आपने क्या कहा?"
+   "ask": "उड़ेंगे या रुकेंगे? कमेंट में लिखिए।"
   }
  },
  "short2": {
   "title": "10 Toppers on a Poster. What’s Missing? #shorts",
-  "ask": "Where have you seen this trick?",
+  "ask": "Where have you seen this trick? Tell me in the comments.",
   "hashtags": [
    "Shorts",
    "CriticalThinking",
@@ -92,13 +89,10 @@
    "psychology",
    "Fatal Flaws"
   ],
-  "playlists": [
-   "Engineering Investigations"
-  ],
   "hi": {
    "title": "पोस्टर पर 10 टॉपर। क्या ग़ायब है? #shorts",
    "description": "एक कोचिंग सेंटर के पोस्टर पर दस टॉपर हैं। बाक़ी छात्र कहाँ हैं? जनवरी 1986 में एक चार्ट से भी यही चीज़ ग़ायब थी।",
-   "ask": "यह चाल आपने और कहाँ देखी है?"
+   "ask": "यह चाल आपने और कहाँ देखी है? कमेंट में बताइए।"
   }
  }
 }
