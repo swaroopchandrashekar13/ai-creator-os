@@ -544,3 +544,39 @@ def test_the_modules_of_a_series_can_be_loaded():
     for name in ("columbia", "chandrayaan"):
         for k in produce.shorts(name):
             assert importlib.import_module(f"creator_os.photo_doc.films.{name}.short{'' if k == 1 else k}_script").LINES
+
+
+def test_oroville_takes_a_card_away_and_never_says_so():
+    """The viewer gets four cards and votes on three. It is only fair if the gap can be seen, and it only works if nothing points at it before the end."""
+    film = produce.Film("oroville")
+    m, board = film.module("shots"), importlib.import_module("creator_os.photo_doc.films.oroville.board")
+    assert m.ASKED == (1, 3, 4) and board.SLOTS[1][0] < board.SLOTS[2][0] < board.SLOTS[3][0] < board.SLOTS[4][0], "the place of the second card stays empty"
+    onto = "".join(inspect.getsource(f) for f in (m.stopped, m.kind, m.plant, m.forecast))
+    assert [int(n) for n in re.findall(r"onto\(f, T, .+?, (\d), i\)", onto)] == [1, 2, 3, 4], "all four are seen on the table before one goes"
+    silent = (m.evening, m.vote, m.same, m.folks, m.over, m.three, m.dig, m.clock, m.feared, m.start, m.opened, m.held, m.home)
+    for f in (m.evening, m.vote, m.same, m.again):
+        code = inspect.getsource(f)
+        assert "for n in ASKED" in code and "lay(f, cam, 2" not in code, f"{f.__name__} shows the table with its gap"
+    ids = [x.id for x in film.lines]
+    said = [x.text for x in film.lines[ids.index("f1") : ids.index("m2")]] + [s for f in silent for s in _strings(f)]
+    assert not [s for s in said if re.search(r"number two|number 2|missing|gone|took it away|geologist", s, re.I)]
+    sheet = json.loads((Path(produce.__file__).parent / "films/oroville/youtube.json").read_text(encoding="utf-8"))
+    script = film.module("script")
+    outside = json.dumps(sheet, ensure_ascii=False) + script.SUMMARY + " ".join(script.CHAPTERS.values())
+    for k in produce.shorts("oroville"):
+        short = produce.Film("oroville", short=k)
+        outside += short.module("script").SUMMARY + " ".join(x.text for x in short.lines) + " ".join(s for _, _, f in short.module("shots").SHOTS for s in _strings(f))
+    assert not re.search(r"missing|noticed?\b|number two|number 2|three cards|3 cards|ग़ायब|गायब", outside, re.I), "the title, the texts and the Shorts keep the secret"
+
+
+def test_oroville_uses_the_numbers_of_the_report():
+    said, m = text("oroville"), produce.Film("oroville").module("shots")
+    shown = " ".join(s for _, _, f in m.SHOTS for s in _strings(f))
+    assert round((901 - 899.5) * 30.48) == 46 and "46 cm below the top" in said and round((901 - 900.7) * 30.48) == 9 and "9 cm below" in said
+    assert (250 - 248.7) * 30.48 < 60 and "less than 60" in said, "the river's highest point on the report's chart, page 58"
+    assert 15 * 60 + 44 - (15 * 60 + 25) == 19 and "19 minutes later" in said and "2 to 4 hours" in said
+    assert 1.8 < 100_000 / 55_000 < 2 and "Almost twice as much water" in said and "3 percent" in said, "12,500 of 350,000: 'about 3 percent'"
+    assert "This is NOT A Drill." in shown and "Folks in the room do not disagree." in said
+    assert "would probably never have come over that wall" in said and "“in hindsight”" in shown, "the report's own doubt stays on the screen"
+    assert "It did not happen." in " ".join(_strings(m.feared)), "the hole under the wall is what they were afraid of"
+    assert not re.search(r"\b(died|killed|injured|fault)\b", said), "nothing was found about victims, and nobody is blamed"

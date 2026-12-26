@@ -1,0 +1,145 @@
+{
+ "checked": "Every page below was read on 26 December 2026. The photographs are works of the California Department of Water Resources and marked public domain on Wikimedia Commons. They were captured from the screen at up to twice its size; nothing in them was painted in or taken out.",
+ "sources": [
+  "Independent Forensic Team Report, Oroville Dam Spillway Incident, 5 January 2018. The two ways out: pages 8 to 11; 7 to 14 February: 25 and 26; the slab: 33; the decisions: 56 to 58; the notes of the meetings: appendix L: https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf",
+  "FERC After Action Panel, 23 November 2018 (it thinks that the slab sank a little before it was lifted): https://ferc.gov/sites/default/files/2020-06/report.pdf",
+  "California Governor's Office of Emergency Services, five years later (188,000 people, home from 14 February): https://www.news.caloes.ca.gov/cal-oes-revisits-the-oroville-dam-spillway-incident-and-its-impacts-five-years-later/",
+  "The sheriff's words, 12 February 2017: https://www.route-fifty.com/2017/02/oroville-dam-emergency-evacuations/135361/",
+  "\"Predicted to fail within the next hour\", Department of Water Resources, 12 February 2017: https://abc7news.com/news/oroville-dam-emergency-spillway-expected-to-fail/1751364"
+ ],
+ "photos": {
+  "wide": {
+   "shows": "The dam, the lake and both ways out, 15 February 2017",
+   "author": "Dale Kolke, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_wide_view_15_February_2017.jpg"
+  },
+  "ramp": {
+   "shows": "The ramp on the day it broke, 7 February 2017",
+   "author": "Kelly M. Grow, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_spillway_damage_7_Feb_2017-10235.jpg"
+  },
+  "hole": {
+   "shows": "The hole in the ramp, that day (same photograph)",
+   "author": "Kelly M. Grow, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_spillway_damage_7_Feb_2017-10235.jpg"
+  },
+  "gates": {
+   "shows": "The gates and the wall, still dry (same photograph)",
+   "author": "Kelly M. Grow, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_spillway_damage_7_Feb_2017-10235.jpg"
+  },
+  "next": {
+   "shows": "The ramp a day later, 8 February 2017",
+   "author": "California Department of Water Resources",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_main_spillway_damage_8_Feb_2017.jpg"
+  },
+  "first": {
+   "shows": "Water over the wall for the first time, 11 February 2017",
+   "author": "William Croyle, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_dam_spillover_2017-02-11.jpg"
+  },
+  "sunday": {
+   "shows": "Water over the wall, Sunday 12 February 2017",
+   "author": "California Department of Water Resources",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Emergency_Spillway_Carrying_Water.jpg"
+  },
+  "spray": {
+   "shows": "The broken ramp in use, 11 February 2017",
+   "author": "William Croyle, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_dam_spillway_2017-02-11.jpg"
+  },
+  "dry": {
+   "shows": "The wall the day after, 13 February 2017",
+   "author": "California Department of Water Resources",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_weir_and_emergency_spillway_erosion.jpg"
+  },
+  "dug": {
+   "shows": "What the water dug out below the wall, 13 February 2017",
+   "author": "California Department of Water Resources",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Emergency_Spillway_Erosion.jpg"
+  },
+  "crews": {
+   "shows": "Filling the holes below the wall, 15 February 2017",
+   "author": "Dale Kolke, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_spillways_15_February_2017.jpg"
+  },
+  "fork": {
+   "shows": "The ramp in use, 20 February 2017",
+   "author": "California Department of Water Resources",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_split_main_spillway.jpg"
+  },
+  "rubble": {
+   "shows": "Rock from the ramp in the river, 27 February 2017",
+   "author": "Dale Kolke, California DWR",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_spillway_debris_in_Feather_River_27_February_2017.jpg"
+  },
+  "after": {
+   "shows": "The ramp with the gates closed, 27 February 2017",
+   "author": "California Department of Water Resources",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Oroville_Dam_spillway_damage_27_Feb_2017.jpg"
+  },
+  "flaw": {
+   "shows": "The question of the geologists, 8 February 2017",
+   "author": "Independent Forensic Team",
+   "licence": "short quotation",
+   "passage": "“Is there a fatal flaw in the emergency spillway?”, page L-4",
+   "page": "https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf"
+  },
+  "stable": {
+   "shows": "The notes of 10 February 2017, 9 am",
+   "author": "Independent Forensic Team",
+   "licence": "short quotation",
+   "passage": "“Erosion is currently stable.”, page L-7",
+   "page": "https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf"
+  },
+  "folks": {
+   "shows": "The end of the notes of 10 February 2017, 7:05 pm",
+   "author": "Independent Forensic Team",
+   "licence": "short quotation",
+   "passage": "“Folks in the room do not disagree.”, page L-8",
+   "page": "https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf"
+  },
+  "start": {
+   "shows": "The notes of Sunday, 12 February 2017",
+   "author": "Independent Forensic Team",
+   "licence": "short quotation",
+   "passage": "“could reach in 2-4 hours” and “Start evacuation”, page L-8",
+   "page": "https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf"
+  },
+  "silence": {
+   "shows": "What the investigators found about the meeting",
+   "author": "Independent Forensic Team",
+   "licence": "short quotation",
+   "passage": "“silence rather than explicit agreement from most”, pages L-10 and L-11",
+   "page": "https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf"
+  },
+  "hindsight": {
+   "shows": "What the geologists’ advice would have changed",
+   "author": "Independent Forensic Team",
+   "licence": "short quotation",
+   "passage": "“would likely not have overtopped”, page L-10",
+   "page": "https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf"
+  },
+  "river": {
+   "shows": "The level of the river at the power plant, 7 to 13 February 2017",
+   "author": "Independent Forensic Team",
+   "licence": "short quotation",
+   "passage": "figure 5-1, page 58",
+   "page": "https://damfailures.org/sites/default/files/wp-pdf/IR_IFT_Oroville.pdf"
+  }
+ }
+}

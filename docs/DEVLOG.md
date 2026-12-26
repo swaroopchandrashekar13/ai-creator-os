@@ -1,5 +1,21 @@
 # Development log
 
+## 2026-12-26, night: Oroville, the first old film that is made again in the new way
+
+- The owner wanted new narration and a new look for all the early films. The numbers of that evening: the 26 old films had been shown about 2,000 times and watched 84 times. Nobody left
+  them because of the voice, nobody was there. So one is told again from the beginning, and the rest wait for the numbers of 22 January.
+- `films/oroville` (5:15, David): the viewer sits in the meeting, gets four numbered cards and votes on three. The second one, the warning about the wall, is gone, as the people who had
+  warned were gone from the real decision. The numbers 1, 3 and 4 and the gap can be seen all the time. Three Shorts, two that open on the event and one choice.
+- `board.passage`: a sentence of a report is cut out of its page word by word and laid out again in short lines. The letters are the page's own, a phone can read them, and there is
+  nothing to type wrong. A line is (row on the page, first word, last word).
+- Two cuts through the ground out of Blender: a hole that walks up the hill to the wall in 19 states, a slab that is lifted in 9, about two minutes each. The water isn't rendered. Next to
+  each picture lies a second one that says for every pixel of water how many metres down the stream it is; `board.Ground` pours moving streaks over it. A slower river costs one number.
+- The workspace cannot reach Wikimedia Commons or the report. Pictures and pages came as screenshots of a cloud browser at up to twice the size, put together from tiles.
+- Water is the film's only effect, and nobody could hear it: while he speaks everything else steps back, and his pauses were too short for it to return. Three pauses are longer now and belong
+  to the water: before the lake comes over the wall, when it starts to dig, and when the gates open.
+- Traps: `word("k5", "even")` finds "evening". `check.pauses` leaves out short pauses, so its numbers don't line up with the lines by themselves. The rule that finds rebuilt scenes by
+  their names took "tallest" for one.
+
 ## 2026-12-26, afternoon: the viewer makes the mistake first
 
 - The owner asked for two films that could break through, and for a new direction if it takes one. The channel's own numbers (10,277 views in its life, 34.8 % stayed

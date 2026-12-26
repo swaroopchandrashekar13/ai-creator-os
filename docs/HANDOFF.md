@@ -1,7 +1,7 @@
 # Handoff: Fatal Flaws remakes
 
 Read this first in a new chat. Updated 26 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`.
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`.
 
 ## The direction since 26 December: the viewer makes the mistake first
 
@@ -13,6 +13,7 @@ has seen one yet. What it rests on is under "What people watch".
 | --- | --- | --- |
 | `films/tricks`, "This Video Will Trick You 6 Times. Can You Find the 6th?" | 6:15, David | film `fX4uT0n_xac`; Shorts 1 to 5: `1IqRmpFXtFw`, `JQ7agmFBkGc`, `BvDqcFNfCQc`, `5itcpliIL3A`, `p9xVvC1auzw` |
 | `films/balloon`, "Fly or Wait? Decide Before I Tell You What This Really Is" | 4:11, Samayra | film `KuezANA9_kI`; Shorts `dKnr6sp5ukQ` ("You Have 5 Seconds") and `mtiu_qejsXU` ("10 Toppers on a Poster", for viewers in India) |
+| `films/oroville`, "Nobody in the Room Disagreed. Then 188,000 People Had to Leave" | 5:15, David | not uploaded. The first of the old films that is made again in the new way, with three Shorts (0:49, 0:48, 0:42). Sent to the owner for his review |
 
 All with title, text, tags, subtitles switched on and Hindi title and text, the films with thumbnail and playlists. The owner answers YouTube's three questions; after that the
 end screens and the related videos can be set. Number 1 of the Six Tricks Shorts, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository;
@@ -28,13 +29,14 @@ Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 | Vajont remake, film and Short | Published by the owner on 24 December: 6:33 (`yiAnnlA5X2k`) and 0:48 (`t2L3QnHuzKk`). |
 | Challenger, Teton Dam, Columbia, Chandrayaan, the films | Published by the owner on 25 December: `FL0K81I4Mto` (6:00), `RlOphvlWxuI` (6:04), `ATXt0eTjt10` (6:28), `9pu0jFMjTfs` (6:37). |
 | Their Shorts | Public since 25 December, with the first voice, 475 views together a day later: Challenger `73aqYRAKezY`, Teton Dam `BDJD8M3jLvU`, Columbia `I20tHxBftmI` (128), `gpAZ66E_A5g`, `lbRf9Si-f8Y` (225), Chandrayaan `rvjCK2XcI6U`, `_LoR9cR15Yw`, `pBAyuzW0WUA`. Told again on 26 December by David (Teton Dam) and Samayra, same pictures and facts, private drafts: Teton Dam `nrWpMlEgmjc`, Columbia 1 `XAJZYzIvbIs` and 2 `ccmYIx7CuNw`. Columbia 3 and Chandrayaan 1 to 3 wait for the daily limit. If the owner publishes one, its first version has to go private first, or the Short is there twice. The Challenger Short was not made again, "10 Toppers on a Poster" tells the same case better. |
-| Other things on the channel | 87 private videos called "Voice review ...", copies of 30 films and 57 Shorts with another synthetic voice, uploaded on 26 December by another tool. "The Map That Stopped an Epidemic" is public twice (`fKt5EdzU4jw`, `yqLeonpcANg`). |
+| Other things on the channel | 87 private videos called "Voice review ...", copies of 30 films and 57 Shorts with another synthetic voice, uploaded on 26 December by another tool. |
+| Set to private with his yes on the evening of 26 December, nothing deleted | The first versions of Vajont `uS53TSRMxJw`, Columbia `dhXmfYppk-M`, Teton Dam `igAQs6w8vFw` and Challenger `5HJ48qk9wUU`, and the second copy of "The Map That Stopped an Epidemic" `yqLeonpcANg`. 26 long videos are public. Fifteen older Shorts point to the new films. |
 | Mars Climate Orbiter, Shorts | None of its own. The owner has a series of three from another tool: "Signal Lost" (`PpTAsrMAs8Y`, private draft), "Thruster Error" and "Last Correction" (files not found yet). |
 | Narrators | Chosen by the owner on 26 December: **David** and **Samayra**, two voices of the ElevenLabs library, on his Starter plan (about 35,600 letters a month; a film is about 4,700, and until the launch discount ends half of that is charged). She tells the films about India, he the others. How: `--script-for-narrator`, each act through the connector with `eleven_v4`, download, `--performance FOLDER`, make the film. |
 | Mars told by David (5:37), Chandrayaan told by Samayra (5:37) | Uploaded on 26 December as private drafts, `gim8p88T7eA` and `rBJAzPwBjbo`, with everything typed in. Open until the owner has answered YouTube's three questions: end screens, and the Mars Short `PpTAsrMAs8Y` pointing to the new film instead of `BltM7zp8qdM`. The public Chandrayaan video still has the first voice. |
 | New versions of films that are online | Chandrayaan, Columbia, Teton Dam and Challenger were told by Supertonic on 26 December and sent to him; not used. The public videos still have the first woman's voice. YouTube cannot exchange the file or the voice of a video, so a new version is a new upload with a new address, and what happens to the old one is the owner's decision. On 26 December at 3 am they had 0, 0, 0 and 1 views, so exchanging them costs nothing. |
 | Words of every video | Title, description with chapters and sources, tags, hashtags, thumbnail, subtitles switched on, Hindi title and description. They are in `films/<film>/youtube.json`. The owner answers YouTube's three questions and publishes. |
-| The other old long videos | Not remade. Order below; the numbers of 22 January 2027 decide how many. |
+| The other old long videos | Not remade, apart from Oroville. The owner wanted to exchange voice and template in all of them. The numbers say no: the 26 together were shown about 2,000 times and watched 84 times, so nobody left because of the voice. One of them is made again from the beginning, the numbers of 22 January 2027 decide about the rest. Order below. |
 | GPU footage | Not used. Real photographs, and 3D pictures made on the processor, cost nothing. |
 
 ## Who does what
@@ -188,6 +190,22 @@ These measure craft, not success. Whether people stay is only known after the up
 - The idea of hiding this decision in another story is from Carter Racing, a business-school exercise by Jack Brittain and Sim Sitkin. It is credited; nothing is taken from it.
 - The picture stops before anything happens to the shuttle. Then two seconds of black and the seven names in silence. `--check` reports those seconds; they are meant.
 
+## Facts to know before touching Oroville
+
+- Main source: the report of the Independent Forensic Team (5 January 2018, 584 pages). The pages are in the first lines of `films/oroville/script.py`, and the sentences
+  on the screen are cut out of its pages; only the line breaks are ours (`board.passage`).
+- The trick: four numbered cards, and before the vote number 2, the wall, is gone from the table. The numbers 1, 3 and 4 and the gap can be seen the whole time. A test
+  keeps it that way. Don't write about it in the title, the description, a Short or a comment.
+- The report says that those who had warned "were not part of the decision", and it calls what remained "silence rather than explicit agreement". It also says "This is not a matter
+  of placing blame", so nobody is named and the film says that nobody in the room wanted this.
+- "Would likely not have overtopped" is the report's, and it adds "in hindsight". The film says "probably".
+- The river at the power plant had been falling for eleven hours when they decided (page 58 and L-12). Some of those who had been there heard it from the investigators.
+- How the slab was lifted: the forensic report says water through cracks and joints, the federal panel thinks that the slab sank a little first. Both say that water
+  under pressure lifted it, and that is all the film says.
+- The hole that arrives at the wall is what they were afraid of. It did not happen, and the picture says so.
+- No source was found for deaths or injuries in the evacuation; the film says nothing about it.
+- The sheriff's sentence is written the way he wrote it: "This is NOT A Drill."
+
 ## What people watch (looked at on 26 December 2026)
 
 - The channel in its whole life: 10,277 views, of which 3,666 stayed past the first moment, 34.8 % stayed to watch, 7 subscribers.
@@ -248,7 +266,6 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 | Film | Its Shorts' views | Free photographs found |
 | --- | --- | --- |
-| Oroville Dam 2017 | 113, 90 and 47 | at least 9 of the damage |
 | Apollo 13 1970 | 50 and 25 | NASA |
 | Tay Bridge 1879 | 54 and 21 | at least 12 of the bridge and wreckage |
 | Sayano-Shushenskaya 2009 | 1 | at least 12 of the accident, CC BY |
@@ -274,7 +291,7 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - The public Vajont film: its subtitles are uploaded but were never switched on, and its Short has only YouTube's own. Both can be put right
   without a new upload. It is public, so it needs a yes.
 - "Space Disasters" holds the Hartford roof by mistake, and the playlist "kannada hit" is public on the channel. Nothing was changed.
-- Decide what happens to the old Vajont video, now that the new one is public.
+- Oroville: his review, then upload as private drafts. The first Oroville film `kywZXr2SIhU` and its Shorts `x6cJxkBFrQ8`, `KFS2qA1ekck`, `36lPUMpaaZM` stay public until he decides.
 - Photo credits for eleven of the thumbnails belong in those videos' descriptions, because the licences ask for it:
 
   | Video | Photograph | Licence |
