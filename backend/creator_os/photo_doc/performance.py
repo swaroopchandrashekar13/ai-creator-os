@@ -1,10 +1,10 @@
 """A narrator from outside, who reads a film's whole script and is then cut into its lines.
 
     creator-os photo-doc mars --script-for-narrator     what he has to read, in acts, with a few directions in [brackets]
-    creator-os photo-doc mars --performance FOLDER      act1.mp3 with act1.json (its words and when each is said), act2.mp3 ...
+    creator-os photo-doc mars --performance FOLDER      act1.mp3, act2.mp3 ... (and act1.json, if the words and their times came along)
 
-Read whole, because that is what makes the difference: a voice that gets one line at a time begins again at every line. The words and
-their times come from ElevenLabs, together with the sound, so nothing has to be guessed about where a line ends."""
+Read whole, because that is what makes the difference: a voice that gets one line at a time begins again at every line. For short texts
+ElevenLabs sends the words and their times with the sound; for an act it does not, and then our own recogniser listens to it."""
 
 from __future__ import annotations
 
@@ -57,53 +57,71 @@ def heard(words: Sequence[dict]) -> list[tuple[str, float, float]]:
     return found
 
 
-def cut(narration: nar.Narration, name: str, lines: Sequence[nar.Line], a: np.ndarray, sr: int, words: Sequence[dict]) -> list[nar.Take]:
+def listened(a: np.ndarray, sr: int, listen, most: float = 14.0) -> list[tuple[str, float, float]]:
+    """The words of a long recording. The recogniser hears a quarter of a minute at most, so it gets the sound in pieces that end in a pause."""
+    hop = int(0.01 * sr)
+    env = np.sqrt(np.convolve(a**2, np.ones(hop * 12) / (hop * 12), "same"))[::hop]
+    found, i, n = [], 0, len(a) / sr
+    while i < n - 0.2:
+        j = n
+        if n - i > most:
+            lo, hi = int((i + most * 0.5) * 100), int((i + most) * 100)
+            j = (lo + int(np.argmin(env[lo:hi]))) / 100
+        found += [(w, i + t) for w, t in listen(a[int(i * sr) : int(j * sr)], sr)]
+        i = j
+    ends = [t for _, t in found[1:]] + [n]
+    return [(p, t, min(e, t + 0.6)) for (w, t), e in zip(found, ends) for p in nar.spoken(w)]
+
+
+def cut(narration: nar.Narration, name: str, lines: Sequence[nar.Line], a: np.ndarray, sr: int, said: Sequence[tuple[str, float, float]]) -> list[nar.Take]:
     """One act cut into its lines, each kept as a take. Between two lines of a passage the narrator's own pause stays, as in `tell`."""
-    said = heard(words)
     want = [(k, w) for k, x in enumerate(lines) for w in nar.spoken(as_written(x.text))]
-    same = difflib.SequenceMatcher(None, [w for _, w in want], [w for w, _, _ in said], autojunk=False)
-    at = {i + d: j + d for i, j, n in same.get_matching_blocks() for d in range(n)}
-    if len(at) < 0.97 * len(want):
+    same = difflib.SequenceMatcher(None, [nar.SAME.get(w, w) for _, w in want], [nar.SAME.get(w, w) for w, _, _ in said], autojunk=False)
+    at = {i + d: said[j + d] for i, j, n in same.get_matching_blocks() for d in range(n)}
+    if len(at) < 0.85 * len(want):
         raise nar.NarrationError(f"This is not the script of these lines: only {len(at)} of {len(want)} words are in it")
-    ends = []
-    for k in range(len(lines)):
-        mine = [i for i, (line, _) in enumerate(want) if line == k]
-        if mine[0] not in at or mine[-1] not in at:
-            raise nar.NarrationError(f"{lines[k].id}: its first or last word was not said")
-        ends.append((said[at[mine[0]]], said[at[mine[-1]]]))
     a = a * nar.LEVEL / (float(np.sqrt((a[np.abs(a) > 0.01] ** 2).mean())) + 1e-6)
-    edge = [(0, max(0, int((ends[0][0][1] - BEFORE) * sr)))]  # around each line: where the quiet before it begins, and where it ends
-    edge += [nar.quiet_between(a, sr, x[1][1], y[0][1]) for x, y in zip(ends, ends[1:])]
-    edge.append((min(len(a), int((ends[-1][1][2] + AFTER) * sr)), len(a)))
+    known, starts = sorted(at), [next(i for i, (line, _) in enumerate(want) if line == k) for k in range(len(lines))]
+    edge = [_first_sound(a, sr)]  # around each line: where the quiet before it begins, and where it ends
+    for i in starts[1:]:  # from the last word that was understood before it to the first one after it: the longest pause in there
+        before, after = max(k for k in known if k < i), min(k for k in known if k >= i)
+        edge.append(nar.quiet_between(a, sr, at[before][1], at[after][1]))
+    end = _first_sound(a[::-1], sr)[1]
+    edge.append((len(a) - end, len(a)))
     takes = []
     for k, x in enumerate(lines):
         def rest(q: tuple[int, int], together: bool, most: float) -> int:
             """How much of a pause belongs to this line: half of it inside a passage, a moment at its edges."""
             gap = (q[1] - q[0]) / sr
-            return int(min(float(np.clip(gap, *nar.AFTER_LINE)) / 2 if together else most, gap / (2 if together else 1)) * sr)
+            return int(min(float(np.clip(gap, *nar.AFTER_LINE)) / 2 if together else most, gap / 2 if together else gap) * sr)
 
         first, last = edge[k], edge[k + 1]
         lead = rest(first, k > 0 and bool(x.within) and lines[k - 1].within == x.within, BEFORE)
         tail = rest(last, k + 1 < len(lines) and bool(x.within) and lines[k + 1].within == x.within, AFTER)
         i, j = max(0, first[1] - lead), min(len(a), last[0] + tail)
-        mine = [(w, t - i / sr) for w, t, _ in said if i / sr - 0.02 <= t < j / sr]
+        mine = [(w, t - i / sr) for w, t, _ in said if i / sr - 0.05 <= t < j / sr - 0.02]
         takes.append(narration.keep(x, name, nar._faded(a[i:j], sr, 6), sr, nar.word_times(x.text, mine, (j - i) / sr), 1.0))
     return takes
+
+
+def _first_sound(a: np.ndarray, sr: int) -> tuple[int, int]:
+    env = np.sqrt(np.convolve(a[: 3 * sr] ** 2, np.ones(sr // 50) / (sr // 50), "same"))
+    return 0, int(np.argmax(env > 0.004))
 
 
 def take_in(narration: nar.Narration, name: str, lines: Sequence[nar.Line], folder: Path, direction: dict[str, str] | None = None) -> list[nar.Take]:
     """Every act in the folder, in order. The film can then be made as if the narrator were one of our own."""
     takes, left = [], list(lines)
     for k, text in enumerate(acts(lines, direction), 1):
-        meta = folder / f"act{k}.json"
-        if not meta.exists():
-            raise nar.NarrationError(f"Act {k} is missing: {meta}")
-        found = json.loads(meta.read_text(encoding="utf-8"))
+        sound, meta = next((x for x in (folder / f"act{k}{e}" for e in (".wav", ".flac", ".mp3")) if x.exists()), None), folder / f"act{k}.json"
+        if not sound:
+            raise nar.NarrationError(f"Act {k} is missing in {folder}")
         n = text.count("\n\n") + 1
         groups = [list(g) for _, g in itertools.groupby(left, key=lambda x: x.within or x.id)][:n]
         mine = [x for g in groups for x in g]
-        a, sr = nar._mono(next(folder.glob(f"act{k}.[mwf]*")))
-        takes += cut(narration, name, mine, a, sr, found["words"] if isinstance(found, dict) else found)
+        a, sr = nar._mono(sound)
+        said = heard(json.loads(meta.read_text(encoding="utf-8"))["words"]) if meta.exists() else listened(a, sr, narration.listen)
+        takes += cut(narration, name, mine, a, sr, said)
         left = left[len(mine):]
     return takes
 

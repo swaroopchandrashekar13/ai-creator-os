@@ -119,7 +119,7 @@ def main(argv=None):
     pd.add_argument("--short", type=int, nargs="?", const=1, default=0, metavar="N", help="one of the film's vertical Shorts instead of the film (1 if no number)")
     pd.add_argument("--voice", choices=["david", "samayra", "supertonic", "pocket", "kokoro", "elevenlabs", "recorded"], help="without it: the one the film's script names")
     pd.add_argument("--script-for-narrator", action="store_true", help="print the script the way a hired narrator gets it, act by act")
-    pd.add_argument("--performance", type=Path, help="folder with what the hired narrator read: act1.mp3 and act1.json, act2.mp3 ... It is cut into takes")
+    pd.add_argument("--performance", type=Path, help="folder with what the hired narrator read: act1.mp3, act2.mp3 ... It is cut into takes")
     pd.add_argument("--swap", action="append", default=[], metavar="LINE=VOICE", help="give one line to another voice, e.g. g8=recorded")
     pd.add_argument("--recordings", type=Path, help="folder with your own takes, one file per line (g8.wav)")
     pd.add_argument("--estimate", action="store_true", help="what is left to make and what it costs; makes nothing")
@@ -271,7 +271,7 @@ def photo_doc(args) -> None:
             if args.script_for_narrator:
                 print("\n\n==========\n\n".join(performance.acts(film.lines, direction)))
                 return None
-            takes = performance.take_in(nar.Narration(home / "takes", voices), args.voice, film.lines, args.performance, direction)
+            takes = performance.take_in(nar.Narration(home / "takes", voices, nar.Listener()), args.voice, film.lines, args.performance, direction)
             print(f"{args.film}: {len(takes)} lines from {args.voice}, {sum(x.seconds for x in takes):.0f} seconds of speech")
             return None
         swap = dict(x.split("=", 1) for x in args.swap)

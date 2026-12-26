@@ -184,7 +184,7 @@ def fly(name, quick=False):
 
         tl = table(film, Path("/tmp/hum"))
     else:
-        _, _, _, tl = produce.narrate(film, [nar.SupertonicVoice()], "supertonic", None, None)
+        _, _, _, tl = produce.narrate(film, nar.hired(), film.module("script").NARRATOR, None, None)
     film.open(tl)
     m = film.module("shots")
     shot = next(s for s in film.plan(tl) if s.name == getattr(m, "FLOWN", {}).get(name, name))

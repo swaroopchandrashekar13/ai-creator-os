@@ -203,6 +203,21 @@ def test_what_the_narrator_read_is_cut_into_the_lines_of_the_film(tmp_path):
     assert all(t.cached for t in again), "from here on the film finds them like any other takes"
 
 
+def test_a_long_recording_is_listened_to_in_pieces_that_end_in_a_pause():
+    from creator_os.photo_doc import performance
+
+    a, sr, words = _performance(" ".join(["One two three four five six seven."] * 14))
+    asked = []
+
+    def listen(piece, rate):
+        asked.append(len(piece) / rate)
+        return [("word", t) for t in _starts(piece, rate)]
+
+    found = performance.listened(a, sr, listen)
+    assert max(asked) <= 14.01 and len(asked) > 2
+    assert [t for _, t, _ in found] == pytest.approx([w["start"] for w in words], abs=0.02), "no word is lost or heard twice at a cut"
+
+
 def test_the_wrong_script_is_refused_and_a_hired_narrator_cannot_make_anything_up(tmp_path):
     from creator_os.photo_doc import performance
 
@@ -210,7 +225,7 @@ def test_the_wrong_script_is_refused_and_a_hired_narrator_cannot_make_anything_u
     a, sr, words = _performance("Something else entirely was read here.")
     n = nar.Narration(tmp_path, nar.hired(), lambda a, sr: [])
     with pytest.raises(nar.NarrationError, match="not the script"):
-        performance.cut(n, "samayra", lines, a, sr, words)
+        performance.cut(n, "samayra", lines, a, sr, performance.heard(words))
     with pytest.raises(nar.NarrationError, match="has not read this line"):
         n.takes(lines, "samayra")
 
