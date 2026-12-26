@@ -1,0 +1,115 @@
+{
+ "sources": [
+  "1: US National Transportation Safety Board, report AAR-73-14, pages 4, 5, 22 and 23 (link below)",
+  "2: The radio calls as India's authorities released them, United Press International, 13 November 1996. Cause: Court of Inquiry, 1997, quoted at https://aviation-safety.net/wikibase/324341",
+  "3: President's Commission on the Accident at Three Mile Island, 1979, page 28 (link below). Half of the core: US Nuclear Regulatory Commission, https://webarchive.library.unt.edu/web/20121017091231/http://www.nrc.gov/reading-rm/doc-collections/fact-sheets/3mile-isle.pdf",
+  "4: UK Air Accidents Investigation Branch, report 4/90 (link below). Contains public sector information licensed under the Open Government Licence v3.0",
+  "5: BEA, final report on flight AF 447, 2012, page 23 (link below)",
+  "6: Simons, Franconeri and Reimer: Change blindness in the absence of a visual disruption, Perception 29, 2000"
+ ],
+ "photos": {
+  "coverntsb": {
+   "shows": "The cover of the report on Eastern Air Lines 401, a library's copy",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://libraryonline.erau.edu/online-full-text/ntsb/aircraft-accident-reports/AAR73-14.pdf"
+  },
+  "finding3": {
+   "shows": "Finding 3",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://libraryonline.erau.edu/online-full-text/ntsb/aircraft-accident-reports/AAR73-14.pdf#page=22"
+  },
+  "finding13": {
+   "shows": "Finding 13",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://libraryonline.erau.edu/online-full-text/ntsb/aircraft-accident-reports/AAR73-14.pdf#page=23"
+  },
+  "flightpath": {
+   "shows": "The last minutes of the flight, drawn by the investigators",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:N310EA.png"
+  },
+  "wreck": {
+   "shows": "The place of the accident, December 1972",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Eastern_401_wreckage.jpg"
+  },
+  "covertmi": {
+   "shows": "The cover of the report on Three Mile Island",
+   "author": "US President's Commission on the Accident at Three Mile Island",
+   "licence": "public domain",
+   "page": "https://www.osti.gov/servlets/purl/6986994"
+  },
+  "page28": {
+   "shows": "Finding 3",
+   "author": "US President's Commission on the Accident at Three Mile Island",
+   "licence": "public domain",
+   "page": "https://www.osti.gov/servlets/purl/6986994#page=28"
+  },
+  "controlroom": {
+   "shows": "The control room of Three Mile Island 2 with an inspector of the Nuclear Regulatory Commission",
+   "author": "US National Archives, 540034",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Control_room_Number_2._Nuclear_Regulatory_Commission_inspector_looking_at_meters._-_NARA_-_540034.tif",
+   "note": "Border cut off."
+  },
+  "coveraaib": {
+   "shows": "The cover of report 4/90",
+   "author": "UK Air Accidents Investigation Branch, Crown copyright",
+   "licence": "OGL v3.0",
+   "page": "https://www.gov.uk/aaib-reports/4-1990-boeing-737-400-g-obme-8-january-1989"
+  },
+  "cockpit": {
+   "shows": "A Boeing 737-400 cockpit with the same instruments (appendix 2, figure 2)",
+   "author": "UK Air Accidents Investigation Branch, Crown copyright",
+   "licence": "OGL v3.0",
+   "page": "https://www.gov.uk/aaib-reports/4-1990-boeing-737-400-g-obme-8-january-1989"
+  },
+  "display": {
+   "shows": "The engine display (appendix 2, figure 3)",
+   "author": "UK Air Accidents Investigation Branch, Crown copyright",
+   "licence": "OGL v3.0",
+   "page": "https://www.gov.uk/aaib-reports/4-1990-boeing-737-400-g-obme-8-january-1989",
+   "note": "Turned upright, border cut off."
+  },
+  "blade": {
+   "shows": "The broken fan blade and the crack in it (appendix 1, figure 5)",
+   "author": "UK Air Accidents Investigation Branch, Crown copyright",
+   "licence": "OGL v3.0",
+   "page": "https://www.gov.uk/aaib-reports/4-1990-boeing-737-400-g-obme-8-january-1989",
+   "note": "Turned upright."
+  },
+  "page23": {
+   "shows": "Two sentences about the alarm",
+   "author": "BEA, final report on the accident of flight AF 447, July 2012",
+   "licence": "short quotation",
+   "passage": true,
+   "page": "https://bea.aero/fileadmin/documents/docspa/2009/f-cp090601.en/pdf/f-cp090601.en.pdf#page=23"
+  },
+  "hole1": {
+   "shows": "The leak, 5 June 1976, before the hole grew",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Embankment_Leak_-_DPLA_-_45703a51e36d9f4618d89b35c72eae80.jpg",
+   "note": "Border cut off and lined up with the other two pictures of the hole; colours brought closer together. Nothing added or removed."
+  },
+  "hole2": {
+   "shows": "The hole, 5 June 1976, before noon",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Embankment_Leak_-_DPLA_-_2d2674e4dd4cd02405d8f1a7d4afb0ae.jpg",
+   "note": "Border cut off and lined up with the other two pictures of the hole; colours brought closer together. Nothing added or removed."
+  },
+  "hole4": {
+   "shows": "The hole reaches the top of the dam, 5 June 1976",
+   "author": "US Bureau of Reclamation",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Teton_Dam_Embankment_Leak_-_DPLA_-_7d121ff5023893a03827fcb49b0d4bd4.jpg",
+   "note": "Border cut off and lined up with the other two pictures of the hole; colours brought closer together. Nothing added or removed."
+  }
+ }
+}

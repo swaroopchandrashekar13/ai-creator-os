@@ -601,6 +601,11 @@ class Narration:
         key = hashlib.sha256(json.dumps([line.text, self.voice(name).settings(line), *([line.within] if line.within else []), *([line.names] if line.names else [])], sort_keys=True).encode()).hexdigest()[:16]
         return self.folder / name / f"{line.id}-{key}.wav"
 
+    def recorded(self, line: Line, name: str) -> bool:
+        """Whether this line is in the drawer already, said by this voice in the same words and the same passage."""
+        out = self.path(line, name)
+        return out.exists() and out.with_suffix(".json").exists()
+
     def take(self, line: Line, name: str) -> Take:
         voice, out = self.voice(name), self.path(line, name)
         meta = out.with_suffix(".json")

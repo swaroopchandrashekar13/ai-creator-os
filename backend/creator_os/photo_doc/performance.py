@@ -32,15 +32,25 @@ def as_written(text: str) -> str:
     return text
 
 
-def acts(lines: Sequence[nar.Line], direction: dict[str, str] | None = None) -> list[str]:
-    """The script the way a narrator gets it: a passage is a paragraph, and an act ends where a passage ends."""
+def acts(lines: Sequence[nar.Line], direction: dict[str, str] | None = None, breaks: Sequence[str] = ()) -> list[str]:
+    """The script the way a narrator gets it: a passage is a paragraph, and an act ends where a passage ends. `breaks` are lines that
+    open a new act of their own accord: a last act of three sentences is read in a voice that has only just come into the room."""
     direction, out = direction or {}, [""]
     for _, group in itertools.groupby(lines, key=lambda x: x.within or x.id):
+        group = list(group)
         said = " ".join((f"[{direction[x.id]}] " if x.id in direction else "") + as_written(x.text) for x in group)
-        if out[-1] and len(out[-1]) + len(said) > ACT:
+        if out[-1] and (group[0].id in breaks or len(out[-1]) + len(said) > ACT):
             out.append("")
         out[-1] += ("\n\n" if out[-1] else "") + said
     return out
+
+
+def still_to_read(narration: nar.Narration, name: str, lines: Sequence[nar.Line]) -> list[nar.Line]:
+    """What the narrator still has to read, as whole passages. A Short says many lines of its film again, and those exist. If nothing is
+    missing, somebody wants a new reading of everything."""
+    passages = [list(g) for _, g in itertools.groupby(lines, key=lambda x: x.within or x.id)]
+    out = [x for g in passages if not all(narration.recorded(x, name) for x in g) for x in g]
+    return out or list(lines)
 
 
 def heard(words: Sequence[dict]) -> list[tuple[str, float, float]]:
@@ -109,10 +119,10 @@ def _first_sound(a: np.ndarray, sr: int) -> tuple[int, int]:
     return 0, int(np.argmax(env > 0.004))
 
 
-def take_in(narration: nar.Narration, name: str, lines: Sequence[nar.Line], folder: Path, direction: dict[str, str] | None = None) -> list[nar.Take]:
+def take_in(narration: nar.Narration, name: str, lines: Sequence[nar.Line], folder: Path, direction: dict[str, str] | None = None, breaks: Sequence[str] = ()) -> list[nar.Take]:
     """Every act in the folder, in order. The film can then be made as if the narrator were one of our own."""
     takes, left = [], list(lines)
-    for k, text in enumerate(acts(lines, direction), 1):
+    for k, text in enumerate(acts(lines, direction, breaks), 1):
         sound, meta = next((x for x in (folder / f"act{k}{e}" for e in (".wav", ".flac", ".mp3")) if x.exists()), None), folder / f"act{k}.json"
         if not sound:
             raise nar.NarrationError(f"Act {k} is missing in {folder}")

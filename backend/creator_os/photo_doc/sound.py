@@ -332,18 +332,31 @@ def warm(notes, sec, a=3.0, r=3.5):
 
 
 # ---- voice chain
+SOFTEST = 3.5  # decibels. A line that is said softly may be this much softer than the others: more than that is lost on a phone
+
+
+def spoken_level(a):
+    """How loud a line is where somebody speaks, in decibels."""
+    h = SR // 20
+    e = np.sqrt((a[: len(a) // h * h].reshape(-1, h) ** 2).mean(1)) if len(a) >= h else np.abs(a) + 1e-9
+    e = e[e > e.max() * 0.1]
+    return 20 * np.log10(np.sqrt((e**2).mean()) + 1e-9)
+
+
 def voice_track(tl, sec):
     """The takes on their places, warmed a little, with the esses tamed and the level evened out."""
     from .narration import pitch
 
-    v, heights = np.zeros(int(sec * SR) + SR), []
+    v, heights, takes = np.zeros(int(sec * SR) + SR), [], []
     for x in tl["lines"]:
         a, sr = sf.read(x["audio"])
         if len(heights) < 4:
             heights.append(pitch(a, sr))
-        a = resample_poly(a, SR, sr)
-        i = int(x["start"] * SR)
-        v[i : i + len(a)] += a
+        takes.append((int(x["start"] * SR), resample_poly(a, SR, sr)))
+    level = [spoken_level(a) for _, a in takes]
+    usual = float(np.median(level))
+    for (i, a), q in zip(takes, level):
+        v[i : i + len(a)] += a * 10 ** (np.clip(usual - SOFTEST - q, 0, 9) / 20)
     deep = 0 < float(np.median(heights)) < 140  # a man's own note lies at 75 to 110: what clears the rumble under a woman's voice would cut it off
     v = bp(v, 48 if deep else 85, 20000)
     body = bp(v, 85, 260) * 0.12 if deep else bp(v, 150, 420) * 0.16

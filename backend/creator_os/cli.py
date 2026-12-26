@@ -267,11 +267,13 @@ def photo_doc(args) -> None:
         if args.script_for_narrator or args.performance:
             from .photo_doc import performance
 
-            direction = getattr(script, "DIRECTION", {})
+            direction, breaks = getattr(script, "DIRECTION", {}), getattr(script, "ACTS", ())
+            narration = nar.Narration(home / "takes", voices, nar.Listener() if args.performance else None)
+            lines = performance.still_to_read(narration, args.voice, film.lines)
             if args.script_for_narrator:
-                print("\n\n==========\n\n".join(performance.acts(film.lines, direction)))
+                print("\n\n==========\n\n".join(performance.acts(lines, direction, breaks)))
                 return None
-            takes = performance.take_in(nar.Narration(home / "takes", voices, nar.Listener()), args.voice, film.lines, args.performance, direction)
+            takes = performance.take_in(narration, args.voice, lines, args.performance, direction, breaks)
             print(f"{args.film}: {len(takes)} lines from {args.voice}, {sum(x.seconds for x in takes):.0f} seconds of speech")
             return None
         swap = dict(x.split("=", 1) for x in args.swap)

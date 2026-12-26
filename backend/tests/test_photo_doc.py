@@ -20,7 +20,7 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]
@@ -377,7 +377,7 @@ def test_every_photograph_has_a_source_and_a_free_licence(film):
     used = {n for n in re.findall(r'"([a-z0-9]+)(?:\.jpg)?"', inspect.getsource(film.module("shots"))) if n in on_disk}
     assert on_disk == set(info) == used, "a photograph is missing its source, or is no longer used"
     for name, p in info.items():
-        free = ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0", "GODL-India", "as printed in a US government report")  # GODL: India's licence for government data, asks for a credit
+        free = ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0", "GODL-India", "OGL v3.0", "as printed in a US government report")  # GODL and OGL: the licences of India and Britain for government data, both ask for a credit
         assert p["licence"] in free or (p["licence"] == "short quotation" and p.get("passage")), name
         assert p["page"].startswith("https://") and p["author"] and p["shows"], name
 
@@ -400,7 +400,7 @@ def test_a_rebuilt_scene_never_passes_for_a_record(film):
     shown = 0
     for _, _, f in film.module("shots").SHOTS:
         code = _drawn(f)
-        if re.search(r"\b(rebuilt\w*|fired|seep|tall\w*|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)", code):
+        if re.search(r"\b(rebuilt\w*|fired|seep|tall\w*|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)|\b(room|engines|stallroom)\(", code):
             shown += 1
             assert re.search(r'(tag|note)\([^\n]*("[^"\n]*[Rr]econstruction|\bSEEPS\))', code), f"{f.__name__} shows a reconstruction without saying so"
     assert shown >= (1 if film.short else 3), "the pattern above no longer finds them"
