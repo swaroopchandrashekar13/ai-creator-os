@@ -21,7 +21,7 @@ only its finished file exists. How the uploads are done: [studio-upload/README.m
 
 Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
 
-## The second voice is public since 27 December 2026, 5 am
+## The second voice is public since 27 December 2026, 4 am
 
 The owner liked the "Voice review" copies (another synthetic voice, uploaded by another tool on 26 December; which voice it is, nobody has written down) and asked to make them the public ones, with
 proper titles, the old ones private and the Shorts linked to the right films. Done, nothing was deleted:
@@ -313,21 +313,6 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - Oroville: publish it after or together with "This Video Will Trick You 6 Times", because it ends with "the next film will trick you six more times".
 - The first Oroville Shorts stay public by his rule (only what has a single digit of views goes): `x6cJxkBFrQ8` 116 views, `KFS2qA1ekck` 47, `36lPUMpaaZM` 92. Their related video is the private film, so
   viewers see no link. When the new film is public: set it as their related video, and put its title and address into the line "From our full video: ..." of their descriptions.
-- Photo credits for eleven of the thumbnails belong in those videos' descriptions, because the licences ask for it:
-
-  | Video | Photograph | Licence |
-  | --- | --- | --- |
-  | Teton Dam | WaterArchives.org | CC BY-SA 2.0 |
-  | Malpasset Dam | Eolefr | CC BY-SA 3.0 |
-  | Ronan Point | Derek Voller | CC BY-SA 2.0 |
-  | Citicorp Center | Epicgenius | CC BY-SA 4.0 |
-  | Therac-25 | Jason Scott | CC BY 2.0 |
-  | London cholera (the pump) | Whispyhistory | CC BY-SA 4.0 |
-  | Hartford Civic Center | Enterprise8875 | CC BY-SA 4.0 |
-  | Kemper Arena | GorianEmpathy | CC BY-SA 4.0 |
-  | Sayano-Shushenskaya | Alexander Nemenov / EMERCOM of Russia | CC BY 4.0 |
-  | Apollo | NASA, processed by Kevin M. Gill | CC BY 2.0 |
-  | Comet | HMSO, 1955 | CC BY-SA 4.0 as listed on Commons |
-
+- The photographers of nine thumbnails are named in the descriptions since 27 December (Malpasset, Ronan Point, Citicorp, Therac-25, Hartford, Kemper, Sayano, Apollo 13, Comet).
 - Merge the newest branch. GitHub's test run skips `tests/test_photo_doc*.py`, because it installs `requirements.txt` only. To run them
   there too, add `libcairo2` to the apt line and `pip install -e ".[photo-doc]"` after the packages in `.github/workflows/tests.yml`.

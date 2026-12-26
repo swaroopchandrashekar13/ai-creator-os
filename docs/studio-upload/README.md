@@ -44,4 +44,4 @@ YouTube cannot exchange the file of a video, so a new version is a new address. 
 5. The old ones to private in the content list: tick, Edit, Visibility, Update videos. The list changes its order afterwards, so read it again before the next round.
 6. The end screen: `await sw.end(SOURCE, 'words of its title')`, `await sw.endFilm(NEXT)`, Save.
 
-52 pages like this took two and a half hours on 27 December 2026.
+23 films and 28 Shorts took two hours on 27 December 2026.
