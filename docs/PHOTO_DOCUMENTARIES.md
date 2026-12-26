@@ -44,7 +44,8 @@ she says *crack*"), never to a second on a clock, and because a shot is drawn in
 
 | Voice | Cost | Notes |
 | --- | --- | --- |
-| `supertonic` | free | The narrator since 26 December 2026: a man of about 91 Hz, two voices of Supertonic blended (`NARRATOR_BLEND` in `models.py`). Says a whole passage in one go. |
+| `david`, `samayra` | ElevenLabs Starter plan | The narrators since 26 December 2026. They read the whole script outside and are cut into lines (`performance.py`). `NARRATOR` in `script.py` says who tells the film, `DIRECTION` how lines begin. |
+| `supertonic` | free | For drafts: a man of about 91 Hz, two voices of Supertonic blended (`NARRATOR_BLEND` in `models.py`). Says a whole passage in one go. |
 | `pocket` | free | The young woman of the first films. Starts again at every full stop. Copies the pace of a reference clip. Up to six tries a line; a speech recogniser picks the take that says the right words. Put a clean minute of your own voice in `backend/models/narrator.wav` and it narrates as you. |
 | `recorded` | free | You. The only one that is not a synthetic voice. |
 | `kokoro` | free | The app's older voice. |

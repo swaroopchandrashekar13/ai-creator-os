@@ -28,7 +28,14 @@ CHAPTERS = {
     "l1": "23 August 2023",
     "e1": "The one thing to keep",
 }  # line: chapter that starts there
-LEAD = 0.10  # she starts at once: there is no slow opening
+NARRATOR = "samayra"  # chosen by the owner, 26 December 2026
+DIRECTION = {  # for the narrator: how she starts a line; it holds until the next one
+    "o1": "curious", "o3": "intrigued", "q1": "curious", "q4": "calm", "s3": "softly", "s5": "warmly",
+    "a1": "curious", "a3": "calm", "t5": "thoughtfully", "v1": "calm", "v4": "softly", "w1": "calm",
+    "w5": "serious", "l1": "hopeful", "l2": "proudly", "e1": "calm", "e2": "thoughtfully", "e3": "curious",
+    "e4": "softly",
+}
+LEAD = 0.10  # the voice starts at once: there is no slow opening
 # spelled the way it sounds, and what the recogniser writes when it sounds right
 MOONCRAFT = (("chundra-yaan", "chundrayan"),)
 CHENNAI = (("chen-nigh", "chennai"),)

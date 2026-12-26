@@ -13,6 +13,7 @@ for package in ("cv2", "cairocffi", "scipy", "soundfile"):
     pytest.importorskip(package, reason="pip install -e '.[photo-doc]'")
 
 import cv2  # noqa: E402
+import soundfile as sf  # noqa: E402
 
 from creator_os.photo_doc import kit, parts, produce, publish, scenes, thumbnail  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
@@ -159,6 +160,59 @@ def test_the_narrator_is_a_blend_of_two_voices(tmp_path):
 def test_a_hundred_and_one_hundred_are_the_same_number():
     assert nar.misheard("came a hundred too low".split(), "came one hundred too low".split()) == []
     assert nar.misheard("a wing".split(), "one wing".split()) == ["a"]
+
+
+# ------------------------------------------------------------------------------------------------ a narrator from outside
+def _performance(text, sr=24000):
+    """What comes back from the narrator: a beep for each word, and the list of words with their times, directions included."""
+    a, words, t = [np.zeros(int(0.3 * sr), "f4")], [], 0.3
+    for token in text.split():
+        said = not token.startswith("[")
+        d, rest = (0.2, 0.9 if token[-1] in ".?!" else 0.06) if said else (0.0, 0.0)
+        words.append({"text": token, "type": "word", "start": t, "end": t + d})
+        a += [0.3 * np.sin(2 * np.pi * 200 * np.arange(int(d * sr)) / sr).astype("f4"), np.zeros(int(rest * sr), "f4")]
+        t += d + rest
+    return np.concatenate(a), sr, words
+
+
+def test_a_hired_narrator_reads_the_names_as_they_are_written_and_one_paragraph_a_passage():
+    from creator_os.photo_doc import performance
+
+    lines = [*nar.passage(nar.Line("a1", "This is Chundra-yaan two."), nar.Line("a2", "It flew.")), nar.Line("b1", "Did you see it?")]
+    assert performance.acts(lines, {"a1": "calm", "b1": "curious"}) == ["[calm] This is Chandrayaan two. It flew.\n\n[curious] Did you see it?"]
+    many = [nar.Line(f"n{k}", "word " * 100 + "end.") for k in range(9)]
+    assert all(performance.letters(x) <= performance.ACT for x in performance.acts(many)) and len(performance.acts(many)) > 1
+
+
+def test_what_the_narrator_read_is_cut_into_the_lines_of_the_film(tmp_path):
+    from creator_os.photo_doc import performance
+
+    lines = [*nar.passage(nar.Line("a1", "This is Chundra-yaan two."), nar.Line("a2", "It flew away.")), nar.Line("b1", "Did you see it?")]
+    direction = {"a1": "calm", "b1": "curious"}
+    a, sr, words = _performance(performance.acts(lines, direction)[0])
+    sf.write(str(tmp_path / "act1.wav"), a, sr)
+    (tmp_path / "act1.json").write_text(json.dumps({"words": words}))
+    n = nar.Narration(tmp_path / "takes", nar.hired(), lambda a, sr: [])
+    takes = performance.take_in(n, "david", lines, tmp_path, direction)
+    assert [len(_starts(*nar._mono(t.audio))) for t in takes] == [4, 3, 4], "every word is in its own line, none in two"
+    first, second = (nar._mono(t.audio)[0] for t in takes[:2])
+    gap = (len(first) / sr - _starts(first, sr)[-1] - 0.2) + _starts(second, sr)[0]
+    assert gap == pytest.approx(nar.AFTER_LINE[1], abs=0.06), "a long pause is shortened, because the script adds its own"
+    assert takes[2].words[-1][1] == pytest.approx(_starts(*nar._mono(takes[2].audio))[-1], abs=0.03), "words keep their times"
+    again = n.takes(lines, "david")
+    assert all(t.cached for t in again), "from here on the film finds them like any other takes"
+
+
+def test_the_wrong_script_is_refused_and_a_hired_narrator_cannot_make_anything_up(tmp_path):
+    from creator_os.photo_doc import performance
+
+    lines = [nar.Line("a1", "This is the right script.")]
+    a, sr, words = _performance("Something else entirely was read here.")
+    n = nar.Narration(tmp_path, nar.hired(), lambda a, sr: [])
+    with pytest.raises(nar.NarrationError, match="not the script"):
+        performance.cut(n, "samayra", lines, a, sr, words)
+    with pytest.raises(nar.NarrationError, match="has not read this line"):
+        n.takes(lines, "samayra")
 
 
 # ------------------------------------------------------------------------------------------------ several Shorts

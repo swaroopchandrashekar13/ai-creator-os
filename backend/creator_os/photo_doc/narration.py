@@ -249,6 +249,29 @@ class SupertonicVoice(Voice):
         return np.array(r.samples, np.float32), r.sample_rate
 
 
+class HiredVoice(Voice):
+    """A narrator who reads the whole script somewhere else, for instance in ElevenLabs. `performance.take_in` cuts what he sends into takes;
+    from then on he is a voice like the others, except that he can't say anything new."""
+
+    def __init__(self, name: str, who: str, voice_id: str, model: str = "eleven_v4"):
+        self.name, self.voice_id, self.model = name, voice_id, model
+        self.credit = f"Voice: {who}, a voice from the ElevenLabs library."
+
+    def settings(self, line: Line) -> dict:
+        return {"voice": self.voice_id, "model": self.model}
+
+    def problem(self) -> str:
+        return f"{self.name} has not read this line yet. See photo_doc/performance.py"
+
+    def speak(self, line: Line, attempt: int) -> tuple[np.ndarray, int]:
+        raise NarrationError(self.problem())
+
+
+def hired() -> list[HiredVoice]:
+    """Chosen by the owner on 26 December 2026: she tells the films about India, he the others."""
+    return [HiredVoice("david", "David", "5gLuKtB16QIQv1vuSas1"), HiredVoice("samayra", "Samayra", "Yba5xlLGSCgltNiVrSlX")]
+
+
 class ElevenLabsVoice(Voice):
     """ElevenLabs, one request per line, only inside the budget. A request that breaks off half way is never repeated by
     itself: the line stays locked until someone has looked at the account, because it may have been charged."""
@@ -457,7 +480,7 @@ TOLD = 3  # change it when tell() below changes: then every passage is told agai
 FEW, WEIGHTY = 13, 0.95  # a passage of so few words stands alone because it matters: said a little slower
 AT_ONCE = 260  # letters: longer passages are told in two goes
 WITHIN, AFTER_LINE = (0.25, 0.60), (0.12, 0.30)  # a pause as he made it, kept between these: inside a line; after one, where the script adds its own
-BRISK = {"supertonic": 0.72}  # the scripts' pauses were written for a voice without any of its own; he brings his, so he gets less
+BRISK = {"supertonic": 0.72, "david": 0.72, "samayra": 0.72}  # the scripts' pauses were written for a voice without any of its own; these bring theirs, so they get less
 LONG = 2.0  # seconds: a pause from here on is for a picture, a clock or the names of the dead, and stays as it is written
 LEAD_IN, BETWEEN = 6, 0.42  # words of the last sentence that lead into the next one; seconds between two sentences
 SENTENCE, COMMA, NOWHERE = (0.36, 0.60), (0.0, 0.28), (0.0, 0.14)  # shortest and longest pause, in seconds

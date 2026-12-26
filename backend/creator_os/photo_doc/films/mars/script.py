@@ -30,7 +30,13 @@ CHAPTERS = {
     "i1": "India's first try",
     "e1": "The one thing to keep",
 }  # line: chapter that starts there
-LEAD = 0.10  # she starts at once: there is no slow opening
+NARRATOR = "david"  # chosen by the owner, 26 December 2026
+DIRECTION = {  # for the narrator: how he starts a line; it holds until the next one
+    "o1": "calm", "o3": "warmly", "o4": "serious", "q1": "curious", "q4": "calm", "s1": "curious",
+    "a1": "calm", "b1": "intrigued", "v1": "calm", "v6": "softly", "w1": "serious", "w4": "quietly",
+    "x1": "calm", "i1": "warmly", "e1": "warmly", "e4": "thoughtfully", "e5": "curious",
+}
+LEAD = 0.10  # the voice starts at once: there is no slow opening
 MOONCRAFT = (("chundra-yaan", "chundrayan"),)  # spelled the way it sounds, and what the recogniser writes when it sounds right
 LINES = [
     *passage(
