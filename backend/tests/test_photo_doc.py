@@ -20,7 +20,7 @@ from creator_os.photo_doc import kit, produce  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic", "hudson")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]
@@ -382,7 +382,7 @@ def _told(f) -> str:
 
 
 # What a film calls the pictures it has built, where that isn't one of the usual names
-BUILT = {"titanic": r"\b(lay|night|table|room|mess)\("}
+BUILT = {"titanic": r"\b(lay|night|table|room|mess)\(", "hudson": r"\b(seat|cockpit|lens)\("}
 
 
 @pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
@@ -390,7 +390,7 @@ def test_every_photograph_has_a_source_and_a_free_licence(film):
     here = Path(produce.__file__).parent / "films" / film.name
     info = json.loads((here / "photos.json").read_text(encoding="utf-8"))["photos"]
     on_disk = {p.stem for p in (here / "photos").glob("*.jpg")}
-    used = {n for n in re.findall(r'"([a-z0-9]+)(?:\.jpg)?"', inspect.getsource(film.module("shots"))) if n in on_disk}
+    used = produce.pictures(film) & on_disk
     assert on_disk == set(info) == used, "a photograph is missing its source, or is no longer used"
     for name, p in info.items():
         free = ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0", "GODL-India", "OGL v3.0", "as printed in a US government report")  # GODL and OGL: the licences of India and Britain for government data, both ask for a credit
@@ -404,7 +404,7 @@ def test_a_shot_that_shows_a_photograph_says_what_it_is(film, drawer):
     for _, _, f in m.SHOTS:
         code = _drawn(f)
         shows = re.sub(BUILT.get(film.name, "$^"), "", re.sub(r'"[^"\n]*"', '""', code))  # what is built is looked after by the next test
-        if re.search(r"\b(pic|moon|hole|photo|pool|paper|lakeside|footage|strip_of_film|lay|SCAR|CAKE)\b(?!=)|P\[|(CLIP|WORDS|MOON|LANDING)\[", shows) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
+        if re.search(r"\b(pic|moon|hole|photo|pool|paper|lakeside|footage|strip_of_film|lay|SCAR|CAKE)\b(?!=)|\b(still|banded|quote|page)\(|P\[|(CLIP|WORDS|MOON|LANDING)\[", shows) and f.__name__ not in ("answer", "title", "v_safe"):  # these stay on the picture before
             said = _told(f) + (m.PAGE("1") if "PAGE(" in code else "")  # a label that every quoted page shares
             assert re.search(r"[Rr]eal (aerial photograph|photograph|frame|film frames?|drawing|fax|page|map|chart|document|pictures?)|\bREAL \+|Made-up story|\bSTORY\b|\"Drawing\"|\bcredit\(f, ", said), f"{f.__name__} shows a photograph without a label"  # credit() always begins with "Real photograph"
         if re.search(r"\b(surge|SCAR|streams)\b", code):
@@ -420,7 +420,7 @@ def test_a_rebuilt_scene_never_passes_for_a_record(film):
         if re.search(BUILT.get(film.name, r"\b(rebuilt\w*|fired|seep|tall(?!est)\w*|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)|\b(room|engines|stallroom|scene|field|cut)\("), code):
             shown += 1
             assert re.search(r'(tag|note|under)\([^\n]*("[^"\n]*([Rr]econstruction|Made-up story)|\b(SEEPS|STORY)\b)', _told(f)), f"{f.__name__} shows a reconstruction without saying so"
-    if film.name + film.suffix not in ("balloon-short2", "oroville-short2"):  # a poster and a real chart; real photographs only
+    if film.name + film.suffix not in ("balloon-short2", "oroville-short2", "hudson-short2"):  # a poster and a real chart; real photographs only; a map
         assert shown >= (1 if film.short else 3), "the pattern above no longer finds them"
 
 
@@ -523,6 +523,26 @@ class FakePool:
         self.drawn.append(shot.name)
         Path(out).write_bytes(b"new")
         return type("R", (), {"get": lambda self: {"shot": shot.name, "frames": shot.frames, "seconds": 0.1}})()
+
+
+def test_the_simulator_attempts_are_those_of_the_report():
+    """NTSB/AAR-10/03, page 50: 5 of 7 on runway 13, 2 of 6 on runway 22, 1 of 2 at Teterboro."""
+    from creator_os.photo_doc.films.hudson import board
+
+    got = [(name, landed) for _, landed, name in board.tries()]
+    assert {n: (sum(ok for m, ok in got if m == n), sum(m == n for m, _ in got)) for n in ("13", "22", "19")} == {"13": (5, 7), "22": (2, 6), "19": (1, 2)}
+
+
+def test_the_viewer_of_the_hudson_film_gets_exactly_35_seconds():
+    """The film says so, and it depends on how fast the narrator spoke. So this looks at the takes that the film was cut with, where they are on this machine."""
+    from creator_os.photo_doc.films.hudson import script
+
+    cut = Path(produce.__file__).parents[2] / "data" / "photo-doc" / "hudson" / "timeline.json"
+    if not cut.exists():
+        pytest.skip("the film has not been cut on this machine")
+    lines = {x["id"]: x for x in json.loads(cut.read_text(encoding="utf-8"))["lines"]}
+    passed = lines["r1"]["start"] - (lines["o3"]["end"] + script.THUD)
+    assert abs(passed - script.DELAY) < 1.5 / produce.FPS, f"from the birds to \"time's up\" it is {passed:.2f} seconds"
 
 
 def test_no_effect_can_drown_a_word():

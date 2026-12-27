@@ -1,7 +1,7 @@
 # Handoff: Fatal Flaws remakes
 
 Read this first in a new chat. Updated 27 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`.
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`.
 
 ## The direction since 26 December: the viewer makes the mistake first
 
@@ -14,6 +14,8 @@ has seen one yet. What it rests on is under "What people watch".
 | `films/tricks`, "This Video Will Trick You 6 Times. Can You Find the 6th?" | 6:15, David | film `fX4uT0n_xac`; Shorts 1 to 5: `1IqRmpFXtFw`, `JQ7agmFBkGc`, `BvDqcFNfCQc`, `5itcpliIL3A`, `p9xVvC1auzw` |
 | `films/balloon`, "Fly or Wait? Decide Before I Tell You What This Really Is" | 4:11, Samayra | film `KuezANA9_kI`; Shorts `dKnr6sp5ukQ` ("You Have 5 Seconds") and `mtiu_qejsXU` ("10 Toppers on a Poster", for viewers in India) |
 | `films/oroville`, "Nobody in the Room Disagreed. Then 188,000 People Had to Leave" | 5:15, David | not uploaded. The first of the old films that is made again in the new way, with three Shorts (0:49, 0:48, 0:42). "This looks good" (27 December, 1:25 am); goes up as private drafts as soon as YouTube's limit is over, Sunday from about 1:20 pm |
+| `films/titanic`, "The Titanic Got 6 Ice Warnings. Would You Have Noticed This One?" | 6:00, David | not uploaded, sent for review on 27 December, with three Shorts (0:51, 0:39, 0:53) |
+| `films/hudson`, "The Simulator Reached the Runway 8 Times. Was Sully Wrong?" | 4:19, David | not uploaded, sent for review on 27 December, with three Shorts (0:38, 0:43, 0:53) |
 
 All with title, text, tags, subtitles switched on and Hindi title and text, the films with thumbnail and playlists. The owner answers YouTube's three questions; after that the
 end screens and the related videos can be set. Number 1 of the Six Tricks Shorts, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository;
@@ -224,6 +226,31 @@ These measure craft, not success. Whether people stay is only known after the up
 - No source was found for deaths or injuries in the evacuation; the film says nothing about it.
 - The sheriff's sentence is written the way he wrote it: "This is NOT A Drill."
 
+## Facts to know before touching Titanic
+
+- Main sources: the British report of 30 July 1912 and the questions of both inquiries; the links are in `films/titanic/photos.json`, the pages in the first lines of
+  `films/titanic/script.py`.
+- The trick: the viewer adds up prices, and the one telegram without a price is the ice warning. The words on that paper are the Mesaba's real ones, the paper is ours. The prices
+  and the other telegrams are examples and labelled as ours; no source for real prices was good enough.
+- Which slip never left the radio room is the report's finding. It says that the message would "perhaps have affected the navigation of the vessel", and the film keeps the "perhaps".
+- The captain knew that there was ice ahead. Nobody is blamed: Jack Phillips had been told what to send first by the rules of his company, had repaired the set the night before, and stayed.
+- "Shut up, shut up, I am busy" is Cyril Evans's memory before the US Senate. He also said that nobody would take it as an insult. Both are in Short 3.
+- Short 1 must not name the ship before he says it, not in the title, the description or the first picture.
+- The chart is drawn from the positions in the report. The wreck lies about 13 miles from the position in the SOS; the film shows the one that was sent.
+
+## Facts to know before touching Hudson
+
+- Main source: accident report NTSB/AAR-10/03 with the transcript of the cockpit voice recorder. Everything with its page is in the first lines of `films/hudson/script.py`.
+- The trick: from the thud to "Time's up" exactly 35 seconds pass, and the clock in the panel runs in every picture. Nothing in the film, the title, the description or a comment may point at it
+  before the end. Another reading of the first act changes that time: `test_the_viewer_of_the_hudson_film_gets_exactly_35_seconds` looks at the takes on this machine.
+- The words in the cockpit appear at their real second after the thud (`seat.SAID`), and so do the chimes. Quotes are written the way the transcript has them.
+- 8 of 15: 20 attempts were flown, 5 thrown out for bad data. 5 of 7 on runway 13, 2 of 6 on runway 22, 1 of 2 at Teterboro. A test checks the drawing. The flight paths are made up, and the
+  picture says so.
+- Only one attempt was made with a delay of 35 seconds, towards runway 13. It failed. The film says "one attempt" and never that the airport was impossible for everybody.
+- The report's own verdict is on page 89: the river gave "the highest probability that the accident would be survivable".
+- The cockpit is a photograph of another A320 (PR-AVP); the view outside is computed from a satellite picture of December 2017 and labelled as a reconstruction. No portrait of the crew: no
+  free one was used, and a drawn face would be invented.
+
 ## What people watch (looked at on 26 December 2026)
 
 - The channel in its whole life: 10,277 views, of which 3,666 stayed past the first moment, 34.8 % stayed to watch, 7 subscribers.
@@ -298,6 +325,7 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
+- The Titanic and the Hudson film with their six Shorts: his review, and then his yes for uploading them as private drafts.
 - Fourteen private drafts: made for children, paid promotion, altered content. Then the end screens and related videos can follow, and he publishes.
 - Posts on Reddit: the texts are in his Claude project. This chat cannot open Reddit; he posts them himself, one group at a time, saying that it is his own video.
 - The new versions of the older Shorts: use them instead of the public ones or not.

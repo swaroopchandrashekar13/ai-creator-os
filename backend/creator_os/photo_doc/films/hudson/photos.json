@@ -1,0 +1,82 @@
+{
+ "checked": "Every page below was read on 27 December 2026. The photographs were captured from the screen, the cockpit and the satellite picture in several pieces and joined; nothing in them was painted in or taken out. In the cockpit the view out of the windows and the instruments that move are ours, and the film says so whenever it is on the screen.",
+ "sources": [
+  "US National Transportation Safety Board, accident report NTSB/AAR-10/03, 4 May 2010: https://www.faa.gov/sites/faa.gov/files/2025-04/usair_a320.pdf. The cockpit voice recorder, minute by minute: Appendix B; the attempts in the simulator: pages 50 and 51 with footnotes 88 and 89; what the two pilots said about the airports: pages 54 and 55; why it was the river: page 89",
+  "US Federal Aviation Administration, Lessons Learned, US Airways Flight 1549: https://www.faa.gov/lessons_learned/transport_airplane/accidents/N160US",
+  "US Federal Aviation Administration, transcript of the radio, New York TRACON, 2009: https://commons.wikimedia.org/wiki/File:AWE1549_FAA_Transcript.pdf"
+ ],
+ "photos": {
+  "cockpit": {
+   "shows": "The cockpit of an Airbus A320, not the one of flight 1549, 15 November 2011",
+   "author": "Joao Carlos Medau",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Cockpit_View_PR-AVP_A320-214_msn_4891_(6349154954).jpg"
+  },
+  "newyork": {
+   "shows": "New York and its surroundings from space, 29 December 2017",
+   "author": "Antti Lipponen, from data of the satellite Sentinel-2A",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:New_York_City_2017_12_29_(24528114097).jpg"
+  },
+  "geese": {
+   "shows": "Canada geese in flight, Minnesota, 14 September 2025",
+   "author": "Courtney Celley, US Fish and Wildlife Service",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Canada_geese_in_flight_(54789601048).jpg"
+  },
+  "n106us": {
+   "shows": "The aeroplane of flight 1549, seven months earlier, Los Angeles, 6 June 2008",
+   "author": "Charles",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:US_Airways_A320-214,_N106US_at_Los_Angeles-LAX._Passing_by_a_pair_of_QF_B744s.jpg"
+  },
+  "alone": {
+   "shows": "The aeroplane on the Hudson, 15 January 2009, 15:31",
+   "author": "Greg Lam Pak Ng",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:USAirFlight1549InRiver.jpg"
+  },
+  "wings": {
+   "shows": "People on the wings, 15 January 2009, 15:32",
+   "author": "Greg Lam Pak Ng",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:US_Airways_Flight_1549_(N106US)_after_crashing_into_the_Hudson_River.jpg"
+  },
+  "ferry": {
+   "shows": "The first ferry, 15 January 2009, 15:34",
+   "author": "Greg Lam Pak Ng",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Plane_and_ferry_in_the_Hudson_2.jpg"
+  },
+  "ferries": {
+   "shows": "Ferries around the aeroplane, 15 January 2009, 15:44",
+   "author": "Greg Lam Pak Ng",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Plane_and_some_ferries_in_the_Hudson.jpg"
+  },
+  "engine": {
+   "shows": "One of its engines is lifted out of the river, 23 January 2009",
+   "author": "LaDonna Davis, US Army Corps of Engineers",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Flight_1549_engine_recovered.jpg"
+  },
+  "feather": {
+   "shows": "A piece of a feather from the left engine, January 2009",
+   "author": "NTSB",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:USAir_1549_bird_feather.jpg"
+  },
+  "page50": {
+   "shows": "Accident report NTSB/AAR-10/03, page 50: the attempts in the simulator",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://www.faa.gov/sites/faa.gov/files/2025-04/usair_a320.pdf"
+  },
+  "page89": {
+   "shows": "Accident report NTSB/AAR-10/03, page 89: what the investigators concluded",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://www.faa.gov/sites/faa.gov/files/2025-04/usair_a320.pdf"
+  }
+ }
+}

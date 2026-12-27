@@ -1,5 +1,20 @@
 # Development log
 
+## 2026-12-27, night: two more films in which the viewer decides
+
+- `films/titanic` (6:00, David): the viewer adds up the prices of a pile of telegrams, and the one without a price was the warning. `films/hudson` (4:19, David): the viewer sits in the captain's
+  seat, later judges him, and learns at the end that his own decision took the 35 seconds that the simulator had left out. Three Shorts each. Both voices together: 6,723 letters of the plan.
+- The 35 seconds had to be true and not only said. The film is cut around them: the length of the pause for the vote is what is left after the narrator's own speed, and a test measures it. The
+  narrator was faster than planned, so one more true sentence went in.
+- `album.py`: one camera for all photographs of a film, in halves and quarters so that a wide view of a large picture doesn't flicker.
+- `hudson/board.outside`: the ground through the cockpit's windows is one satellite picture, turned into perspective with a homography for every frame, with haze by distance and a few towers. The
+  windows are a mask painted once over the photograph of a real cockpit. No 3D scene, about 0.2 seconds a picture.
+- A page of a report fills the frame first, and then the camera goes to the words that count. A phone cannot read a whole page.
+- The tests looked for labels in the shot itself. They now follow a shot's own helpers and the constants of its file, and found three pictures of the Titanic Shorts without a proper label and
+  four of the cockpit that said "real words" but not "Reconstruction".
+- Traps: two fans of flight paths between the same two places draw a heart; different sizes help. `lens()` had a light square around it until the picture was multiplied with its mask before it
+  was laid on. A PDF in the cloud browser takes one key press a call.
+
 ## 2026-12-26, night: Oroville, the first old film that is made again in the new way
 
 - The owner wanted new narration and a new look for all the early films. The numbers of that evening: the 26 old films had been shown about 2,000 times and watched 84 times. Nobody left
