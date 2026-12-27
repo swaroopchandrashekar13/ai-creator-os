@@ -1,7 +1,7 @@
 # Handoff: Fatal Flaws remakes
 
 Read this first in a new chat. Updated 27 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`.
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`, `film/dadri`.
 
 ## The direction since 26 December: the viewer makes the mistake first
 
@@ -16,6 +16,7 @@ has seen one yet. What it rests on is under "What people watch".
 | `films/oroville`, "Nobody in the Room Disagreed. Then 188,000 People Had to Leave" | 5:15, David | not uploaded. The first of the old films that is made again in the new way, with three Shorts (0:49, 0:48, 0:42). "This looks good" (27 December, 1:25 am); goes up as private drafts as soon as YouTube's limit is over, Sunday from about 1:20 pm |
 | `films/titanic`, "The Titanic Got 6 Ice Warnings. Would You Have Noticed This One?" | 6:00, David | not uploaded, sent for review on 27 December, with three Shorts (0:51, 0:39, 0:53) |
 | `films/hudson`, "The Simulator Reached the Runway 8 Times. Was Sully Wrong?" | 4:19, David | not uploaded, sent for review on 27 December, with three Shorts (0:38, 0:43, 0:53) |
+| `films/dadri`, "Charkhi Dadri 1996: Can You Answer the Captain's Question?" | 5:28, Samayra, and three other voices on the radio | not uploaded, sent for review on 27 December, with three Shorts (0:45, 0:48, 0:42). For viewers in India: the worst collision in the air happened near Delhi |
 
 All with title, text, tags, subtitles switched on and Hindi title and text, the films with thumbnail and playlists. The owner answers YouTube's three questions; after that the
 end screens and the related videos can be set. Number 1 of the Six Tricks Shorts, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository;
@@ -107,6 +108,17 @@ could guess at halfway. The film chat checks all of it again.
 
 These measure craft, not success. Whether people stay is only known after the upload: compare average view duration and
 "stayed to watch" with the old videos (1:02 and 34.8 % from 24 November to 21 December 2026).
+
+## Facts to know before touching Charkhi Dadri
+
+- Main source: the report of the Court of Inquiry (Justice Lahoti), July 1997. The paragraph of every fact stands at the top of `films/dadri/script.py`. Some newspapers print other distances
+  in the controller's messages; the film follows the court.
+- The trick is in the sound, so nothing may give it away: no number and no words from the radio on the screen before the captain asks, none in the title, the thumbnail, the description, a
+  chapter or a comment. The altimeter is in every picture of the window with the recorder's real heights, and nobody points at it until the film does.
+- The court says that the route which both planes shared did not contribute, and that the controller's instructions were "clear and proper". The film says so. It does not say that the
+  warning caused the accident.
+- "What level we were given?" and "keep the 150th, don't descend" are the report's translation. The voices say them in smoother English, the screen shows them as printed.
+- What happened after the last radio message is not shown: two dots on a radar, then none.
 
 ## Facts to know before touching Vajont
 

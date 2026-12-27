@@ -1,5 +1,20 @@
 # Development log
 
+## 2026-12-27, midday: a film whose trick is in the sound
+
+- `films/dadri` (5:28, Samayra), for viewers in India: the viewer looks for a plane outside the cockpit's window and hears the real words of 12 November 1996 on the radio. While the radio says
+  his own height, the narrator talks to him; the height of the other plane comes when she is silent. Then the captain asks. Three Shorts, one of them the same trap at a railway station.
+- New in the engine: a line can belong to another voice (`by`), come through a radio, a cockpit or a hall (`heard`), overlap the line before it (`over`) and be played again (`again`). George,
+  Nishant and David speak the parts. All voices together cost 3,765 letters of the plan.
+- The balance was found by measuring: how loud she is and how loud the radio is between 300 and 3,400 Hz at the very moment of the number. The first mix had the radio 6 dB louder than her there,
+  because a pause of hers fell on it. Now it is 6 and 10 dB softer than she is.
+- A radio with the band of a real one made "four" unintelligible for the recogniser. It is a little wider now.
+- The cockpit is a photograph by day. Its windows are cut out, its light is taken away, the marks on its instruments glow, and outside there are stars, a layer of cloud and the lights of Delhi
+  ahead. The first version was as dark as a real cockpit; on a telephone in daylight nothing of that would be left, so the shadows are lifted.
+- The umbrella in Short 1 is drawn into a real photograph of a crowd. The first one could be seen at once. A search has to take longer than the announcement it covers.
+- Traps: `word("d1", "you", 5)` counts every word that begins with "you", so "your" counts, too. Two pictures came at the wrong moment because of that. `look OUT film 0 0.1` means every
+  tenth of a second and fills the memory; `0.1,0.2` means two stills.
+
 ## 2026-12-27, morning: the Shorts on four more networks
 
 - Seven Shorts on Instagram, Facebook, Threads and LinkedIn, 28 posts, through the owner's own browser. New last card for them (no link stands under a video there), H.264 copies for LinkedIn.

@@ -117,7 +117,7 @@ def main(argv=None):
     pd = sub.add_parser("photo-doc", help="draw a documentary on archive photographs")
     pd.add_argument("film", nargs="?", default="vajont")
     pd.add_argument("--short", type=int, nargs="?", const=1, default=0, metavar="N", help="one of the film's vertical Shorts instead of the film (1 if no number)")
-    pd.add_argument("--voice", choices=["david", "samayra", "supertonic", "pocket", "kokoro", "elevenlabs", "recorded"], help="without it: the one the film's script names")
+    pd.add_argument("--voice", choices=["david", "samayra", "george", "nishant", "supertonic", "pocket", "kokoro", "elevenlabs", "recorded"], help="without it: the one the film's script names")
     pd.add_argument("--script-for-narrator", action="store_true", help="print the script the way a hired narrator gets it, act by act")
     pd.add_argument("--performance", type=Path, help="folder with what the hired narrator read: act1.mp3, act2.mp3 ... It is cut into takes")
     pd.add_argument("--swap", action="append", default=[], metavar="LINE=VOICE", help="give one line to another voice, e.g. g8=recorded")
@@ -269,7 +269,7 @@ def photo_doc(args) -> None:
 
             direction, breaks = getattr(script, "DIRECTION", {}), getattr(script, "ACTS", ())
             narration = nar.Narration(home / "takes", voices, nar.Listener() if args.performance else None)
-            lines = performance.still_to_read(narration, args.voice, film.lines)
+            lines = performance.still_to_read(narration, args.voice, performance.part_of(args.voice, film.lines, getattr(script, "NARRATOR", args.voice)))
             if args.script_for_narrator:
                 print("\n\n==========\n\n".join(performance.acts(lines, direction, breaks)))
                 return None

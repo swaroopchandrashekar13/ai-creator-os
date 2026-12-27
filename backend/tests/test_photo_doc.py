@@ -16,11 +16,11 @@ import soundfile as sf  # noqa: E402
 
 from creator_os import costs  # noqa: E402
 from creator_os.config import reset_settings  # noqa: E402
-from creator_os.photo_doc import kit, produce, publish  # noqa: E402
+from creator_os.photo_doc import kit, performance, produce, publish  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic", "hudson")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic", "hudson", "dadri")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]
@@ -63,6 +63,46 @@ def test_a_changed_sentence_is_recorded_again_and_the_others_are_not(tmp_path):
     n.takes(LINES, "hum")
     n.takes([LINES[0], nar.Line("a2", "It's a small model."), LINES[2]], "hum")
     assert hum.asked == ["a1", "a2", "a3", "a2"]
+
+
+RADIO = [nar.Line("k1", "Now reached one five zero.", 0.5, by="pilot", heard="radio"), nar.Line("n1", "Do you see that light over there on the left?", 0.4, over=0.6),
+         nar.Line("d1", "What did he say?", 0.5), nar.Line("j1", "one five zero", 0.5, by="pilot", heard="radio", again="k1")]
+
+
+def test_two_people_talk_at_once_and_the_film_waits_for_both(tmp_path):
+    hum, pilot = Hum(), Hum("pilot", 120)
+    n = nar.Narration(tmp_path, [hum, pilot])
+    takes = n.takes(RADIO, "hum")
+    assert pilot.asked == ["k1"] and hum.asked == ["n1", "d1"], "everybody says only what is theirs"
+    k1, n1, d1, j1 = nar.timeline(takes)["lines"]
+    assert n1["start"] == pytest.approx(k1["start"] + 0.6, abs=0.04) and n1["start"] < k1["end"], "she talks over him"
+    assert d1["start"] >= max(k1["end"], n1["end"]) + 0.3, "and whoever stops last is waited for"
+    assert [x.get("heard") for x in (k1, n1, d1, j1)] == ["radio", None, None, "radio"]
+    begins = re.findall(r"(\S+) -->", nar.subtitles(nar.timeline(takes)))
+    assert begins == sorted(begins) and len(begins) == 4, "and the subtitles stay in the order of time"
+    assert [x.id for x in performance.part_of("pilot", RADIO, "hum")] == ["k1"] and [x.id for x in performance.part_of("hum", RADIO, "hum")] == ["n1", "d1"]
+
+
+def test_listen_again_plays_the_same_recording_and_not_a_new_one(tmp_path):
+    code = Code()
+
+    class Pilot(nar.Voice):
+        name = "pilot"
+        said = 0
+
+        def speak(self, line, attempt):
+            self.said += 1
+            return code.say(nar.spoken(line.text)), nar.RATE
+
+    pilot = Pilot()
+    n = nar.Narration(tmp_path, [Hum(), pilot], listen=None)
+    first = n.take(RADIO[0], "pilot")
+    first.words[:] = [list(x) for x in code(*sf.read(first.audio, dtype="float32"))]
+    part = n.once_more(RADIO[3], "pilot", first)
+    assert pilot.said == 1, "nobody was asked a second time"
+    assert [w for w, _ in code(*sf.read(part.audio, dtype="float32"))] == ["one", "five", "zero"], "and it is the part that says so, whole"
+    with pytest.raises(nar.NarrationError, match="does not say"):
+        n.once_more(nar.Line("j2", "one four zero", again="k1"), "pilot", first)
 
 
 def test_your_own_recording_drops_in_next_to_the_synthetic_voice(tmp_path):
@@ -293,7 +333,12 @@ def drawer(tmp_path_factory):
 def table(film, drawer, slow=()):
     """Word times for a whole film without recording it. Lines in `slow` are read more slowly."""
     n = nar.Narration(drawer, [Hum(), Hum("slow", 250, 0.6)])
-    return nar.timeline(n.takes(film.lines, "hum", dict.fromkeys(slow, "slow")))
+    return nar.timeline(n.takes(film.lines, "hum", parts(film) | dict.fromkeys(slow, "slow")))
+
+
+def parts(film) -> dict[str, str]:
+    """People on a radio have voices of their own. Here one voice says everything."""
+    return {x.id: "hum" for x in film.lines if x.by}
 
 
 @pytest.mark.parametrize("film", FILMS, ids=IDS)
@@ -382,7 +427,7 @@ def _told(f) -> str:
 
 
 # What a film calls the pictures it has built, where that isn't one of the usual names
-BUILT = {"titanic": r"\b(lay|night|table|room|mess)\(", "hudson": r"\b(seat|cockpit|lens)\("}
+BUILT = {"titanic": r"\b(lay|night|table|room|mess)\(", "hudson": r"\b(seat|cockpit|lens)\(", "dadri": r"\b(cockpit|cabin|window|flown)\("}
 
 
 @pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
@@ -390,7 +435,7 @@ def test_every_photograph_has_a_source_and_a_free_licence(film):
     here = Path(produce.__file__).parent / "films" / film.name
     info = json.loads((here / "photos.json").read_text(encoding="utf-8"))["photos"]
     on_disk = {p.stem for p in (here / "photos").glob("*.jpg")}
-    used = produce.pictures(film) & on_disk
+    used = set().union(*(produce.pictures(f) for f in FILMS if f.name == film.name)) & on_disk  # in the film or in one of its Shorts
     assert on_disk == set(info) == used, "a photograph is missing its source, or is no longer used"
     for name, p in info.items():
         free = ("public domain", "CC0", "CC BY 4.0", "CC BY 2.0", "GODL-India", "OGL v3.0", "as printed in a US government report")  # GODL and OGL: the licences of India and Britain for government data, both ask for a credit
@@ -419,7 +464,7 @@ def test_a_rebuilt_scene_never_passes_for_a_record(film):
         code = _drawn(f)
         if re.search(BUILT.get(film.name, r"\b(rebuilt\w*|fired|seep|tall(?!est)\w*|LOWER)\b|(JOINT|SEEP)\.frame|ROOM\[\"(?!pencil|folder\"\]\.at\(500)|\b(room|engines|stallroom|scene|field|cut)\("), code):
             shown += 1
-            assert re.search(r'(tag|note|under)\([^\n]*("[^"\n]*([Rr]econstruction|Made-up story)|\b(SEEPS|STORY)\b)', _told(f)), f"{f.__name__} shows a reconstruction without saying so"
+            assert re.search(r'(tag|note|under|small)\([^\n]*("[^"\n]*([Rr]econstruction|Made-up story)|\b(SEEPS|STORY)\b)', _told(f)), f"{f.__name__} shows a reconstruction without saying so"
     if film.name + film.suffix not in ("balloon-short2", "oroville-short2", "hudson-short2"):  # a poster and a real chart; real photographs only; a map
         assert shown >= (1 if film.short else 3), "the pattern above no longer finds them"
 
@@ -449,7 +494,7 @@ def test_the_description_fits_under_a_video(film, drawer):
     voice = Hum()
     voice.synthetic = True  # the real narrators are, and that is one more line
     voice.credit = max((nar.SupertonicVoice.credit, "Voice: Samayra, a voice from the ElevenLabs library."), key=len)
-    takes = nar.Narration(drawer, [voice]).takes(film.lines, "hum")
+    takes = nar.Narration(drawer, [voice]).takes(film.lines, "hum", parts(film))
     tl = nar.timeline(takes)
     film.open(tl)
     text = produce.description(film, takes, {"hum": voice}, tl)
@@ -561,6 +606,25 @@ def test_no_effect_can_drown_a_word():
     assert level(landslide, 1.2, 1.8) > level(voice, 1.2, 1.8), "without help the landslide is the louder one"
     assert level(landslide * gain, 1.2, 1.8) < level(voice, 1.2, 1.8) - 8
     assert gain[: int(0.5 * sound.SR)].min() > 0.99 and gain[int(3 * sound.SR) :].min() > 0.99, "and where nobody speaks it is left alone"
+
+
+def test_a_radio_steps_back_for_the_narrator_and_can_still_be_heard(tmp_path):
+    """What a viewer is asked later has to be audible the first time, or the question is a cheat."""
+    from creator_os.photo_doc import sound
+
+    def said(hz, long):
+        t = np.arange(int(long * nar.RATE)) / nar.RATE
+        return 0.2 * np.sin(2 * np.pi * hz * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 4 * t))
+
+    for name, a in (("radio", said(900, 3)), ("her", said(400, 1))):
+        sf.write(tmp_path / f"{name}.wav", a, nar.RATE)
+    line = lambda name, start, **more: {"id": name, "start": start, "end": start + 3, "caption": "", "words": [], "audio": str(tmp_path / f"{name}.wav"), "voice": name, **more}
+    v = sound.voice_track({"lines": [line("radio", 0.5, heard="radio"), line("her", 1.5)]}, 5)
+    level = lambda hz, a, b: 20 * np.log10(np.sqrt((sound.bp(v, hz * 0.9, hz * 1.1)[int(a * sound.SR) : int(b * sound.SR)] ** 2).mean()))
+    alone, under = level(900, 0.8, 1.2), level(900, 1.8, 2.2)
+    assert 6 < alone - under < 14, "it steps back while she speaks"
+    assert level(400, 1.8, 2.2) - under < 20, "but not out of hearing"
+    assert abs(level(900, 2.9, 3.3) - alone) < 1.5, "and it comes back when she has finished"
 
 
 def test_silence_after_a_loud_passage_stays_a_number():

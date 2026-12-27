@@ -45,6 +45,10 @@ class Line:
     caption: str = ""
     within: str = ""  # the whole passage it belongs to, if it is read in one breath with its neighbours (see passage)
     names: tuple[tuple[str, str], ...] = ()  # (as spelled in `text`, as the recogniser writes it when it sounds right)
+    by: str = ""  # who says it, if it isn't the narrator: a pilot, a controller
+    heard: str = ""  # what it is heard through: "radio" or "cockpit"
+    over: float | None = None  # starts so many seconds after the line before it has started, while that one is still being said
+    again: str = ""  # an earlier line whose recording is played once more, or the part of it that says `text`
 
 
 def passage(*lines: Line) -> list[Line]:
@@ -268,8 +272,9 @@ class HiredVoice(Voice):
 
 
 def hired() -> list[HiredVoice]:
-    """Chosen by the owner on 26 December 2026: she tells the films about India, he the others."""
-    return [HiredVoice("david", "David", "5gLuKtB16QIQv1vuSas1"), HiredVoice("samayra", "Samayra", "Yba5xlLGSCgltNiVrSlX")]
+    """Chosen by the owner on 26 December 2026: Samayra tells the films about India, David the others. The rest only play parts: people on a radio."""
+    return [HiredVoice("david", "David", "5gLuKtB16QIQv1vuSas1"), HiredVoice("samayra", "Samayra", "Yba5xlLGSCgltNiVrSlX"),
+            HiredVoice("george", "George", "JBFqnCBsd6RMkjVDRZzb"), HiredVoice("nishant", "Nishant", "j33FKwn3yd055HQ1DQKY")]
 
 
 class ElevenLabsVoice(Voice):
@@ -787,6 +792,18 @@ class Narration:
         log.info("take", extra={"data": {"line": line.id, "voice": name, "score": round(score, 3), "seconds": round(len(a) / sr, 2)}})
         return Take(line, name, out, len(a) / sr, words)
 
+    def once_more(self, line: Line, name: str, first: Take) -> Take:
+        """The same recording again, or a part of it. When a film says "listen again", it must not be another reading."""
+        want, have = spoken(line.text), [w for w, _ in first.words]
+        k = next((i for i in range(len(have) - len(want) + 1) if have[i : i + len(want)] == want), None)
+        if k is None:
+            raise NarrationError(f"{first.line.id} does not say: {line.text}")
+        a, sr = _mono(first.audio)
+        at = [t for _, t in first.words]
+        i = sum(quiet_between(a, sr, at[k - 1], at[k])) // 2 if k else 0
+        j = sum(quiet_between(a, sr, at[k + len(want) - 1], at[k + len(want)])) // 2 if k + len(want) < len(have) else len(a)
+        return self.keep(line, name, _faded(a[i:j], sr, 6), sr, [[w, round(max(0.0, t - i / sr), 3)] for w, t in first.words[k : k + len(want)]], 1.0)
+
     def perform(self, voice: Voice, line: Line) -> tuple:
         """Up to voice.takes tries at a line. Returns the best: its score, the audio, the sample rate, the words heard."""
         best = None
@@ -817,8 +834,11 @@ class Narration:
         if unknown := set(swap) - {x.id for x in lines}:
             raise NarrationError(f"No such line: {', '.join(sorted(unknown))}")
         found: list[Take] = []
-        for (whole, name), group in itertools.groupby(lines, key=lambda x: (x.within, swap.get(x.id, default))):
+        for (whole, name, again), group in itertools.groupby(lines, key=lambda x: (x.within, swap.get(x.id, x.by or default), bool(x.again))):
             some = list(group)
+            if again:
+                found += [self.once_more(x, name, next(t for t in found if t.line.id == x.again)) for x in some]
+                continue
             if self.listen and getattr(self.voice(name), "tells", False):
                 found += self.tell(some, name)
                 continue
@@ -828,7 +848,8 @@ class Narration:
 
     def estimate(self, lines: Sequence[Line], default: str, swap: dict[str, str] | None = None) -> dict:
         """What takes() would still have to make, and what that would cost. Nothing is sent anywhere."""
-        new = [(x, self.voice((swap or {}).get(x.id, default))) for x in lines if not self.path(x, (swap or {}).get(x.id, default)).exists()]
+        who = lambda x: (swap or {}).get(x.id, x.by or default)
+        new = [(x, self.voice(who(x))) for x in lines if not x.again and not self.path(x, who(x)).exists()]
         usd = sum(v.usd(x) for x, v in new)
         return {"lines": len(lines), "to_make": len(new), "characters": sum(len(x.text) for x, _ in new), "usd": round(usd, 4),
                 "inr": round(usd * INR_PER_USD, 2), "blocked": sorted({f"{v.name}: {p}" for _, v in new if (p := v.problem())})}
@@ -839,20 +860,22 @@ def timeline(takes: Sequence[Take], lead: float = 0.35) -> dict:
     """Where every line starts and ends in the film, and when each of its words is said."""
     t, lines = lead, []
     for x in takes:
-        t = math.ceil(t * FPS - 1e-6) / FPS
-        lines.append({"id": x.line.id, "start": round(t, 4), "end": round(t + x.seconds, 4), "caption": x.line.caption or x.line.text,
-                      "words": x.words, "audio": str(x.audio), "voice": x.voice})
-        t += x.seconds + x.line.pause * (BRISK.get(x.voice, 1.0) if x.line.pause < LONG else 1.0)
+        together = x.line.over is not None and lines
+        at = math.ceil((lines[-1]["start"] + x.line.over if together else t) * FPS - 1e-6) / FPS
+        lines.append({"id": x.line.id, "start": round(at, 4), "end": round(at + x.seconds, 4), "caption": x.line.caption or x.line.text,
+                      "words": x.words, "audio": str(x.audio), "voice": x.voice, **({"heard": x.line.heard} if x.line.heard else {})})
+        after = at + x.seconds + x.line.pause * (BRISK.get(x.voice, 1.0) if x.line.pause < LONG else 1.0)
+        t = max(t, after) if together else after  # two people talk at once: go on when both have finished
     return {"lines": lines, "total": round(t, 3)}
 
 
 def subtitles(tl: dict, width: int = 42) -> str:
-    """An .srt file: whole sentences, split at commas when they are long, two short rows at most."""
+    """An .srt file: whole sentences, split at commas when they are long, two short rows at most. Where two people talk at once, both stand there."""
     def stamp(t: float) -> str:
         ms = round(t * 1000)
         return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
-    out: list[str] = []
+    out: list[tuple[float, float, str]] = []
     for x in tl["lines"]:
         parts: list[str] = []
         for s in re.findall(r".+?[.?!]+[”\"]?(?=\s|$)|.+$", x["caption"]):
@@ -870,6 +893,6 @@ def subtitles(tl: dict, width: int = 42) -> str:
             if len(p) > width:
                 m = min((i for i, c in enumerate(p) if c == " "), key=lambda i: abs(i - len(p) / 2))
                 p = p[:m] + "\n" + p[m + 1:]
-            out.append(f"{len(out) + 1}\n{stamp(t)} --> {stamp(end)}\n{p}\n")
+            out.append((t, end, p))
             t = end
-    return "\n".join(out)
+    return "\n".join(f"{n}\n{stamp(a)} --> {stamp(b)}\n{p}\n" for n, (a, b, p) in enumerate(sorted(out), 1))

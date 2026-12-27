@@ -45,6 +45,11 @@ def acts(lines: Sequence[nar.Line], direction: dict[str, str] | None = None, bre
     return out
 
 
+def part_of(name: str, lines: Sequence[nar.Line], narrator: str) -> list[nar.Line]:
+    """What one voice has to say. A film can have more than one: the narrator, and the people on the radio."""
+    return [x for x in lines if (x.by or narrator) == name and not x.again]
+
+
 def still_to_read(narration: nar.Narration, name: str, lines: Sequence[nar.Line]) -> list[nar.Line]:
     """What the narrator still has to read, as whole passages. A Short says many lines of its film again, and those exist. If nothing is
     missing, somebody wants a new reading of everything."""

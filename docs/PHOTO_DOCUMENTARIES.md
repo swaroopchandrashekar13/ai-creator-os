@@ -45,11 +45,23 @@ she says *crack*"), never to a second on a clock, and because a shot is drawn in
 | Voice | Cost | Notes |
 | --- | --- | --- |
 | `david`, `samayra` | ElevenLabs Starter plan | The narrators since 26 December 2026. They read the whole script outside and are cut into lines (`performance.py`). `NARRATOR` in `script.py` says who tells the film, `DIRECTION` how lines begin. |
+| `george`, `nishant` | the same plan | Never the narrator. They play parts: a radio operator, a controller, a loudspeaker. |
 | `supertonic` | free | For drafts: a man of about 91 Hz, two voices of Supertonic blended (`NARRATOR_BLEND` in `models.py`). Says a whole passage in one go. |
 | `pocket` | free | The young woman of the first films. Starts again at every full stop. Copies the pace of a reference clip. Up to six tries a line; a speech recogniser picks the take that says the right words. Put a clean minute of your own voice in `backend/models/narrator.wav` and it narrates as you. |
 | `recorded` | free | You. The only one that is not a synthetic voice. |
 | `kokoro` | free | The app's older voice. |
 | `elevenlabs` | paid | Off until `CREATOR_OS_ALLOW_PAID_CALLS`, a budget, a voice ID and a price per 1,000 characters are set. A request that breaks off is never repeated by itself. |
+
+### More than one voice
+
+A `Line` can belong to somebody else than the narrator:
+
+- `by`: who says it. Every voice reads its own part: `--voice nishant --script-for-narrator`, then `--voice nishant --performance FOLDER`.
+- `heard`: what it comes through, `radio`, `cockpit` or `hall`. The recording stays clean, `heard_through` in `sound.py` does it in the mix. The radio is wider than a real one: with less than
+  about 250 to 3,800 Hz the recogniser took "one four zero" for "one point zero".
+- `over`: starts so many seconds after the line before it has started, while that one is still being said. While the narrator talks the other voice steps back (`UNDER`), and the film goes on
+  when both have finished.
+- `again`: an earlier line's own recording once more, or the part of it that says `text`. "Listen again" must not be another reading.
 
 ## Make another film
 
@@ -131,6 +143,11 @@ Since 26 December 2026. The film does to the viewer what the flaw did to the exp
 5. **One sentence to take home for each test**, and it has to work in an office, a kitchen or a class.
 6. **The evidence stays where it is.** In the balloon film the cards are turned over and the chart gets its words back, but nothing on the table moves. That is the proof
    that the film did not cheat.
+7. **What is talked over can still be heard.** In the Charkhi Dadri film the narrator speaks while the radio says the number that the viewer is asked for later. Measured between 300 and
+   3,400 Hz, the number is 6 dB softer than she is the first time and 10 dB the second time. Softer would be a cheat, louder would give it away. Her words must lie on the number and
+   not a pause between them, so `over` is set by measuring and not by ear.
+8. **A thing to search for has to take a while.** The red umbrella of its first Short was drawn three times, each time darker and further behind other people. Whoever has it in the first second has
+   his ears free again, and then the Short is over.
 
 ## Words for YouTube
 
@@ -180,7 +197,8 @@ is shown now it could not tell which one is better.
    countdown is a clock. (From the owner's review of the first Challenger version; a test checks it.)
 10. The narrator says it plainly. No sentence is there for effect, and what happened is not made more dramatic than it was.
 11. A chart is one line with dots. If it needs explaining for longer than one sentence, it is too much.
-12. A reconstruction says "Reconstruction" on the screen for as long as it is there, and shows no person. A test checks the label.
+12. A reconstruction says "Reconstruction" on the screen for as long as it is there, and shows no person. A test checks the label. That goes for a real photograph, too, if we have turned
+    its day into night: "Reconstruction: a real Ilyushin 76 cockpit, but another plane. Night added by us". People in a crowd who never asked to be in a film get their faces blurred.
 13. Quote marks only around words that somebody is on record as having said.
 14. If a document is the evidence, show the real page and mark the sentence on it. If the investigators did not agree, or did not blame
     something the film shows, the film or its description says so.

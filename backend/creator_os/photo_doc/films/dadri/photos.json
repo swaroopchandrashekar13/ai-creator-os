@@ -1,0 +1,16 @@
+{
+ "checked": "2026-12-27",
+ "sources": [
+  "Report of the Court of Inquiry (Justice R.C. Lahoti) on the mid-air collision near Delhi on 12 November 1996, Government of India, Ministry of Civil Aviation, July 1997: https://dru10.imibo.com/sites/default/files/bookshelf/32383.pdf. The radio, the cockpit voice recorder and the heights: paragraphs 4.20 to 4.22 and Annexure I; the controller: 4.32, 4.34 and 5.2 (l); the radar: 2.2.6 and 5.2 (n); the cause: 5.2 (i); what had to change: chapter 6",
+  "Guinness World Records, worst mid-air collision: https://www.guinnessworldrecords.com/world-records/63025-worst-mid-air-collision",
+  "ICAO, Annex 6, 6.18, collision warning on board since 2003, in AN-Conf/11-WP/150: https://www.icao.int/sites/default/files/Meetings/AMC/MA/Eleventh%20Air%20Navigation%20Conference%20%28ANConf11%29/anconf11_wp150_en.pdf"
+ ],
+ "photos": {
+  "cockpit": {"shows": "The cockpit of an Ilyushin 76, not the one of flight 1907, over Hawaii, 20 September 2006", "author": "Tech. Sgt. Shane A. Cuomo, U.S. Air Force", "licence": "public domain", "page": "https://commons.wikimedia.org/wiki/File:Indian_Air_Force_IL-76_cockpit.JPG"},
+  "il76": {"shows": "An Ilyushin 76, not the one of flight 1907, 28 June 2008", "author": "Sgt. Sabrina Johnson, U.S. Air Force", "licence": "public domain", "page": "https://commons.wikimedia.org/wiki/File:Il-76_Iraq.jpg"},
+  "hzaih": {"shows": "The Boeing 747 HZ-AIH itself, London, 8 March 1986", "author": "Lewis Grant", "licence": "CC BY 2.0", "page": "https://commons.wikimedia.org/wiki/File:HZ-AIH_Heathrow_8-3-1986.jpg"},
+  "delhi": {"shows": "Delhi at night from the International Space Station, 21 August 2025, turned round and darkened", "author": "NASA", "licence": "public domain", "page": "https://commons.wikimedia.org/wiki/File:The_city_lights_of_New_Delhi,_India,_underneath_a_starry_night_sky_(iss073e0685684).jpg"},
+  "tower": {"shows": "The control tower of Delhi's airport today, 15 March 2026, darkened", "author": "Quintin Soloviev", "licence": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Control_tower_at_Indira_Gandhi_International_Airport,_New_Delhi.jpg"},
+  "station": {"shows": "A platform of Dum Dum Junction, Kolkata, 14 November 2024, darkened; faces blurred and a red umbrella added by us", "author": "Projjalm", "licence": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Busy_workday_in_Dum_Dum_Junction_railway_station.jpg"}
+ }
+}

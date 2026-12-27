@@ -343,20 +343,67 @@ def spoken_level(a):
     return 20 * np.log10(np.sqrt((e**2).mean()) + 1e-9)
 
 
+OPENS = 0.16  # a radio is heard so many seconds before and after somebody speaks on it
+# decibels: how far such a voice steps back while the narrator talks. It has to stay a little softer than she is and must still be heard: a radio's whole
+# strength lies where words live, the loudspeakers of a hall reach the ear with less of it
+UNDER = {"radio": 12.0, "cockpit": 12.0, "hall": 6.0}
+
+
+def heard_through(a, how, seed=0):
+    """A voice the way it comes out of a "radio": only its middle, pressed together, a little broken, with a hiss around it that begins and ends
+    with the click of a button. Out of the loudspeakers of a "hall". Or in the same "cockpit", a step away. As loud as it was before."""
+    n = int(OPENS * SR)
+    x = np.pad(a, (n, n))
+    r = np.random.default_rng(seed)
+    if how == "radio":
+        x = bp(x, 250, 3800)  # narrower sounds more like a radio, but then "four" is no longer a four
+        top = np.sqrt((x[np.abs(x) > 0.1 * np.abs(x).max()] ** 2).mean())
+        x = np.tanh(1.2 * x / top) * top / 1.2
+        x = bp(x, 210, 4000)
+        x += bp(r.standard_normal(len(x)), 900, 3600) * top * 0.045
+        for i, g in ((0, 0.9), (len(x) - int(0.05 * SR), 1.3)):  # the button
+            k = int(0.05 * SR)
+            x[i : i + k] += bp(r.standard_normal(k), 700, 3200) * np.exp(-np.arange(k) / (0.011 * SR)) * top * g
+    elif how == "hall":
+        x = bp(x, 300, 4200)
+        for late, g in ((0.071, 0.42), (0.133, 0.30), (0.219, 0.20)):  # the next loudspeakers along the platform
+            d = int(late * SR)
+            x[d:] += g * bp(x, 350, 3000)[:-d]
+    else:
+        x = bp(x, 150, 5200)
+        late = int(0.021 * SR)
+        x[late:] += 0.24 * bp(x, 200, 2600)[:-late]
+    x[: SR // 200] *= np.linspace(0, 1, SR // 200)
+    x[-SR // 100 :] *= np.linspace(1, 0, SR // 100)
+    return x * 10 ** ((spoken_level(a) - spoken_level(x[n:-n])) / 20)
+
+
 def voice_track(tl, sec):
-    """The takes on their places, warmed a little, with the esses tamed and the level evened out."""
+    """The takes on their places, warmed a little, with the esses tamed and the level evened out. Who speaks on a radio steps back while the
+    narrator talks, and can still be heard."""
     from .narration import pitch
 
     v, heights, takes = np.zeros(int(sec * SR) + SR), [], []
     for x in tl["lines"]:
         a, sr = sf.read(x["audio"])
-        if len(heights) < 4:
+        if len(heights) < 4 and not x.get("heard"):
             heights.append(pitch(a, sr))
-        takes.append((int(x["start"] * SR), resample_poly(a, SR, sr)))
-    level = [spoken_level(a) for _, a in takes]
-    usual = float(np.median(level))
-    for (i, a), q in zip(takes, level):
-        v[i : i + len(a)] += a * 10 ** (np.clip(usual - SOFTEST - q, 0, 9) / 20)
+        takes.append((int(x["start"] * SR), resample_poly(a, SR, sr), x.get("heard")))
+    level = [spoken_level(a) for _, a, _ in takes]
+    usual = float(np.median([q for q, (_, _, how) in zip(level, takes) if not how] or level))
+    for (i, a, how), q in zip(takes, level):
+        if not how:
+            v[i : i + len(a)] += a * 10 ** (np.clip(usual - SOFTEST - q, 0, 9) / 20)
+    if any(how for *_, how in takes):
+        told = maximum_filter1d(rms(v, int(0.05 * SR)), int(0.30 * SR)) > 10 ** ((usual - 22) / 20)
+        k = np.hanning(int(0.24 * SR) | 1)
+        told = np.clip(fftconvolve(told.astype(float), k / k.sum(), "same"), 0, 1)
+        for j, ((i, a, how), q) in enumerate(zip(takes, level)):
+            if how:
+                a = heard_through(a, how, j) * 10 ** ((usual - q) / 20)
+                i = max(0, i - int(OPENS * SR))
+                a = a[: len(v) - i]
+                v[i : i + len(a)] += a * (1 - (1 - 10 ** (-UNDER[how] / 20)) * told[i : i + len(a)])
     deep = 0 < float(np.median(heights)) < 140  # a man's own note lies at 75 to 110: what clears the rumble under a woman's voice would cut it off
     v = bp(v, 48 if deep else 85, 20000)
     body = bp(v, 85, 260) * 0.12 if deep else bp(v, 150, 420) * 0.16
