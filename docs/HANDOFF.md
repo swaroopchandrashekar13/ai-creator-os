@@ -42,6 +42,11 @@ proper titles, the old ones private and the Shorts linked to the right films. Do
 - The other tool answered "altered content: yes" on all its uploads. The four remakes had no answer before; that answer is the owner's to check.
 - Public now: 27 films and 61 Shorts. How it was done: [studio-upload/README.md](studio-upload/README.md), "A new version of a video that is online".
 
+## Instagram, Facebook, Threads and LinkedIn since 27 December 2026
+
+The seven public Shorts with the good narration (Chandrayaan 1 to 3, Columbia 1 to 3, Teton Dam) are on the four Fatal Flaws accounts, with the AI label where the site has one. The owner's rule: only
+what is already public on YouTube, only David's and Samayra's narration, and out at once instead of one a day. Addresses, texts and method: [social/README.md](social/README.md).
+
 ## Where things stand
 
 | What | State |
@@ -325,8 +330,8 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- The Titanic and the Hudson film with their six Shorts: his review, and then his yes for uploading them as private drafts. The small copies, pieces and texts are ready in the film chat's
-  workspace (`/home/claude/upl/next`); without it they are made again as [studio-upload/README.md](studio-upload/README.md) says.
+- The Titanic and the Hudson film with their six Shorts: he said yes to uploading them as private drafts on 27 December at 9:18 am. YouTube's daily limit was reached; they follow the eight of
+  the evening before (Oroville with three Shorts, Columbia 3, Chandrayaan 1 to 3) as soon as it is free. Pieces and texts are ready in the film chat's workspace.
 - Fourteen private drafts: made for children, paid promotion, altered content. Then the end screens and related videos can follow, and he publishes.
 - Posts on Reddit: the texts are in his Claude project. This chat cannot open Reddit; he posts them himself, one group at a time, saying that it is his own video.
 - The new versions of the older Shorts: use them instead of the public ones or not.

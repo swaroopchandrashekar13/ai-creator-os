@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-27, morning: the Shorts on four more networks
+
+- Seven Shorts on Instagram, Facebook, Threads and LinkedIn, 28 posts, through the owner's own browser. New last card for them (no link stands under a video there), H.264 copies for LinkedIn.
+- [social/soc.js](social/soc.js): one set of helpers for four sites. It looks at text, file, label and button before each "Post", and covers the page if something is wrong. The version in the
+  repository is the tidied one; it ran on a test page of its own (right and wrong file, both ways of writing, a wrong text), the posts were made with the pieces it was put together from.
+- Business Suite has no AI label. Instagram and Facebook have it in Edit of the finished post, so it was switched on there, seven times each, and read back.
+- First planned for one a day at 7:30 pm; the owner wanted all of them at once. A planned post can be published early in the Planner, one by one; there is no button for several.
+
 ## 2026-12-27, night: two more films in which the viewer decides
 
 - `films/titanic` (6:00, David): the viewer adds up the prices of a pile of telegrams, and the one without a price was the warning. `films/hudson` (4:19, David): the viewer sits in the captain's
