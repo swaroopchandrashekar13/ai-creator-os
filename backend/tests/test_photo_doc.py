@@ -16,7 +16,7 @@ import soundfile as sf  # noqa: E402
 
 from creator_os import costs  # noqa: E402
 from creator_os.config import reset_settings  # noqa: E402
-from creator_os.photo_doc import kit, produce  # noqa: E402
+from creator_os.photo_doc import kit, produce, publish  # noqa: E402
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
@@ -445,13 +445,18 @@ def test_the_description_credits_photographs_voice_and_what_was_added(drawer):
 
 @pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
 def test_the_description_fits_under_a_video(film, drawer):
-    """YouTube takes 5,000 characters. The credits come last, so a longer text would lose exactly those."""
+    """YouTube takes 5,000 characters. The credits come last, so a longer text would lose exactly those. The Hindi text carries the same sources."""
     voice = Hum()
-    voice.credit = nar.PocketVoice.credit if isinstance(getattr(nar.PocketVoice, "credit", None), str) else "x" * 160
+    voice.synthetic = True  # the real narrators are, and that is one more line
+    voice.credit = max((nar.SupertonicVoice.credit, "Voice: Samayra, a voice from the ElevenLabs library."), key=len)
     takes = nar.Narration(drawer, [voice]).takes(film.lines, "hum")
     tl = nar.timeline(takes)
     film.open(tl)
-    assert len(produce.description(film, takes, {"hum": voice}, tl)) <= 5000
+    text = produce.description(film, takes, {"hum": voice}, tl)
+    assert len(text) <= publish.DESCRIPTION
+    entry = publish.card(film)
+    if entry:
+        assert len(publish.hindi(film, entry, text)["description"]) <= publish.DESCRIPTION
 
 
 def test_scripts_give_people_and_numbers_plainly():

@@ -1,7 +1,7 @@
 {
  "checked": "Every page below was read on 26 or 27 December 2026. All photographs are marked public domain on Wikimedia Commons. They were captured from the screen, some at up to twice their size, and the one of the ship leaving Southampton was joined from four captures; nothing in them was painted in or taken out.",
  "sources": [
-  "British Wreck Commissioner's report, 30 July 1912. The messages about ice: https://www.titanicinquiry.org/BOTInq/BOTReport/botRepMessages.php; the speed and the custom of the liners: https://www.titanicinquiry.org/BOTInq/BOTReport/botRepAction.php; the Californian: https://www.titanicinquiry.org/BOTInq/BOTReport/botRepCalifornian.php; the whole report with its table of wireless calls: https://www.gutenberg.org/files/39415/39415-h/39415-h.htm",
+  "British Wreck Commissioner's report, 30 July 1912. The messages about ice: https://www.titanicinquiry.org/BOTInq/BOTReport/botRepMessages.php; the speed and the custom of the liners: https://www.titanicinquiry.org/BOTInq/BOTReport/botRepAction.php; the Californian: https://www.titanicinquiry.org/BOTInq/BOTReport/botRepCalifornian.php; the whole report: https://www.gutenberg.org/files/39415/39415-h/39415-h.htm",
   "The Californian's radio man, British inquiry, day 8: https://www.titanicinquiry.org/BOTInq/BOTInq08Evans01.php, and United States Senate, day 8; its captain, where he stopped: https://www.titanicinquiry.org/BOTInq/BOTInq07Lord01.php",
   "The Titanic's second radio man, British inquiry, day 14 (free and paid messages, the pile), and United States Senate, day 14 (the broken set): https://www.titanicinquiry.org/USInq2/AmInq14Bride01.php",
   "Where the wreck lies: US Coast Guard Navigation Center, https://www.navcen.uscg.gov/node/401",
@@ -39,7 +39,7 @@
    "page": "https://commons.wikimedia.org/wiki/File:SS_Amerika.jpg"
   },
   "telegram": {
-   "shows": "The telegram about the Amerika's icebergs that arrived in Washington, 14 April 1912",
+   "shows": "The telegram about the Amerika's icebergs, 14 April 1912",
    "author": "Hydrographic Office, US Navy",
    "licence": "public domain",
    "page": "https://commons.wikimedia.org/wiki/File:Amerika14April1912.JPG"
@@ -75,13 +75,13 @@
    "page": "https://commons.wikimedia.org/wiki/File:Photograph_of_a_Lifeboat_Carrying_Titanic_Survivors_-_NARA_-_278337.jpg"
   },
   "plane": {
-   "shows": "A plane of the International Ice Patrol at an iceberg, 1999 or earlier",
+   "shows": "A plane of the Ice Patrol at an iceberg, 1999 or earlier",
    "author": "US Coast Guard",
    "licence": "public domain",
    "page": "https://commons.wikimedia.org/wiki/File:USCG_International_Ice_Patrol_C-130.jpg"
   },
   "wreath": {
-   "shows": "The Ice Patrol takes wreaths to the place where the Titanic sank, 14 April 2011",
+   "shows": "The Ice Patrol lays wreaths where the Titanic sank, 14 April 2011",
    "author": "US Coast Guard",
    "licence": "public domain",
    "page": "https://commons.wikimedia.org/wiki/File:Wreath_laying_at_sea_(6643220631).jpg"

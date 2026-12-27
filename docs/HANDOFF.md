@@ -325,7 +325,8 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- The Titanic and the Hudson film with their six Shorts: his review, and then his yes for uploading them as private drafts.
+- The Titanic and the Hudson film with their six Shorts: his review, and then his yes for uploading them as private drafts. The small copies, pieces and texts are ready in the film chat's
+  workspace (`/home/claude/upl/next`); without it they are made again as [studio-upload/README.md](studio-upload/README.md) says.
 - Fourteen private drafts: made for children, paid promotion, altered content. Then the end screens and related videos can follow, and he publishes.
 - Posts on Reddit: the texts are in his Claude project. This chat cannot open Reddit; he posts them himself, one group at a time, saying that it is his own video.
 - The new versions of the older Shorts: use them instead of the public ones or not.

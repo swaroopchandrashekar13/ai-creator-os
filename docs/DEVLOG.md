@@ -14,6 +14,8 @@
   four of the cockpit that said "real words" but not "Reconstruction".
 - Traps: two fans of flight paths between the same two places draw a heart; different sizes help. `lens()` had a light square around it until the picture was multiplied with its mask before it
   was laid on. A PDF in the cloud browser takes one key press a call.
+- The test for YouTube's 5,000 characters had never counted the narrator's credit, because the class it asked for one has an empty one. The Titanic text was 25 characters too long and passed.
+  It now takes the longest real credit, counts the Hindi text as well, and was seen to fail on the old text.
 
 ## 2026-12-26, night: Oroville, the first old film that is made again in the new way
 
