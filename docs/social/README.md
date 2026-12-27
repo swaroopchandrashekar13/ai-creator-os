@@ -4,6 +4,7 @@ The channel has an account called Fatal Flaws on each: Instagram and Threads `fa
 [LinkedIn page](https://www.linkedin.com/company/144323034/). X is the owner's personal account and stays out of this. All four started with 0 followers on 27 December 2026.
 
 **The owner's rule (27 December): only videos that are already public on YouTube, and only those with the good narration (David or Samayra).** He wants them out at once, not one a day.
+On YouTube these seven are public with the first voice; what went out here is the same Short told again by David or Samayra.
 Each round needs his yes. Nothing is boosted: that costs money, and the button stands right next to "Publish now".
 
 ## What is there
