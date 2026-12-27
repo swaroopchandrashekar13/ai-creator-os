@@ -340,6 +340,11 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - Quebec Bridge: only three free photographs turned up, so it stays as it is.
 - Twelve Shorts were released within two minutes on 14 December and got almost no views, so a low number says little.
 
+## Paused
+
+The owner paused production on 27 December 2026, 4:19 pm, and says when it goes on. Next film: the Key Bridge in Baltimore; facts, footage and plan are in [research/key-bridge.md](research/key-bridge.md),
+nothing is recorded yet.
+
 ## Waiting for the owner
 
 - **30 private drafts: 4 films and 26 Shorts.** On each: made for children, paid promotion, altered content, then publish. This is what holds the channel up now, not the number of films.
