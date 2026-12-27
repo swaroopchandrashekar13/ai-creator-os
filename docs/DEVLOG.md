@@ -1,5 +1,12 @@
 # Development log
 
+## 2026-12-27: twenty private drafts, and a race with YouTube's own page
+
+- Oroville, Titanic, Hudson and Charkhi Dadri with three Shorts each, and four Shorts with a new voice, are private drafts now, with everything filled in except the owner's three questions.
+- One Short had no subtitles although the helper said "given": the page lists the file some seconds after the upload, and "Publish" was pressed before. `ffSubs` waits until the file is there.
+- A helper that sets the Hindi thumbnail pressed the row's first button. Where a picture is already set, that button is Delete. Found by running it a second time, nothing was saved; it looks first now.
+- What it says about the channel: 30 drafts wait for the owner, and the films that are public had 0 to 24 views. More films will not change that. More being shown will: Shorts, and publishing.
+
 ## 2026-12-27, midday: a film whose trick is in the sound
 
 - `films/dadri` (5:28, Samayra), for viewers in India: the viewer looks for a plane outside the cockpit's window and hears the real words of 12 November 1996 on the radio. While the radio says

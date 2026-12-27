@@ -13,13 +13,13 @@ has seen one yet. What it rests on is under "What people watch".
 | --- | --- | --- |
 | `films/tricks`, "This Video Will Trick You 6 Times. Can You Find the 6th?" | 6:15, David | film `fX4uT0n_xac`, public since 27 December; Shorts 1 to 5, private drafts: `1IqRmpFXtFw`, `JQ7agmFBkGc`, `BvDqcFNfCQc`, `5itcpliIL3A`, `p9xVvC1auzw` |
 | `films/balloon`, "Fly or Wait? Decide Before I Tell You What This Really Is" | 4:11, Samayra | film `KuezANA9_kI`, public since 27 December; Shorts, private drafts: `dKnr6sp5ukQ` ("You Have 5 Seconds") and `mtiu_qejsXU` ("10 Toppers on a Poster", for viewers in India) |
-| `films/oroville`, "Nobody in the Room Disagreed. Then 188,000 People Had to Leave" | 5:15, David | not uploaded. The first of the old films that is made again in the new way, with three Shorts (0:49, 0:48, 0:42). "This looks good" (27 December, 1:25 am); goes up as private drafts as soon as YouTube's limit is over, Sunday from about 1:20 pm |
-| `films/titanic`, "The Titanic Got 6 Ice Warnings. Would You Have Noticed This One?" | 6:00, David | not uploaded, sent for review on 27 December, with three Shorts (0:51, 0:39, 0:53) |
-| `films/hudson`, "The Simulator Reached the Runway 8 Times. Was Sully Wrong?" | 4:19, David | not uploaded, sent for review on 27 December, with three Shorts (0:38, 0:43, 0:53) |
-| `films/dadri`, "Charkhi Dadri 1996: Can You Answer the Captain's Question?" | 5:28, Samayra, and three other voices on the radio | not uploaded, sent for review on 27 December, with three Shorts (0:45, 0:48, 0:42). For viewers in India: the worst collision in the air happened near Delhi |
+| `films/oroville`, "Nobody in the Room Disagreed. Then 188,000 People Had to Leave" | 5:15, David | private drafts since 27 December: film `f9krc-0Sf9c`, Shorts `ODoMCVCAU5E`, `xr1wR7kBzvM`, `IApeWfxa9PI`. The first of the old films that is made again in the new way. "This looks good" (27 December, 1:25 am) |
+| `films/titanic`, "The Titanic Got 6 Ice Warnings. Would You Have Noticed This One?" | 6:00, David | private drafts since 27 December: film `YLG6wnF_QXg`, Shorts `ziCZe30ltGg`, `-vS4CniqbsM`, `gNUsO2Ll_Fc` |
+| `films/hudson`, "The Simulator Reached the Runway 8 Times. Was Sully Wrong?" | 4:19, David | private drafts since 27 December: film `8tXrKMrSaQQ`, Shorts `wjN3sZLiBYo`, `eT4edTgCPFE`, `vRxKZ67kVbw` |
+| `films/dadri`, "Charkhi Dadri 1996: Can You Answer the Captain's Question?" | 5:28, Samayra, and three other voices on the radio | private drafts since 27 December: film `huKUenAvFj0`, Shorts `Qr4e0iOlYMI`, `VZmEUnljqjU`, `GWvme7gYJXo`. For viewers in India: the worst collision in the air happened near Delhi. **Never publish a dub of the film or of the red umbrella Short:** the test is hearing the radio under the narrator, and a dub speaks over it |
 
 All with title, text, tags, subtitles switched on and Hindi title and text, the films with thumbnail and playlists. The owner answers YouTube's three questions; after that the
-end screens and the related videos can be set. Number 1 of the Six Tricks Shorts, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository;
+end screens and the related videos can be set. 26 Shorts and 4 films wait for that since 27 December. Number 1 of the Six Tricks Shorts, "Watch this light" (Eastern 401), was made first, as an experiment outside this repository;
 only its finished file exists. How the uploads are done: [studio-upload/README.md](studio-upload/README.md).
 
 Short 1 of Six Tricks belongs on 29 December, the day of the accident in 1972.
@@ -342,9 +342,12 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Waiting for the owner
 
-- The Titanic and the Hudson film with their six Shorts: he said yes to uploading them as private drafts on 27 December at 9:18 am. YouTube's daily limit was reached; they follow the eight of
-  the evening before (Oroville with three Shorts, Columbia 3, Chandrayaan 1 to 3) as soon as it is free. Pieces and texts are ready in the film chat's workspace.
-- Fourteen private drafts: made for children, paid promotion, altered content. Then the end screens and related videos can follow, and he publishes.
+- **30 private drafts: 4 films and 26 Shorts.** On each: made for children, paid promotion, altered content, then publish. This is what holds the channel up now, not the number of films.
+  Everything else is filled in: title, text, tags, subtitles switched on, Hindi title and text, for the films English and Hindi thumbnail and playlists.
+- Four of these Shorts are spare copies with Samayra's voice of Shorts that are public with another voice: Columbia 3 `Lftkz_IDFB4`, Chandrayaan `_AnJfa95vcw`, `zu_eZmou4Ew`, `z4q1i7hOMIU`; and
+  Teton Dam `nrWpMlEgmjc`, Columbia `XAJZYzIvbIs` and `ccmYIx7CuNw` likewise. Publish one only after its public twin went private, and not without a reason: a new copy starts from nothing.
+- "What Did NASA Tell Kalpana Chawla's Crew?" had 261 views in a day and a half with the first voice (`lbRf9Si-f8Y`), the best Short of those days. It went private with the exchange of
+  27 December; its successor `wbjPP5h-LkI` had 10 views twelve hours later. Putting the first one back is his decision.
 - Posts on Reddit: the texts are in his Claude project. This chat cannot open Reddit; he posts them himself, one group at a time, saying that it is his own video.
 - The new versions of the older Shorts: use them instead of the public ones or not.
 - Which voice the other tool used for the copies that are public now: some voices ask for a credit.
@@ -356,8 +359,8 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - The public Vajont film: its subtitles are uploaded but were never switched on, and its Short has only YouTube's own. Both can be put right
   without a new upload. It is public, so it needs a yes.
 - The playlist "kannada hit" is public on the channel. Nothing was changed.
-- Oroville: publish it after or together with "This Video Will Trick You 6 Times", because it ends with "the next film will trick you six more times".
-- The first Oroville Shorts stay public by his rule (only what has a single digit of views goes): `x6cJxkBFrQ8` 116 views, `KFS2qA1ekck` 47, `36lPUMpaaZM` 92. Their related video is the private film, so
+- Oroville ends with "the next film will trick you six more times". That film, "This Video Will Trick You 6 Times", is public, so Oroville can go out; its end screen has to show it.
+- Three older Oroville Shorts are public: `x6cJxkBFrQ8` (116 views), `nuQND7v9T2c`, `rgckArAdcW0`. Their related video is the private film, so
   viewers see no link. When the new film is public: set it as their related video, and put its title and address into the line "From our full video: ..." of their descriptions.
 - The photographers of nine thumbnails are named in the descriptions since 27 December (Malpasset, Ronan Point, Citicorp, Therac-25, Hartford, Kemper, Sayano, Apollo 13, Comet).
 - Merge the newest branch. GitHub's test run skips `tests/test_photo_doc*.py`, because it installs `requirements.txt` only. To run them

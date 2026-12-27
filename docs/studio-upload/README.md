@@ -18,16 +18,21 @@ Tab A is `/channel/ID/videos/upload` and stays open. Tab B walks from one `/vide
 1. Tab A: add a file input called "piece loader" by script (see `ffLoader`), find it, and give it `fflib.js` and `ffmeta.json`; keep both in `sessionStorage` (`ffLib`, `ffMeta`)
    and, for tab B, in `localStorage`. Load the library with a script element and a Trusted Types policy; `eval` is not allowed on the page.
 2. Tab A, for each video: give the loader its pieces, several calls at once, one file a call. Then in one batch: `await ffGo(KEY, PIECES, SHA)`, the Return key (it turns the typed
-   tags into tags), two seconds, `await ffEnd(KEY)`. For a film `await ffPicture('KEY-en.jpg')` and `await ffPl(ffM[KEY].playlists)` come between. The answer holds the new address.
-3. Tab B, for each video, in one batch: open its translations page, wait six seconds, load the library, `await ffSrt(KEY)`, `await ffPublishSubs()`, `await ffHindi(KEY)`.
-4. Look at the content list, empty `localStorage`, close both tabs.
+   tags into tags), two seconds, `await ffEnd(KEY)`. Inside a batch use `ffSure` instead of `ffGo`: it stops the batch when a piece is missing. For a film `await ffPicture('KEY-en.jpg')` and `await ffPl(ffM[KEY].playlists)` come between. The answer holds the new address.
+3. Tab B, for each video, in one batch: open its translations page, wait six seconds, load the library, `await ffSubs(KEY)` (gives the subtitles, waits until they are there, publishes them),
+   `await ffHindi(KEY)`, and for a film `await ffHindiPic(KEY)`. Four Shorts fit into one batch. The Hindi thumbnails wait in the browser's cache `ff` as `/ff/KEY-hi.jpg`.
+4. Look at the content list, empty the `ff...` keys in `localStorage` and `sessionStorage`, `caches.delete('ff')`, close both tabs.
 
 ## What to know
 
 - YouTube stops with "Daily upload limit reached" and lets you go on after 24 hours. On 26 December that came after 14 uploads through Studio; another tool had put up 87 the same day,
   so about 100 in all. When they went up can be read in the content list: `document.querySelector('ytcp-video-row').video.timeCreatedSeconds`. A refused upload leaves no draft.
 - Don't press Return when `ffGo` said that a piece is missing: the focus is then on the file input, and Return opens a file window on the owner's screen.
-- One script call may take 45 seconds and return strings of 1,000 characters.
+- One script call may take 45 seconds and return strings of 1,000 characters. A list of strings is not cut.
+- The browser tool refuses pieces that are hard links. Copy them.
+- Right after the upload the subtitle file is not on the page yet. "Publish" pressed too early finds nothing (27 December, one Short), so `ffSubs` looks first.
+- YouTube makes dubs in about 20 languages by itself. They stay drafts until somebody publishes them.
+- 27 December 2026: 20 videos in 20 minutes, their subtitles and Hindi texts in another 25.
 - The first three hashtags of a description stand above the title. They must not give away a test: "#Challenger" had to go from the balloon film.
 
 ## A new version of a video that is online
