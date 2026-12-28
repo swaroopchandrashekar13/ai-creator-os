@@ -93,7 +93,10 @@ def bow(t: float) -> tuple[float, float]:
 def _ship_alone() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """The ship cut out: its own lights with their streaks on the water, the hull in the light of the town, and where it stands."""
     m = np.clip(light_of("car-mask", WIDE)[..., :1] * 1.02, 0, 1)
-    return light_of("car-ship", WIDE), light_of("car-night", WIDE) * m, m
+    ys, xs = np.nonzero(m[..., 0] > 0.5)
+    w = cv2.dilate(m[..., 0], np.ones((61, 61), np.uint8))
+    w[ys.max() - 6 :, max(0, xs.min() - 40) :] = 1  # its lamps shine on the bridge, too, and that must not move with it: only the ship and the water below it do
+    return light_of("car-ship", WIDE) * cv2.GaussianBlur(w, (0, 0), 12)[..., None], light_of("car-night", WIDE) * m, m
 
 
 @lru_cache(4)
@@ -133,17 +136,17 @@ def car(t: float, i: int, cam: tuple[float, float, float] = (0.5, 0.5, 1.0), bli
     f = p.tone(x, EV["car"])
     f, m = p.view(f, cam[0] * WIDE, cam[1] * out.shape[0], cam[2])
     if card > 0:
-        phone(f, m, card * (0.30 + 0.70 * lit))
+        phone(f, m, card * (0.30 + 0.70 * lit), int(27 + (53 + t) // 60))  # the order comes at 1:27:53
     return f, m
 
 
-@lru_cache(2)
-def contact(plain: bool = False) -> np.ndarray:
+@lru_cache(4)
+def contact(minute: int) -> np.ndarray:
     """What stands on the phone: the inspector's number. No digits, because it was a real one."""
     w, h = 540, 1140
     f = np.zeros((h, w, 3), np.uint8)
     f[:] = (30, 24, 20)
-    p.write(f, "1:28", w / 2, 74, 54, (0.86, 0.86, 0.86), 1, face=p.LABEL, shadow=0)
+    p.write(f, f"1:{minute}", w / 2, 74, 54, (0.86, 0.86, 0.86), 1, face=p.LABEL, shadow=0)
     p.disc(f, w / 2, 330, 128, (0.62, 0.46, 0.26))
     p.disc(f, w / 2, 372, 62, (0.80, 0.86, 0.92))  # a head and a helmet: nobody in particular
     q = np.linspace(math.pi, 2 * math.pi, 40)
@@ -166,10 +169,10 @@ def corners() -> np.ndarray:
     return q * (WIDE, WIDE * 9 / 16)
 
 
-def phone(f: np.ndarray, m: np.ndarray, al: float = 1.0) -> None:
+def phone(f: np.ndarray, m: np.ndarray, al: float = 1.0, minute: int = 28) -> None:
     """The phone's screen, drawn sharp however close the camera is."""
     q = cv2.perspectiveTransform(corners()[None], np.vstack([m, (0, 0, 1)]).astype(np.float64))[0]
-    im = contact()
+    im = contact(minute)
     h, w = im.shape[:2]
     x0, y0 = np.floor(q.min(0)).astype(int) - 2
     x1, y1 = np.ceil(q.max(0)).astype(int) + 2

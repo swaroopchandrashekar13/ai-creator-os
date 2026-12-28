@@ -42,3 +42,17 @@ Files as in [studio-upload](../studio-upload/README.md): H.265 for Meta and Thre
 - `soReady(key, words, [x, y], label)` looks at everything before the click on "Post". If something is wrong it lays a red sheet over the page, and the click hits nothing.
 - In Instagram's menu "Delete" stands right above "Edit".
 - On Facebook the switch "Boost post" stands right below "Add AI label".
+
+## The evening of 27 December 2026
+
+He made all YouTube videos public at 8 pm and asked for the rest on the other accounts, long films cut into Shorts, and every setting that helps. Done and looked at afterwards:
+
+- **Instagram and Facebook: 23 more Reels**, among them two films cut into upright parts (Mars in five, Chandrayaan in four, `cut.py`: title above, film in the middle, the last card says what the next part answers).
+  Two were scheduled: Chandrayaan 4 for 28 December and "Watch this light" for 29 December, both 7:30 pm. **The AI label can only be set after they are out.**
+- **LinkedIn page: six Shorts scheduled**, 10 am each day from 28 December to 2 January: Hudson 1, Oroville 3, Charkhi Dadri 2, Titanic 2, Chandrayaan 4, "Watch this light". Its date field takes no typing when the page is slow; set it by script and read it back.
+- **Settings.** Instagram: text of the profile, category "Science, technology and engineering", embedding on. Facebook: category. YouTube: the Home tab, trailer Six Tricks, highlighted film Charkhi Dadri, links, description, watermark,
+  end screens (Oroville to Six Tricks, Titanic to Hudson, Hudson to Charkhi Dadri, Charkhi Dadri to Six Tricks), and on 15 Shorts the film's address and the related video.
+- Facebook lets a page put a link into only eight posts a month. Don't get around it; the last card and the text name the channel instead.
+- Numbers at 9:27 pm: the morning's seven Reels had 5,005 views on Instagram, the 23 new ones 2,660 after an hour or so, and nobody had followed yet.
+
+Helpers: `instagram-edit.js` and `facebook-edit.js` (text and AI label on the finished post), `business-suite-edit.js`, `last_card.py` (the last card without "tap the link below"), `cut.py`. The paths in the two Python files are those of the film chat's workspace.

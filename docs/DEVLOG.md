@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-12-29: 76 seconds, and a bridge that really falls
+
+- `films/keybridge` (5:40, David) and four Shorts. The first film in the new direction: something to watch, and the science while it happens.
+- The bridge that falls is simulated, not animated: 130 bars, 65 joints, their weights, and a limit at which a bar breaks (`scenes/src/collapse.py`). One pillar is taken away and 103 bars break. The first version broke
+  before the pillar was gone, because the model had not settled yet; it gets time to come to rest now. The sound of each crack is placed at the moment in which its bar broke.
+- The night is rendered as light: one picture for the town, one for the lamps of the ship, one each for blue and red. The film adds them up, so the ship can go dark and its light goes from the water, too. `panel.pack` keeps 16 stops in
+  eight bits; it needs WebP quality 97 for skies, at 88 the sky had stripes.
+- The ship drifts through the picture as a cut-out. At first a pale copy of the bridge drifted with it, because the ship's lamps had shone on the bridge in the same picture. Only the ship and the water below it move now.
+- Real time is real: the narrator says "28 seconds" 28 seconds after the order, and the screen goes black at 76. A test reads it from the finished cut. Another test makes sure that the phone can be read in every view from the car.
+- Four samples a picture were as good as twelve for the model, and where only the ship glides every second picture is computed and the others come from the motion between them. That saved about three hours.
+- Traps: a picture lit by one lamp contains everything that this lamp lights. `word(i, "so")` also finds "south".
+
 ## 2026-12-27: twenty private drafts, and a race with YouTube's own page
 
 - Oroville, Titanic, Hudson and Charkhi Dadri with three Shorts each, and four Shorts with a new voice, are private drafts now, with everything filled in except the owner's three questions.

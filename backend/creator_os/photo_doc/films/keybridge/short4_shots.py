@@ -72,7 +72,7 @@ def quick(T, a, b, i):
     f = shades(p.dim(p.film(g.night("close", (0.53, 0.56, 1.18), 1.0)[0], i, 0.4), 0.72), 0, 0)
     counter(f, 114, TOP + 60, RED)
     way(f, T, STOPS, [(-3, -2), (-2, -1), (-1.5, -0.5)])
-    big(f, T, word("p4", "everybody") - 0.1, "And everybody was quick.", 1455, 100, GREEN)
+    big(f, T, word("p4", "everybody") - 0.1, "And everybody was quick.", 1470, 100, GREEN)
     under(f, REPORT, y=1560)
     return f
 
@@ -122,7 +122,7 @@ def eight(T, a, b, i):
 def yours(T, a, b, i):
     ids = ("p7",)
     n = word("p7", "in") - 0.1
-    f, _ = car(28 + (T - a), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(a, b, T)), T, blink=1.0, lit=0.55)
+    f, _ = car(28 + (T - a), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(a, b, T)), T, blink=1.0, lit=0.0, card=0.0)
     big(f, T, -9, "WHAT WOULD", TOP - 20, 150, WHITE, n)
     big(f, T, -9, "YOU HAVE DONE?", TOP + 135, 150, YELLOW, n)
     big(f, T, n, "YOU’RE THE OFFICER.", TOP - 20, 122)

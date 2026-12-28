@@ -1,7 +1,18 @@
 # Handoff: Fatal Flaws remakes
 
-Read this first in a new chat. Updated 27 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`, `film/dadri`.
+Read this first in a new chat. Updated 29 December 2026. Each branch builds on the one before, so the last one has everything:
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`, `film/dadri`, `film/keybridge`.
+
+## The direction since 28 December: entertainment and science
+
+The owner, 28 December, 11:25 pm: "we should go with entertainment plus science not just science I think this will attract more views for a video should contain best entertaining visuals and animation
+and along with scientific explaination". So each film gets one experiment that is fun to watch, something moves in every picture, and the explanation is one plain sentence said while it happens. The rules are under
+"Science that is fun to watch" in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md). The test of the viewer stays, the dead stay out of the fun. Whether it brings more views nobody knows yet.
+
+`films/keybridge` is the first one: "76 Seconds to Clear the Key Bridge. What Would You Do?", David, with three other voices reading the real words of the police radio. The viewer is the officer at the north end of the bridge in Baltimore,
+26 March 2024. From the order on the radio to the blow it is real time, 76 seconds, and a test measures it. He is offered two choices. The third, the inspector's telephone number, stands on the phone in the car in every
+picture. **Neither a title nor a thumbnail nor a comment may mention the phone.** Later a model of the bridge falls, worked out by a simulation. Four Shorts: the falling model, the wrong wire among 70, the 20 Indian sailors
+(Samayra), 114 seconds.
 
 ## The direction since 26 December: the viewer makes the mistake first
 

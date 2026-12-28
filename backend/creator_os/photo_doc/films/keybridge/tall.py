@@ -15,7 +15,7 @@ from . import board as g
 
 GREEN = (0.45, 0.95, 0.50)
 NIGHT = "Reconstruction, simplified: computer picture by us"
-SEAT = "Reconstruction: the car and the phone are ours"
+SEAT = "Reconstruction, simplified: computer picture by us"
 MODEL = "Reconstruction: computer model by us, simplified. It falls by its own weight."
 WIRE = "Reconstruction by us, after the accident report NTSB/MIR-25-40"
 
@@ -113,7 +113,7 @@ def _fall(n: int) -> np.ndarray:
     return np.clip(np.arange(n, dtype=np.float32) / 170, 0, 1)[:, None, None]
 
 
-def way(f, T: float, stops, go, y: float = 660, x: float = 300, step: float = 205) -> None:
+def way(f, T: float, stops, go, y: float = 650, x: float = 300, step: float = 198) -> None:
     """The warning on its way from one telephone to the next, from top to bottom."""
     n = len(stops)
     p.line(f, [(x, y), (x, y + step * (n - 1))], (0.42, 0.42, 0.42), 8, 0.8)

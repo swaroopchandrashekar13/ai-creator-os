@@ -88,7 +88,7 @@ def real(T, a, b, i):
         big(f, T, word("m5", "key") - 0.05, "BALTIMORE", TOP + 250, 140, YELLOW)
         under(f, "Real photograph: NTSB, 2024", y=1440)
         return f
-    f, _ = car(20 + (T - n), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(n, b, T)), T, blink=1.0, lit=0.55)
+    f, _ = car(20 + (T - n), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(n, b, T)), T, blink=1.0, lit=0.0, card=0.0)
     s = word("m5", "seventy") - 0.1
     big(f, T, n, "YOU GET", TOP - 60, 120)
     big(f, T, s, "76 SECONDS", TOP + 100, 200, YELLOW)

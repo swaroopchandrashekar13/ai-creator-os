@@ -111,7 +111,7 @@ def fall(T, a, b, i):
         tag(f, NIGHT, y=1056)
         return f
     k = smooth(y, b, T)
-    f, m = g.car(-8 + T, i, mix((0.54, 0.52, 1.28), (0.52, 0.52, 1.0), k), blink=1.0, lit=0.5, T=T)
+    f, m = g.car(-8 + T, i, mix((0.54, 0.52, 1.28), (0.52, 0.52, 1.0), k), blink=1.0, lit=0.0, card=0.0, T=T)
     f = corner(film(f, i, 0.45))
     left(f, "You’re the", 860, 104, WHITE, up(T, y))
     left(f, "POLICE OFFICER", 1000, 160, YELLOW, up(T, y + 0.05))
@@ -127,7 +127,7 @@ def real(T, a, b, i):
         left(f, "THIS REALLY HAPPENED", 960, 140, WHITE)
         label(f, "Baltimore, 26 March 2024. " + WRECK, x=104, an="l", y=1030, size=30)
         return f
-    f, m = g.car(T - r + 2, i, mix((0.52, 0.42, 1.02), (0.52, 0.42, 1.12), (T - r) / (b - r)), blink=1.0, lit=0.5, T=T)
+    f, m = g.car(T - r + 2, i, mix((0.52, 0.42, 1.02), (0.52, 0.42, 1.12), (T - r) / (b - r)), blink=1.0, lit=0.0, card=0.0, T=T)
     f = dim(film(f, i, 0.45), 0.35)
     if T < c:
         for j in range(44):
@@ -170,7 +170,7 @@ def north(T, a, b, i):
     if k > 0:
         arrow(f, (x - 30, y - 330), (x, y - 40), YELLOW, 11, k, 0.10, 40, smooth(c, c + 0.5, T))
         write(f, "YOU", x - 40, y - 356, 150, YELLOW, k)
-    left(f, "1:28 AT NIGHT", 900, 150, WHITE, up(T, a))
+    left(f, "1:25 AT NIGHT", 900, 150, WHITE, up(T, a))
     left(f, "Baltimore, 26 March 2024", 1000, 84, GREY, up(T, a + 0.25))
     tag(f, NIGHT, y=1056)
     return f
@@ -203,7 +203,7 @@ def number(T, a, b, i):
     ids = ("h3",)
     n, h = word("h3", "gave") - 0.1, word("h3", "then") - 0.1
     k = smooth(a, n + 0.9, T) - smooth(h, b + 0.6, T) * 0.75
-    f, m = g.car(-60 + T, i, mix((0.52, 0.52, 1.0), (0.74, 0.76, 2.0), k), lit=min(1.0, 0.35 + smooth(n - 0.2, n + 0.4, T)), T=T)
+    f, m = g.car(-165 + T, i, mix((0.52, 0.52, 1.0), (0.74, 0.76, 2.0), k), lit=min(1.0, 0.35 + smooth(n - 0.2, n + 0.4, T)), T=T)
     f = corner(film(f, i, 0.45), 0.7)
     if T < h:
         left(f, "HE GAVE YOU", 860, 110, WHITE, up(T, n))
@@ -341,7 +341,7 @@ def smooth_line(points, T: float) -> float:
 def begin(T, a, b, i):
     ids = ("w5",)
     n = word("w5", "you") - 0.1
-    f, m = g.car(0, i, mix((0.54, 0.50, 1.24), (0.52, 0.52, 1.0), smooth(a, b, T)), lit=0.62, T=T)
+    f, m = g.car(0, i, mix((0.54, 0.50, 1.24), (0.52, 0.52, 1.0), smooth(a, b, T)), lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     if T < n:
         left(f, "FROM NOW ON:", 860, 100, WHITE, up(T, a))
@@ -356,7 +356,7 @@ def begin(T, a, b, i):
 # ---------------------------------------------------------------- 76 seconds
 def order(T, a, b, i):
     ids = ("k1",)
-    f, m = g.car(now(T), i, mix((0.52, 0.52, 1.0), (0.56, 0.54, 1.10), (T - a) / (b - a)), blink=0.0, lit=0.62, T=T)
+    f, m = g.car(now(T), i, mix((0.52, 0.52, 1.0), (0.56, 0.54, 1.10), (T - a) / (b - a)), blink=0.0, lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     clock(f, T)
     speaks(f, T, "k1", "POLICE RADIO", (("i", 0, "“I need one of you guys"), ("south", 0, "on the south side,"), ("one", 1, "one of you guys"), ("north", 0, "on the north side,"), ("hold", 0, "hold all traffic"), ("key", 0, "on the Key Bridge."),
@@ -380,7 +380,7 @@ def across(T, a, b, i):
         left(f, "You block the road.", 985, 120, WHITE, up(T, word("n1", "you", 1) - 0.1))
         tag(f, MAP, y=1056)
     else:
-        f, m = g.car(t, i, mix((0.58, 0.52, 1.28), (0.54, 0.52, 1.08), smooth(c, b, T)), blink=up(T, c, 0.5), lit=0.62, T=T)
+        f, m = g.car(t, i, mix((0.58, 0.52, 1.28), (0.54, 0.52, 1.08), smooth(c, b, T)), blink=up(T, c, 0.5), lit=0.42, T=T)
         f = corner(film(f, i, 0.45))
         tag(f, SEAT, y=1056)
     clock(f, T)
@@ -421,7 +421,7 @@ def closed(T, a, b, i):
 
 def foreman(T, a, b, i):
     ids = ("k3", "k1")
-    f, m = g.car(now(T), i, mix((0.56, 0.52, 1.24), (0.52, 0.51, 1.06), smooth(a, b, T)), blink=1.0, lit=0.62, T=T)
+    f, m = g.car(now(T), i, mix((0.56, 0.52, 1.24), (0.52, 0.51, 1.06), smooth(a, b, T)), blink=1.0, lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     clock(f, T)
     speaks(f, T, "k3", "POLICE RADIO", (("is", 0, "“Is there a crew working"), ("bridge", 0, "on the bridge right now?"), ("you", 0, "You might want to notify"), ("whoever", 0, "whoever the foreman is,"), ("see", 0, "see if we can get them"), ("off", 0, "off the bridge temporarily.”")))
@@ -445,7 +445,7 @@ def choice(T, a, b, i):
     """The question. The bar shows how long the viewer has; the ship does not wait for him."""
     ids = ("n3", "k1")
     d, w = word("n3", "if") - 0.1, word("n3", "so") - 0.1
-    f, m = g.car(now(T), i, mix((0.50, 0.50, 1.20), (0.55, 0.53, 1.06), smooth(a, b, T)), blink=1.0, lit=0.62, T=T)
+    f, m = g.car(now(T), i, mix((0.50, 0.50, 1.20), (0.55, 0.53, 1.06), smooth(a, b, T)), blink=1.0, lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     clock(f, T)
     if T < d:
@@ -466,7 +466,7 @@ def choice(T, a, b, i):
 
 def officer(T, a, b, i):
     ids = ("k4", "k1")
-    f, m = g.car(now(T), i, mix((0.55, 0.53, 1.06), (0.60, 0.52, 1.22), smooth(a, b, T)), blink=1.0, lit=0.62, T=T)
+    f, m = g.car(now(T), i, mix((0.55, 0.53, 1.06), (0.60, 0.52, 1.22), smooth(a, b, T)), blink=1.0, lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     clock(f, T)
     speaks(f, T, "k4", "THE REAL OFFICER", (("ten", 0, "“10-4. Once the other unit"), ("gets", 0, "gets here,"), ("ill", 0, "I’ll ride up on the bridge.”")))
@@ -477,7 +477,7 @@ def officer(T, a, b, i):
 def waited(T, a, b, i):
     ids = ("n4", "k1")
     h, w = word("n4", "he") - 0.1, word("n4", "but") - 0.1
-    f, m = g.car(now(T), i, mix((0.60, 0.52, 1.22), (0.63, 0.51, 1.46), smooth(a, b, T)), blink=1.0, lit=0.62, T=T)
+    f, m = g.car(now(T), i, mix((0.60, 0.52, 1.22), (0.63, 0.51, 1.46), smooth(a, b, T)), blink=1.0, lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     clock(f, T)
     if T < h:
@@ -504,7 +504,7 @@ def nobody(T, a, b, i):
         left(f, "Nobody has told them.", 985, 130, YELLOW, up(T, a))
         tag(f, MAP, y=1056)
     else:
-        f, m = g.car(t, i, mix((0.60, 0.53, 1.25), (0.61, 0.55, 1.62), smooth(c, T - t + g.HIT, T)), blink=1.0, lit=0.62, T=T)
+        f, m = g.car(t, i, mix((0.60, 0.53, 1.25), (0.61, 0.55, 1.62), smooth(c, T - t + g.HIT, T)), blink=1.0, lit=0.42, T=T)
         f = corner(film(f, i, 0.45), 0.5)
         tag(f, SEAT, y=1056)
     clock(f, T)
@@ -550,7 +550,7 @@ def six(T, a, b, i):
 def three(T, a, b, i):
     ids = ("t1",)
     y, h = word("t1", "two") - 0.1, word("t1", "three") - 0.1
-    f, m = g.car(40, i, mix((0.50, 0.50, 1.0), (0.52, 0.52, 1.10), smooth(a, b, T)), blink=0.0, lit=0.55, T=T)
+    f, m = g.car(40, i, mix((0.50, 0.50, 1.0), (0.52, 0.52, 1.10), smooth(a, b, T)), blink=0.0, lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     options(f, T, word("t1", "go") - 0.1, word("t1", "wait") - 0.1, y=430)
     if T > h:
@@ -568,7 +568,7 @@ def three(T, a, b, i):
 def dashboard(T, a, b, i):
     """The viewer gets two seconds to find it himself, and nothing points at it yet."""
     ids = ("t2",)
-    f, m = g.car(40, i, mix((0.52, 0.55, 1.10), (0.56, 0.62, 1.22), smooth(a, b, T)), blink=0.0, lit=0.55, T=T)
+    f, m = g.car(40, i, mix((0.52, 0.55, 1.10), (0.56, 0.62, 1.22), smooth(a, b, T)), blink=0.0, lit=0.42, T=T)
     f = corner(film(f, i, 0.45))
     left(f, "LOOK AT YOUR DASHBOARD.", 985, 130, YELLOW, up(T, a))
     tag(f, SEAT, y=1056)
@@ -577,7 +577,7 @@ def dashboard(T, a, b, i):
 
 def phone(T, a, b, i):
     ids = ("t3",)
-    f, m = g.car(40, i, mix((0.56, 0.62, 1.22), (0.70, 0.77, 2.4), smooth(a - 0.1, a + 1.1, T)), blink=0.0, lit=0.55 + 0.45 * up(T, a, 0.8), T=T)
+    f, m = g.car(40, i, mix((0.56, 0.62, 1.22), (0.70, 0.77, 2.4), smooth(a - 0.1, a + 1.1, T)), blink=0.0, lit=0.42 + 0.58 * up(T, a, 0.8), T=T)
     f = corner(film(f, i, 0.45), 0.7)
     x, y = g.middle_of_phone(m)
     ring(f, x, y, 176 * m[0, 0], YELLOW, 13, up(T, a + 0.7, 0.6))
@@ -821,7 +821,7 @@ def risk(T, a, b, i):
 def fast(T, a, b, i):
     ids = ("x1",)
     s = word("x1", "said") - 0.25
-    f, m = g.car(30 + (T - a), i, mix((0.52, 0.52, 1.0), (0.48, 0.50, 1.14), smooth(a, b, T)), blink=0.8, lit=0.5, T=T)
+    f, m = g.car(30 + (T - a), i, mix((0.52, 0.52, 1.0), (0.48, 0.50, 1.14), smooth(a, b, T)), blink=0.8, lit=0.42, T=T)
     f = dim(corner(film(f, i, 0.45)), 0.15)
     if T < s:
         left(f, "When it has to go fast, we choose", 880, 100, WHITE, up(T, a))
@@ -835,7 +835,7 @@ def fast(T, a, b, i):
 def third(T, a, b, i):
     ids = ("x2",)
     m_, q = word("x2", "take") - 0.1, word("x2", "third") - 0.1
-    f, m = g.car(48 + (T - a), i, mix((0.48, 0.50, 1.14), (0.60, 0.58, 1.25), smooth(a, b, T)), blink=0.8 * (1 - up(T, m_, 0.8)), lit=0.5, T=T)
+    f, m = g.car(48 + (T - a), i, mix((0.48, 0.50, 1.14), (0.60, 0.58, 1.25), smooth(a, b, T)), blink=0.8 * (1 - up(T, m_, 0.8)), lit=0.42, T=T)
     f = dim(corner(film(f, i, 0.45)), 0.15)
     options(f, T, a - 1, a - 1, 1 - 0.75 * up(T, m_, 0.4), 1 - 0.75 * up(T, m_, 0.4), y=430)
     if T > q:

@@ -63,11 +63,11 @@ def why(T, a, b, i):
     else:
         im = g.wires("cut")
         h, w = im.shape[:2]
-        f = shades(p.film(cut(im), i, 0.35), 560, 300, 0.85)
+        f = shades(p.film(cut(im), i, 0.35), 760, 620, 0.97)
         big(f, T, s, "So it never went", TOP - 20, 116)
         big(f, T, s + 0.1, "ALL THE WAY IN", TOP + 120, 160, YELLOW)
-        write(f, "RIGHT", 270, 600, 84, GREEN, ease(s, s + 0.2, T))
-        write(f, "WRONG", 810, 600, 84, RED, ease(s + 0.2, s + 0.4, T))
+        write(f, "RIGHT", 270, 1560, 120, GREEN, ease(s, s + 0.2, T))
+        write(f, "WRONG", 810, 1560, 120, RED, ease(s + 0.2, s + 0.4, T))
     under(f, WIRE, y=1690)
     return f
 
@@ -82,7 +82,7 @@ def cut(im):
     return cv2.resize(f, (W, H), interpolation=cv2.INTER_CUBIC)
 
 
-CUT = (0.335, 0.665)
+CUT = (0.373, 0.628)
 
 
 def dark(T, a, b, i):
@@ -119,7 +119,7 @@ def thousands(T, a, b, i):
 def more(T, a, b, i):
     ids = ("q7",)
     m_ = word("q7", "youll") - 0.1
-    f, _ = car(20 + (T - a), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(a, b, T)), T, blink=1.0, lit=0.55)
+    f, _ = car(20 + (T - a), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(a, b, T)), T, blink=1.0, lit=0.0, card=0.0)
     big(f, T, -9, "There’s something else", TOP - 10, 100)
     big(f, T, a + 0.1, "about that night.", TOP + 105, 100)
     big(f, T, m_, "WILL YOU MISS IT?", TOP + 260, 136, YELLOW)

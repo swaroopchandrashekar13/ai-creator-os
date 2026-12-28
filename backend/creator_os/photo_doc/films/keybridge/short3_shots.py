@@ -111,7 +111,7 @@ def label(T, a, b, i):
         big(f, T, word("r6", "one", 1) - 0.1, "ON ONE WIRE", TOP + 135, 150, YELLOW)
         under(f, tall.WIRE, y=1620)
     else:
-        f, _ = car(20 + (T - t), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(t, b, T)), T, blink=1.0, lit=0.55)
+        f, _ = car(20 + (T - t), i, mix((0.60, 0.50, 1.0), (0.66, 0.50, 1.05), smooth(t, b, T)), T, blink=1.0, lit=0.0, card=0.0)
         big(f, T, word("r6", "youll") - 0.1, "AND YOU", TOP - 10, 130)
         big(f, T, word("r6", "youll"), "HAVE TO DECIDE", TOP + 135, 150, YELLOW)
         film(f, T, t + 0.3)
