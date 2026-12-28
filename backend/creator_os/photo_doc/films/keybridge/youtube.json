@@ -1,7 +1,7 @@
 {
  "film": {
   "title": "76 Seconds to Clear the Key Bridge. What Would You Do?",
-  "ask": "Did you go, did you wait, or did you do something else? Write what you really picked, before you read the others.",
+  "ask": "Did you go, did you wait, or did you do something else? Write what you really picked in the comments, before you read the others.",
   "hashtags": [
    "KeyBridge",
    "Engineering",
@@ -34,13 +34,13 @@
   "hi": {
    "title": "पुल ख़ाली कराने के लिए 76 सेकंड। आप क्या करते?",
    "description": "26 मार्च 2024, रात के डेढ़ बजे। 300 मीटर लंबा एक मालवाहक जहाज़ बिना बिजली के बाल्टीमोर के फ़्रांसिस स्कॉट की ब्रिज की ओर बह रहा है। पुल पर आठ लोग हैं, जो सड़क की मरम्मत कर रहे हैं।\n\nआप पुल के उत्तरी सिरे पर खड़े पुलिस अफ़सर हैं। आपको रेडियो के असली शब्द सुनाई देते हैं, और आपके पास ठीक उतना ही समय है जितना असली अफ़सर के पास था: 76 सेकंड। आप क्या करेंगे?\n\nबाद में एक मॉडल बताता है कि एक खंभा टूटने से लगभग पूरा पुल क्यों गिर गया।",
-   "ask": "आप गए, आपने इंतज़ार किया, या कुछ और किया? दूसरों के जवाब पढ़ने से पहले सच-सच लिखिए।",
+   "ask": "आप गए, आपने इंतज़ार किया, या कुछ और किया? दूसरों के जवाब पढ़ने से पहले सच-सच कमेंट में लिखिए।",
    "chapters": [
     "आप पुलिस अफ़सर हैं",
     "जहाज़ की बत्तियाँ बुझती हैं",
     "114 सेकंड",
     "76 सेकंड",
-    "1:29",
+    "टक्कर",
     "आपका तीसरा रास्ता",
     "जहाज़ की बिजली क्यों गई",
     "प्रयोग",
@@ -50,7 +50,7 @@
  },
  "short": {
   "title": "One Pillar Goes. How Much of the Bridge Falls? #shorts",
-  "ask": "A, B or C? Write it before you watch the model fall.",
+  "ask": "A, B or C? Write it in the comments before you watch the model fall.",
   "hashtags": [
    "Shorts",
    "Engineering",
@@ -74,12 +74,12 @@
   "hi": {
    "title": "एक खंभा टूटा। पुल का कितना हिस्सा गिरेगा? #shorts",
    "description": "एक जहाज़ इस पुल के एक खंभे से टकराने वाला है। कितना हिस्सा गिरेगा: सिर्फ़ पास वाला, आधा, या पूरा? मॉडल को किसी ने हाथ से नहीं गिराया, वह अपने वज़न से गिरता है।",
-   "ask": "A, B या C? मॉडल गिरने से पहले अपना जवाब लिखिए।"
+   "ask": "A, B या C? मॉडल गिरने से पहले अपना जवाब कमेंट में लिखिए।"
   }
  },
  "short2": {
   "title": "One of These Wires Shut Down a 300-Metre Ship. Find It. #shorts",
-  "ask": "Did you find it before the time was up? Be honest.",
+  "ask": "Did you find it before the time was up? Be honest in the comments.",
   "hashtags": [
    "Shorts",
    "Engineering",
@@ -104,12 +104,12 @@
   "hi": {
    "title": "इनमें से एक तार ने 300 मीटर लंबा जहाज़ बंद कर दिया। ढूँढिए #shorts",
    "description": "इन तारों में से एक ग़लत लगा है। उसी की वजह से एक मालवाहक जहाज़ की पूरी बिजली चली गई, और चार मिनट बाद वह बाल्टीमोर के की ब्रिज से टकरा गया। क्या आप उसे ढूँढ सकते हैं?",
-   "ask": "क्या आपने समय ख़त्म होने से पहले ढूँढ लिया? सच बताइए।"
+   "ask": "क्या आपने समय ख़त्म होने से पहले ढूँढ लिया? कमेंट में सच बताइए।"
   }
  },
  "short3": {
   "title": "They Blew Up a Bridge on Their Ship. 20 Indian Sailors Stayed On Board #shorts",
-  "ask": "What did you think: A, B or C?",
+  "ask": "What did you think: A, B or C? Tell me in the comments.",
   "hashtags": [
    "Shorts",
    "India",
@@ -133,12 +133,12 @@
   "hi": {
    "title": "जहाज़ पर पुल को विस्फोट से काटा गया, 20 भारतीय नाविक उसी पर थे #shorts",
    "description": "मई 2024: Dali जहाज़ के ऊपर गिरे पुल के स्टील को विस्फोट से काटा जाने वाला है, और 20 भारतीय नाविक अब भी जहाज़ पर हैं। किसी ने उन्हें उतरने क्यों नहीं दिया?",
-   "ask": "आपने क्या सोचा था: A, B या C?"
+   "ask": "आपने क्या सोचा था: A, B या C? कमेंट में बताइए।"
   }
  },
  "short4": {
   "title": "This Ship Lost All Its Power. How Long Until the Police Know? #shorts",
-  "ask": "What was your guess: 10 seconds, 1 minute or 2?",
+  "ask": "What was your guess: 10 seconds, 1 minute or 2? Write it in the comments.",
   "hashtags": [
    "Shorts",
    "Engineering",
@@ -162,7 +162,7 @@
   "hi": {
    "title": "जहाज़ की पूरी बिजली गई। पुलिस तक ख़बर कितनी देर में पहुँची? #shorts",
    "description": "300 मीटर लंबे जहाज़ की बिजली चली गई है, और वह एक पुल की ओर बह रहा है। एक पायलट अपने दफ़्तर को फ़ोन करता है। पहले पुलिस अफ़सर तक ख़बर पहुँचने में कितना समय लगा?",
-   "ask": "आपका अंदाज़ा क्या था: 10 सेकंड, 1 मिनट या 2?"
+   "ask": "आपका अंदाज़ा क्या था: 10 सेकंड, 1 मिनट या 2? कमेंट में लिखिए।"
   }
  }
 }

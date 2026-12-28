@@ -24,7 +24,7 @@ photo, on = album.photo, album.on
 ease = p.ease
 CARD, NIGHTBLUE = (0.93, 0.95, 0.96), (0.20, 0.13, 0.07)
 HIT, FAR = 76.0, 255.0  # seconds from the order to the blow, and how far away the ship is when the order comes
-EV = {"car": 2.35, "behind": 2.7, "close": 2.7, "bow": 2.4, "side": 2.5}
+EV = {"car": 3.05, "behind": 3.45, "close": 3.3, "bow": 2.85, "side": 2.5}  # brighter than a real night: most people watch on a telephone, many of them in daylight
 
 
 # ---------------------------------------------------------------- light
@@ -216,7 +216,7 @@ def side(cx: float, cz: float, zoom: float, gone: float = 0.0, dark: float = 0.0
     return (p.dim(f, dark) if dark > 0 else f), m
 
 
-_c = np.linspace(0, 1, 256)[:, None] ** (1.55, 1.68, 1.82) * (1.62, 1.72, 1.80)  # from so far away the night is grey: more contrast, and cooler
+_c = np.linspace(0, 1, 256)[:, None] ** (1.34, 1.45, 1.57) * (1.80, 1.86, 1.90)  # from so far away the night is grey: more contrast, and cooler
 GRADE = (np.clip(_c, 0, 1) * 255 + 0.5).astype(np.uint8)[:, None, :]
 
 

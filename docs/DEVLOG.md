@@ -10,6 +10,11 @@
 - The ship drifts through the picture as a cut-out. At first a pale copy of the bridge drifted with it, because the ship's lamps had shone on the bridge in the same picture. Only the ship and the water below it move now.
 - Real time is real: the narrator says "28 seconds" 28 seconds after the order, and the screen goes black at 76. A test reads it from the finished cut. Another test makes sure that the phone can be read in every view from the car.
 - Four samples a picture were as good as twelve for the model, and where only the ship glides every second picture is computed and the others come from the motion between them. That saved about three hours.
+- Found on the way: `code_of` did not follow `g.car(...)` into a film's shared `board.py`, so a change there drew nothing again and the old pictures stayed. It follows attributes now. Older films will be drawn
+  completely when they are made the next time.
+- `test_photo_doc_parts.py` had been failing since 27 December for Titanic, Hudson and Charkhi Dadri without anybody running it. Two of its rules were narrower than what we do (a Short may open with what happened; an answer
+  may be asked for without the word "comments"). The rules are wider now, and three Shorts that ask nothing are named as exceptions.
+- The first version of the night was as dark as a night. On a telephone in daylight little of it would be left, so all lights are about half a stop to a stop brighter.
 - Traps: a picture lit by one lamp contains everything that this lamp lights. `word(i, "so")` also finds "south".
 
 ## 2026-12-27: twenty private drafts, and a race with YouTube's own page

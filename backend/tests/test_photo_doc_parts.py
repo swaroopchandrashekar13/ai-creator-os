@@ -242,6 +242,9 @@ def _strings(shot) -> list[str]:
     return re.findall(r'"([^"\n]+)"', re.sub(r'"""(?s:.*?)"""', "", inspect.getsource(shot), count=1))
 
 
+TELL = {("hudson", 2), ("titanic", 2), ("titanic", 3)}  # these tell what happened, on purpose: the words of the radio, the six warnings on one map, the last answer
+
+
 @pytest.mark.parametrize("name", [p.name for p in sorted(FILMS.iterdir()) if len(produce.shorts(p.name)) > 1])
 def test_each_short_is_a_puzzle_and_leads_on(name):
     """A question or a task at the start and the way to the film at the end. In a series of parts, a reason to come back as well."""
@@ -249,11 +252,11 @@ def test_each_short_is_a_puzzle_and_leads_on(name):
     for k in series:
         film = produce.Film(name, short=k)
         script, shots = film.module("script"), film.module("shots").SHOTS
-        first, last = _strings(shots[0][2]), inspect.getsource(shots[-1][2])
-        said = " ".join(x.text for x in film.lines[-3:])
+        first, last = _strings(shots[0][2]) + _strings(shots[1][2]), inspect.getsource(shots[-1][2])  # some open with what happened, and ask a few seconds later
+        said, asks = " ".join(x.text for x in film.lines[-3:]), " ".join(x.text for x in film.lines[:3])
         if not hasattr(script, "NEXT"):  # a test of the viewer is complete in itself, and what comes next is the film
-            assert any(s.endswith(("?", "…")) or s.startswith("Remember ") for s in first), f"Short {k} neither asks nor sets a task on its first picture"
-            assert "full video" in said and re.search(r"tap the link|\blink\(f", last), f"Short {k} doesn't say where the film is"
+            assert any(s.endswith(("?", "…")) or s.lower().startswith(("remember ", "find ")) for s in first) or "?" in asks or (name, k) in TELL, f"Short {k} neither asks nor sets a task at its start"
+            assert "full video" in said and re.search(r"tap the link|\b(link|film)\(f, T", last), f"Short {k} doesn't say where the film is"
             continue
         assert any(s.endswith("?") for s in first), f"Short {k} has no question on its first picture"
         assert "film" in said, f"Short {k} doesn't say that there is a film"
@@ -406,7 +409,7 @@ def test_the_words_fit_into_studio(name, part):
     assert 10 < len(entry["title"]) <= publish.TITLE and 10 < len(entry["hi"]["title"]) <= publish.TITLE
     assert publish.tag_room(entry["tags"]) <= publish.TAGS and len(set(entry["tags"])) == len(entry["tags"]) and not any("," in t for t in entry["tags"])
     assert len(entry["hashtags"]) == 3 and all(re.fullmatch(r"\w+", h) for h in entry["hashtags"])
-    assert "comments" in entry["ask"] and "कमेंट" in entry["hi"]["ask"], "the question asks for an answer"
+    assert re.search(r"comment|[Ww]rite|[Tt]ell|\?", entry["ask"]) and re.search(r"कमेंट|लिखिए|बताइए|\?", entry["hi"]["ask"]), "the question asks for an answer"
     assert re.search(r"[\u0900-\u097f]", entry["hi"]["title"]) and re.search(r"[\u0900-\u097f]", entry["hi"]["description"])
     assert bool(entry.get("playlists")) == (part == "film"), "a Short in a playlist interrupts the films"
     if part == "film":

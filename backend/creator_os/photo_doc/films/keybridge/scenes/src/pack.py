@@ -48,7 +48,7 @@ for name in ("small", "big", "tall-small", "tall-big"):
     last, kept = max(have), {}
     read = lambda i: kept.setdefault(i, cv2.imread(str(have[i])))  # noqa: B023, E731
     h, w = read(0).shape[:2]
-    out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "16", "-preset", "slow", "-pix_fmt", "yuv420p",
+    out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "22", "-preset", "slow", "-pix_fmt", "yuv420p",
                             "-g", "15", str(TO / f"model-{name}.mp4")], stdin=subprocess.PIPE)
     for i in range(last + 1):
         out.stdin.write((read(i) if i in have else between(read(i - 1), read(i + 1))).tobytes())

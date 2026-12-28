@@ -8,11 +8,12 @@ from ..titanic import tall as before
 from ..tricks import panel as p
 from . import board as g
 from . import tall
-from .tall import GREEN, MODEL, RED, SEAT, TOP, WHITE, YELLOW, H, W, banded, bar, big, box, car, choices, ease, film, mix, model, smooth, under, write
+from .tall import GREEN, MODEL, RED, SEAT, SLOW, TOP, WHITE, YELLOW, H, W, banded, bar, big, box, car, choices, ease, film, mix, model, smooth, under, write
 
 BASED_ON = (p, g, tall, upright, before, album)
 TAIL = 1.4
 ROWS = ("the part next to it", "half of the bridge", "ALL of it")
+AGAIN, SLOWER = 2.95, 0.75  # the second time we see it from the moment when the pillar is gone
 STANDS = 1.9  # the ship waits here, so many seconds into the model's film, until the viewer has decided
 
 
@@ -25,7 +26,7 @@ def guess(T, a, b, i):
     write(f, "HOW MUCH FALLS?", W / 2, TOP + 110, 150, YELLOW)
     x, y = 0.605 * W, 0.555 * H
     p.arrow(f, (x + 210, y - 250), (x + 34, y - 60), RED, 13, k, -0.12, 44, k)
-    choices(f, T, o, ROWS, 1190, 112, x0=40, x1=690, size=68)
+    choices(f, T, o, ROWS, 1206, 112, x0=40, x1=690, size=68)
     bar(f, T, ends("m1") + 0.1, b - 0.1, 1618, 325, 365)
     under(f, MODEL, y=1712)
     return f
@@ -71,10 +72,13 @@ def answer(T, a, b, i):
         big(f, T, o, "ONE SINGLE PIECE", TOP - 10, 140)
         big(f, T, o + 0.1, "OF STEEL", TOP + 140, 160, YELLOW)
     else:
-        f = model("tall-big", 2.35 + (T - t) * 0.75, i, 1.05)
+        f = model("tall-big", AGAIN + (T - t) * SLOWER, i, 1.05)
         big(f, T, t, "Take one pillar away,", TOP - 10, 104)
         big(f, T, word("m4", "others") - 0.2, "the rest can’t hold it.", TOP + 110, 104, YELLOW)
-    under(f, MODEL + (" Slowed down." if T >= t else ""), y=1712)
+    if T < t:
+        under(f, MODEL, y=1712)
+    else:
+        under(f, SLOW, y=1712)
     return f
 
 

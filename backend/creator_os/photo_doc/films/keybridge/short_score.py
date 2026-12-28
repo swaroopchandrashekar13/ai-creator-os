@@ -6,6 +6,7 @@ from ..balloon.score import put
 from ..titanic.score import ticks
 from ..tricks.score import HOME, OPEN, UP, bed, never_quite_nothing
 from .score import MEETS, button, falls, glides, idle, knock
+from .short_shots import AGAIN, SLOWER
 
 
 def build(P, END):
@@ -28,7 +29,7 @@ def build(P, END):
     put(m, starts("m4") - 0.02, 21, 0.50)
     t = word("m4", "take") - 0.1
     bed(m, word("m4", "one"), t, 0.22, (UP,))
-    falls(m, t + 0.05 / 0.75, a1("answer"), 0.75, 0.50)
+    falls(m, t - (AGAIN - MEETS) / SLOWER, a1("answer"), SLOWER, 0.50, t)
     n = word("m5", "and") - 0.1
     bed(m, a0("real"), n + 0.5, 0.22, (HOME,))
     button(m, n - 0.02)

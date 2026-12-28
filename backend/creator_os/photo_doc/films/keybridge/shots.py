@@ -780,13 +780,14 @@ def big(T, a, b, i):
     return f
 
 
+AGAIN, SLOWER = 2.85, 0.80  # the second time we see it from the moment when the pillar goes
 PILLARS = ((0.279, 0.455), (0.363, 0.495), (0.596, 0.590), (0.875, 0.685))
 
 
 def pillars(T, a, b, i):
     ids = ("c4",)
     o, t = word("c4", "four") - 0.3, word("c4", "take") - 0.1
-    q = 1.2 if T < t else 2.35 + (T - t) * 0.62
+    q = 1.2 if T < t else AGAIN + (T - t) * SLOWER
     f = foot(film(g.model("big", q), i, 0.3), 200, 0.60)
     for j, (x, y) in enumerate(PILLARS):
         k = up(T, o + 0.16 * j, 0.15) * (1 - up(T, t + 0.5, 0.4))

@@ -16,6 +16,7 @@ from ..balloon.score import air, put
 from ..titanic.score import sea
 from ..tricks.score import AWAY, HOME, OPEN, UP, at_level, bed, never_quite_nothing, relay
 from .board import HIT
+from .shots import AGAIN, SLOWER
 
 BEGINS = 1.95  # seconds into the model's film at which the simulation starts
 MEETS = 2.4
@@ -81,17 +82,19 @@ def knock(m, t, g=0.5, pan=0.1):
     m.add(at_level(np.sin(2 * np.pi * 92 * x) * np.exp(-x / 0.055) + 0.6 * np.sin(2 * np.pi * 236 * x) * np.exp(-x / 0.028) + 0.4 * bp(q, 300, 2400) * np.exp(-x / 0.012), g), t, 1, pan, 0.22)
 
 
-def falls(m, t, until, slow=1.0, g=1.0):
-    """The model comes down: t is when the ship meets the pillar, `slow` how fast it is shown."""
-    knock(m, t, 0.55 * g)
+def falls(m, t, until, slow=1.0, g=1.0, since=None):
+    """The model comes down: t is when the ship meets the pillar, `slow` how fast it is shown. `since`: the film shows it only from here on."""
+    if since is None:
+        knock(m, t, 0.55 * g)
+        since = t
     near = {}
     for j, (at, pan) in enumerate(_made["snaps"]):
         w = t + (at + BEGINS - MEETS) / slow
         k = near.get(round(w, 2), 0)  # many at once are not many times as loud
         near[round(w, 2)] = k + 1
-        if w < until - 0.05:
+        if since <= w < until - 0.05:
             m.add(at_level(crack(j, 1.0), (0.42 - 0.05 * min(k, 5)) * g), w + 0.007 * k, 1, 0.75 * pan, 0.20)
-    wet = [t + (at + BEGINS - MEETS) / slow for at, _ in _made["splashes"]]
+    wet = [w for at, _ in _made["splashes"] if (w := t + (at + BEGINS - MEETS) / slow) >= since]
     if wet and wet[0] < until:
         L = until - wet[0]
         shape = lambda s: 0.12 + min(1.0, 0.16 * sum(math.exp(-(wet[0] + s - w) / 0.45) for w in wet if w <= wet[0] + s))  # noqa: E731
@@ -187,7 +190,7 @@ def build(P, END):
     for j in range(4):
         put(m, word("c4", "four") - 0.3 + 0.16 * j, 44 + j, 0.24, -0.4 + 0.3 * j)
     tk = word("c4", "take") - 0.1
-    falls(m, tk + 0.05 / 0.62, a1("pillars"), 0.62, 0.55)
+    falls(m, tk - (AGAIN - MEETS) / SLOWER, a1("pillars"), SLOWER, 0.55, tk)
     air(m, a0("risk") - 0.1, a1("risk") + 0.2, 0.17, 110, 900, 15)
     bed(m, a0("risk"), a1("risk") - 0.3, 0.24, (AWAY,))
     # the lesson

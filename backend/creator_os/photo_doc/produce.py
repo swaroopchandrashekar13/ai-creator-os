@@ -106,11 +106,12 @@ def _statements(source: str) -> list[tuple[set[str], set[str], str]]:
     """A file's top-level statements: the names each one makes or alters, the names it uses, and its text."""
     functions = {c.get_name(): _outside(c) for c in symtable.symtable(source, "shots", "exec").get_children()}
     named = lambda *nodes: {n.id for x in nodes for n in ast.walk(x) if isinstance(n, ast.Name)}
+    through = lambda x: {n.attr for n in ast.walk(x) if isinstance(n, ast.Attribute)}  # `g.car(...)` leans on `car` of the shared board
     found = []
     for x in ast.parse(source).body:
         text = ast.get_source_segment(source, x) or ""
         if isinstance(x, ast.FunctionDef):
-            found.append(({x.name}, functions[x.name] | named(x.args, *x.decorator_list), text))
+            found.append(({x.name}, functions[x.name] | named(x.args, *x.decorator_list) | through(x), text))
         elif isinstance(x, ast.ClassDef):  # it only makes itself; counted as altering what it mentions, a new class would redraw every film
             found.append(({x.name}, named(x) - {x.name}, text))
         elif isinstance(x, (ast.Assign, ast.AnnAssign, ast.AugAssign)):  # `a.b = c` alters a, so its targets count whole

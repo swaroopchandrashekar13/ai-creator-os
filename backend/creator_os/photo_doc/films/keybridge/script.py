@@ -31,7 +31,7 @@ SUMMARY = """On 26 March 2024, at half past one in the morning, a container ship
 
 You're the police officer at the north end of that bridge. You hear the real words from the radio, and you get exactly the time that the real officer had: 76 seconds. What would you do?"""
 DRAWN = "The model that falls has the spans of the real bridge and fewer bars; how it falls is worked out from the weights, not drawn by hand. The bridge at night, the ship, the police car and the wire are computer reconstructions, simplified, and the film says so whenever they are there. The real police car stood on the approach itself; ours stands on the shore, so that you can see the bridge. The words on the radio are real, read by synthetic voices. There is no original sound in this film. The photographs are real."
-CHAPTERS = {"o1": "You're the officer", "s1": "The ship goes dark", "w1": "114 seconds", "k1": "76 seconds", "z1": "1:29", "t1": "Your third choice", "b1": "Why the ship went dark", "c1": "The experiment", "x1": "What else do you have?"}
+CHAPTERS = {"o1": "You're the officer", "s1": "The ship goes dark", "w1": "114 seconds", "k1": "76 seconds", "z1": "The blow", "t1": "Your third choice", "b1": "Why the ship went dark", "c1": "The experiment", "x1": "What else do you have?"}
 NARRATOR = "david"
 DIRECTION = {  # for the narrator: how he starts a line; it holds until the next one
     "o1": "serious", "o3": "intrigued", "h1": "calm", "h3": "friendly, in passing", "s1": "calm", "s2": "serious", "w1": "firmly", "w5": "quietly", "n1": "firmly", "n2": "calm", "n3": "firmly", "n4": "quietly", "n5": "quietly",

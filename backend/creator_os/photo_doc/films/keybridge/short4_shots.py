@@ -42,7 +42,7 @@ def ask(T, a, b, i):
     f, _ = night("close", mix((0.55, 0.55, 1.08), (0.53, 0.56, 1.18), smooth(a, b, T)), i, 1.0, 640, 900)
     if T < s:
         big(f, T, -9, "THE PILOT PHONES:", TOP - 20, 120)
-        big(f, T, word("p2", "close") - 0.1, "“CLOSE THE BRIDGE!”", TOP + 125, 128, YELLOW)
+        big(f, T, word("p2", "close") - 0.1, "CLOSE THE BRIDGE.", TOP + 125, 128, YELLOW)
     else:
         big(f, T, s, "HOW LONG UNTIL THE", TOP - 40, 112)
         big(f, T, s + 0.1, "FIRST OFFICER KNOWS?", TOP + 85, 112, YELLOW)
@@ -55,7 +55,7 @@ def ask(T, a, b, i):
 def took(T, a, b, i):
     ids = ("p3", "p4")
     go = [(word("p3", w, n) - 0.1, word("p3", w, n) + 0.9) for w, n in (("pilot", 0), ("office", 1), ("police", 1))]
-    f = shades(p.dim(p.film(g.night("close", (0.53, 0.56, 1.18), 1.0)[0], i, 0.4), 0.72), 0, 0)
+    f = shades(p.dim(p.film(g.night("close", mix((0.53, 0.56, 1.18), (0.50, 0.55, 1.34), T / b), 1.0)[0], i, 0.4), 0.72), 0, 0)
     n = 114 if T < go[0][0] else int(np.interp(T, [go[0][0], go[0][1], go[1][0], go[1][1], go[2][0], go[2][1]], [0, 45, 45, 98, 98, 114]))
     if T < go[0][0]:
         big(f, T, word("p3", "hundred") - 0.35, "114", 860, 520, YELLOW)
@@ -69,7 +69,7 @@ def took(T, a, b, i):
 
 def quick(T, a, b, i):
     ids = ("p4", "p3")
-    f = shades(p.dim(p.film(g.night("close", (0.53, 0.56, 1.18), 1.0)[0], i, 0.4), 0.72), 0, 0)
+    f = shades(p.dim(p.film(g.night("close", mix((0.50, 0.55, 1.34), (0.49, 0.55, 1.40), T / b), 1.0)[0], i, 0.4), 0.72), 0, 0)
     counter(f, 114, TOP + 60, RED)
     way(f, T, STOPS, [(-3, -2), (-2, -1), (-1.5, -0.5)])
     big(f, T, word("p4", "everybody") - 0.1, "And everybody was quick.", 1470, 100, GREEN)

@@ -63,7 +63,7 @@ def why(T, a, b, i):
     else:
         im = g.wires("cut")
         h, w = im.shape[:2]
-        f = shades(p.film(cut(im), i, 0.35), 760, 620, 0.97)
+        f = shades(p.film(g.close_up(cut(im), 0.5, 0.5, 1.0 + 0.07 * smooth(s, b, T)), i, 0.35), 760, 620, 0.97)
         big(f, T, s, "So it never went", TOP - 20, 116)
         big(f, T, s + 0.1, "ALL THE WAY IN", TOP + 120, 160, YELLOW)
         write(f, "RIGHT", 270, 1560, 120, GREEN, ease(s, s + 0.2, T))

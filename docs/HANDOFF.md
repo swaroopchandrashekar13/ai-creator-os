@@ -14,6 +14,10 @@ and along with scientific explaination". So each film gets one experiment that i
 picture. **Neither a title nor a thumbnail nor a comment may mention the phone.** Later a model of the bridge falls, worked out by a simulation. Four Shorts: the falling model, the wrong wire among 70, the 20 Indian sailors
 (Samayra), 114 seconds.
 
+**State on 29 December 2026, 4 am:** film (5:44) and Shorts are finished and with the owner for review. Nothing is uploaded; that needs his yes. The falling model, the wall of wires and the night are in `scenes/`, how they were made in `scenes/src/`.
+Two real recordings could still go in if he says yes to a download with his Chrome (addresses in [research/key-bridge.md](research/key-bridge.md)): the drive over the bridge and the wreck from a helicopter. The film works without them.
+ElevenLabs: about 3,070 letters are left until 26 January.
+
 ## The direction since 26 December: the viewer makes the mistake first
 
 The owner asked for something that could break through, and for a new direction if it takes one. The new films do to the viewer what a flaw did to trained people, and

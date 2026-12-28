@@ -17,6 +17,7 @@ GREEN = (0.45, 0.95, 0.50)
 NIGHT = "Reconstruction, simplified: computer picture by us"
 SEAT = "Reconstruction, simplified: computer picture by us"
 MODEL = "Reconstruction: computer model by us, simplified. It falls by its own weight."
+SLOW = "Reconstruction: computer model by us, simplified. Slowed down."
 WIRE = "Reconstruction by us, after the accident report NTSB/MIR-25-40"
 
 
@@ -132,5 +133,5 @@ def way(f, T: float, stops, go, y: float = 650, x: float = 300, step: float = 19
         write(f, what, x + 106, q + 66, 52, GREY, 1.0 if lit else 0.5, "l")
 
 
-__all__ = ["GREEN", "GREY", "H", "MODEL", "NIGHT", "RED", "SEAT", "TOP", "W", "WHITE", "WIRE", "YELLOW", "banded", "bar", "big", "box", "car", "choices", "counter", "ease", "film", "g", "link", "math", "mix", "model", "night", "p", "shades", "smooth",
+__all__ = ["GREEN", "GREY", "H", "MODEL", "NIGHT", "RED", "SEAT", "SLOW", "TOP", "W", "WHITE", "WIRE", "YELLOW", "banded", "bar", "big", "box", "car", "choices", "counter", "ease", "film", "g", "link", "math", "mix", "model", "night", "p", "shades", "smooth",
            "under", "way", "write"]
