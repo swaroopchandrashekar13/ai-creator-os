@@ -149,6 +149,22 @@ Since 26 December 2026. The film does to the viewer what the flaw did to the exp
 8. **A thing to search for has to take a while.** The red umbrella of its first Short was drawn three times, each time darker and further behind other people. Whoever has it in the first second has
    his ears free again, and then the Short is over.
 
+## Science that is fun to watch
+
+The owner on 28 December 2026: "we should go with entertainment plus science not just science". So every film from the Key Bridge on is worth watching with the sound off, and the science is said
+while something happens.
+
+1. **One experiment a film, and it is the biggest thing in it.** Something moves, breaks, falls or races, and the viewer guesses first. It is a real experiment or a real simulation: in
+   `films/keybridge` nobody drew how the model falls, `scenes/src/collapse.py` works it out from the weights, and each crack in the sound is one bar at the moment in which it broke. If we have
+   to push it to get the result we want, it is not an experiment and does not go in.
+2. **The first ten seconds promise it.** Three seconds of the experiment, stopped before the end, with "later".
+3. **Something moves in every picture.** The camera, a ship, the traffic, a clock. A map is alive: cars drive on it and stop where the police car stands.
+4. **The explanation is one plain sentence, said while it happens.** Not before, as a lesson, and not after, as a summary. A number becomes something to see: ten times as heavy is a bar ten times as long.
+5. **The viewer plays a part.** He is somebody with a decision to make and the time that this person really had. If the film says "real time", it is, and a test measures it.
+6. **The dead stay out of the fun.** The model is a model, on a table. Where the real people are concerned there is no game, no joke and no effect: black, silence, the names. The night of the
+   accident and the experiment are two different places and never cut into each other.
+7. **Short 1 is the experiment**, upright, rendered for a telephone and not cut out of the film.
+
 ## Words for YouTube
 
 `youtube.json` holds what is typed into Studio: title, the question for the comments, three hashtags, tags, playlists, and title, text,

@@ -274,7 +274,8 @@ class HiredVoice(Voice):
 def hired() -> list[HiredVoice]:
     """Chosen by the owner on 26 December 2026: Samayra tells the films about India, David the others. The rest only play parts: people on a radio."""
     return [HiredVoice("david", "David", "5gLuKtB16QIQv1vuSas1"), HiredVoice("samayra", "Samayra", "Yba5xlLGSCgltNiVrSlX"),
-            HiredVoice("george", "George", "JBFqnCBsd6RMkjVDRZzb"), HiredVoice("nishant", "Nishant", "j33FKwn3yd055HQ1DQKY")]
+            HiredVoice("george", "George", "JBFqnCBsd6RMkjVDRZzb"), HiredVoice("nishant", "Nishant", "j33FKwn3yd055HQ1DQKY"),
+            HiredVoice("eric", "Eric", "cjVigY5qzO86Huf0OWal"), HiredVoice("chris", "Chris", "iP95p4xoKVk53GoZ742B"), HiredVoice("roger", "Roger", "CwhRBWXzGAHq8TQ4Fs17")]
 
 
 class ElevenLabsVoice(Voice):

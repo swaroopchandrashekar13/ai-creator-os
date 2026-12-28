@@ -20,7 +20,7 @@ from creator_os.photo_doc import kit, performance, produce, publish  # noqa: E40
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic", "hudson", "dadri")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic", "hudson", "dadri", "keybridge")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]
@@ -427,7 +427,7 @@ def _told(f) -> str:
 
 
 # What a film calls the pictures it has built, where that isn't one of the usual names
-BUILT = {"titanic": r"\b(lay|night|table|room|mess)\(", "hudson": r"\b(seat|cockpit|lens)\(", "dadri": r"\b(cockpit|cabin|window|flown)\("}
+BUILT = {"titanic": r"\b(lay|night|table|room|mess)\(", "hudson": r"\b(seat|cockpit|lens)\(", "dadri": r"\b(cockpit|cabin|window|flown)\(", "keybridge": r"\b(car|night|side|_map|wires|wall|model|band)\("}
 
 
 @pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
@@ -593,6 +593,36 @@ def test_the_viewer_of_the_hudson_film_gets_exactly_35_seconds():
     lines = {x["id"]: x for x in json.loads(cut.read_text(encoding="utf-8"))["lines"]}
     passed = lines["r1"]["start"] - (lines["o3"]["end"] + script.THUD)
     assert abs(passed - script.DELAY) < 1.5 / produce.FPS, f"from the birds to \"time's up\" it is {passed:.2f} seconds"
+
+
+def test_the_viewer_of_the_key_bridge_film_gets_exactly_76_seconds():
+    """The narrator says "from now on, this is real time". So both ends are closed 28 seconds after the order, and 76 seconds after it the ship hits, as in the report."""
+    from creator_os.photo_doc.films.keybridge import script, shots
+
+    cut = Path(produce.__file__).parents[2] / "data" / "photo-doc" / "keybridge" / "timeline.json"
+    if not cut.exists():
+        pytest.skip("the film has not been cut on this machine")
+    lines = {x["id"]: x for x in json.loads(cut.read_text(encoding="utf-8"))["lines"]}
+    order = lines["k1"]["start"]
+    assert abs(lines["n2"]["start"] - order - script.CLOSED) < 0.12, "she says \"28 seconds\" when 28 seconds are over"
+    assert lines["n5"]["end"] < order + script.HIT - 6 < order + script.HIT < lines["z1"]["start"] - 2, "the last seconds belong to the ship, and after them it is quiet"
+    assert shots.g.HIT == script.HIT
+
+
+def test_the_phone_is_in_every_picture_from_the_car():
+    """Nothing is hidden, only unnoticed: between the order and the blow, its name can be read in every view through the windscreen."""
+    from creator_os.photo_doc.films.keybridge import board, shots
+
+    code = "\n".join(inspect.getsource(f) for i, _, f in shots.SHOTS if i[0] in "kn")
+    cams = re.findall(r"g\.car\([^\n]*mix\(\(([\d., ]+)\), \(([\d., ]+)\)", code)
+    assert len(cams) >= 6
+    for cam in (tuple(float(x) for x in c.split(",")) for pair in cams for c in pair):
+        half = 0.5 / cam[2]
+        q = board.corners() / (board.WIDE, board.WIDE * 9 / 16)
+        x = q[:, 0].mean()
+        name = q[0, 1] + (q[3, 1] - q[0, 1]) * 0.55  # where "BRIDGE" stands
+        assert min(max(cam[0], half), 1 - half) + half > x + 0.04, f"{cam}: the phone is cut off on the right"
+        assert min(max(cam[1], half), 1 - half) + half > name, f"{cam}: the phone is cut off below"
 
 
 def test_no_effect_can_drown_a_word():

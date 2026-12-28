@@ -1,0 +1,53 @@
+{
+ "checked": "The licences were read on 27 and 29 December 2026. The photographs were captured from the screen in two pieces and joined; nothing in them was painted in or taken out. The two of Baltimore County are from its series of 10 April 2024 (on Commons: FSK-Collapse-1.jpg and following), the one inside the ship from the NTSB's series on board the Dali; for these three the page is that of the whole category.",
+ "sources": [
+  "US National Transportation Safety Board, accident report NTSB/MIR-25-40, Contact of Containership Dali with the Francis Scott Key Bridge and Subsequent Bridge Collapse: https://www.ntsb.gov/investigations/Pages/DCA24MM031.aspx. The minutes: pages 35 to 49; the telephone numbers: pages 42 and 47; what an earlier warning could have changed: pages 177 to 179; the wire: pages 126 to 140",
+  "National Public Radio, 29 March 2024, the words on the bridge police's radio, and NBC News, the same recording",
+  "US National Transportation Safety Board, 20 March 2025 and 18 November 2025, on the pier, the ship of 1980 and the risk that had not been worked out",
+  "US Coast Guard, Key Bridge Response 2024, BBC and CNN, May 2024, on the crew on board during the blast of 13 May 2024 (Short 3)"
+ ],
+ "photos": {
+  "ntsb": {
+   "shows": "The Dali under the wreck of the bridge, Baltimore, March 2024",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Francis_Scott_Key_Bridge_and_Cargo_Ship_Dali_NTSB_view.jpg"
+  },
+  "br07": {
+   "shows": "The Francis Scott Key Bridge, years before it fell",
+   "author": "Frenchcheesemuseum",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Francis_scott_key_bridge.jpg"
+  },
+  "drive": {
+   "shows": "Driving over the Francis Scott Key Bridge",
+   "author": "Brent Moore",
+   "licence": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Driving_the_Francis_Scott_Key_bridge.jpg"
+  },
+  "oak": {
+   "shows": "The bridge from the bow of a warship, September 2014",
+   "author": "Laura Hoover, US Navy",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Francis_Scott_Key_Bridge_at_Baltimore_in_September_2014.JPG"
+  },
+  "wheel": {
+   "shows": "Investigators on the bridge of the Dali, spring 2024",
+   "author": "US National Transportation Safety Board",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/Category:Wreckage_of_the_Francis_Scott_Key_Bridge_collapse"
+  },
+  "bow": {
+   "shows": "The bow of the Dali under the steel of the bridge, 10 April 2024",
+   "author": "Baltimore County, Maryland",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/Category:Wreckage_of_the_Francis_Scott_Key_Bridge_collapse"
+  },
+  "steel": {
+   "shows": "The wreck of the bridge on the Dali, 10 April 2024",
+   "author": "Baltimore County, Maryland",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/Category:Wreckage_of_the_Francis_Scott_Key_Bridge_collapse"
+  }
+ }
+}
