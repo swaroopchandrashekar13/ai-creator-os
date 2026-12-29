@@ -11,7 +11,7 @@ import bpy  # noqa: E402
 from base import camera, light, mat, put, reset, shoot  # noqa: E402
 
 OUT, KIND, SIZE, SPP = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
-B, D, T, LONG, FAR = 11.9, 2.44, 0.42, 34.0, 60.0
+B, D, T, LONG, FAR = 11.9, 2.44, 0.42, 16.5, 60.0
 OUT.mkdir(parents=True, exist_ok=True)
 s = reset(SIZE, SIZE, SPP, 0.25)
 s.render.film_transparent = True; s.render.image_settings.color_mode = "RGBA"
@@ -44,7 +44,7 @@ if KIND == "solid":
         box(a, b, -D / 2, D / 2, steel, face=cut)
         for z in (-D / 2, D / 2):
             box(min(a, b) - 0.10, max(a, b) + 0.10, z - 0.06, z + 0.06, steel, face=cut)
-        for i in range(14):
+        for i in range(6):
             box(*sorted((q * (B / 2), q * (B / 2 + 0.14))), -D / 2 + 0.06, D / 2 - 0.06, steel, 1.2 + 2.4 * i, 1.35 + 2.4 * i)
 else:
     for x, w in ((0, B * 0.03), (-B * 0.24, B * 0.13), (B * 0.24, B * 0.13)):
@@ -54,17 +54,17 @@ else:
         box(a, b, -h, h, steel, face=cut)
         for z in (-D / 2, D / 2):
             box(a, b, z - h, z + h, steel, face=cut)
-        for i in range(7):     # the bars between them stand far apart along the bridge: the wind goes through
+        for i in range(3):     # the bars between them stand far apart along the bridge: the wind goes through
             box(a + 0.12, b - 0.12, -D / 2, D / 2, steel, 2.4 + 5.0 * i, 2.62 + 5.0 * i)
-    for i in range(12):
+    for i in range(6):
         box(-B / 2, B / 2, -h - 0.10, -h, steel, 1.0 + 2.8 * i, 1.22 + 2.8 * i)
 for q in (-1, 1):
     a, b = sorted((q * (B / 2 - T), q * (B / 2 - T - 1.5)))
     if KIND == "solid":
         box(a, b, h, h + 0.14, walk, 0.01)
-for i in range(9):
+for i in range(4):
     box(-0.07, 0.07, h + 0.005, h + 0.015, line, 0.6 + 4.0 * i, 2.8 + 4.0 * i)
-UP = 15.0   # we look down on the road a little; the shift keeps the cut where the smoke is
+UP = 10.5   # we look down on the road a little; the shift keeps the cut where the smoke is
 cam = camera((0, -FAR, UP), (0, 0, UP), 50)
 cam.data.sensor_width = 36.0; cam.data.lens = 36.0 * FAR / 14.0; cam.data.shift_y = -UP / 14.0
 for i in range(-18, 19):

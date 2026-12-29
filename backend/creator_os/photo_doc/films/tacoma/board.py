@@ -37,7 +37,7 @@ def clip(name: str, t: float) -> np.ndarray:
 
 # ---------------------------------------------------------------- the wind tunnel
 SHAPE = {"A": "solid", "W": "solid", "B": "slots"}
-MIDDLE = {False: (640.0, 540.0, 525.0), True: (540.0, 960.0, 837.0)}   # where the deck is in the picture, and how wide 14 metres are
+MIDDLE = {False: (720.0, 540.0, 787.0), True: (540.0, 960.0, 837.0)}   # where the deck is in the picture, and how wide 14 metres are
 
 
 @lru_cache(1)
@@ -70,7 +70,7 @@ def tunnel(run: str, t: float, tall: bool = False, smoke: float = 1.0) -> np.nda
     q = runs()[run]
     g = clip(f"{run}-{'tall' if tall else 'wide'}", t + q["before"]).astype(np.float32)[..., :1] / 255
     h, w = g.shape[:2]
-    f = _air(w, h) + g**1.15 * np.float32([236, 226, 208]) * 0.92 * smoke
+    f = _air(w, h).copy()
     cx, cy, wide = MIDDLE[tall]
     a = angle(run, t)
     n = int(np.clip(round(a / 2) + 18, 0, 36))
@@ -81,7 +81,9 @@ def tunnel(run: str, t: float, tall: bool = False, smoke: float = 1.0) -> np.nda
     s = (slice(max(0, y0), min(h, y0 + int(wide))), slice(max(0, x0), min(w, x0 + int(wide))))
     e = d[s[0].start - y0 : s[0].stop - y0, s[1].start - x0 : s[1].stop - x0]
     f[s] = f[s] * (1 - e[..., 3:] / 255) + e[..., :3]
-    return np.clip(f, 0, 255).astype(np.uint8)
+    k = np.clip(g, 0, 1) ** 1.6 * 0.74 * smoke
+    k[s] *= 1 - 0.62 * e[..., 3:] / 255      # the smoke is in the plane of the cut, in front of the road behind it, but the bridge has to be seen
+    return np.clip(f * (1 - k) + np.float32([238, 230, 214]) * k, 0, 255).astype(np.uint8)
 
 
 def pushes(run: str, a: float, b: float) -> list[float]:
@@ -96,16 +98,19 @@ BEAT = 3.2   # seconds for one swing of ropes of 2.55 metres
 
 @lru_cache(4)
 def _swung(times: int) -> np.ndarray:
-    """The angle of a swing that is pushed `times` times in every swing, always equally hard, worked out at 600 steps a second."""
-    w, th, om, dt, out = 2 * math.pi / BEAT, math.radians(4.0), 0.0, 1 / 600, []
-    for n in range(int(60 / dt)):
+    """The angle of a swing that is pushed `times` times in every swing, always equally hard, worked out at 600 steps a second.
+
+    The fast pushes begin softly, long before the picture does. Begun at once they would be one big shove first, and the swing would still go up and down from that."""
+    w, th, om, dt, out = 2 * math.pi / BEAT, math.radians(4.0 if times == 1 else 0.0), 0.0, 1 / 600, []
+    early = 0.0 if times == 1 else 16.0
+    for n in range(int((60 + early) / dt)):
         t = n * dt
         beat = BEAT / times
         k = (t % beat) / 0.16
         push = 0.42 * math.sin(math.pi * k) ** 2 / 0.08 if k < 1 and t > 0.4 else 0.0      # a hand for a sixth of a second
-        om += dt * (-w * w * math.sin(th) - 0.10 * om + push)
+        om += dt * (-w * w * math.sin(th) - 0.10 * om + push * (min(1.0, t / 12.0) if early else 1.0))
         th += dt * om
-        if n % 20 == 0:
+        if n % 20 == 0 and t >= early:
             out.append(math.degrees(th))
     return np.float32(out)
 

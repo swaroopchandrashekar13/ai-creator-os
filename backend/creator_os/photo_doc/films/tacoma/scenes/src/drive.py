@@ -130,10 +130,8 @@ k = Bars()
 for x in (-426.7, 426.7):
     for y in (-1, 1):
         k.bar((x, y * 7.6, -55), (x, y * 5.95, 74), 4.6, 3.6)
-    for a, b in ((6.5, 24), (24, 42), (42, 58)):   # the portals of the tower
-        k.bar((x, -6.6, b), (x, 6.6, b), 1.6, 2.2)
-        k.bar((x, -6.6, a), (x, 6.6, b), 0.8); k.bar((x, 6.6, a), (x, -6.6, b), 0.8)
-    k.bar((x, -6.6, 73), (x, 6.6, 73), 2.0, 2.6)
+    for a, b in ((66, 75), (33, 41)):   # the two broad crossbars that the photographs of 1940 show
+        k.bar((x, -6.4, (a + b) / 2), (x, 6.4, (a + b) / 2), 2.2, b - a)
 k.done("towers", steel)
 bpy.ops.mesh.primitive_plane_add(size=30000, location=(0, 0, -58)); put(bpy.context.object, water)
 import random  # noqa: E402

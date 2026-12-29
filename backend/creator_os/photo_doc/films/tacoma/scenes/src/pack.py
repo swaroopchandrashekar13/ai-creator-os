@@ -9,7 +9,7 @@ import numpy as np
 
 WORK, OUT = Path(sys.argv[1]), Path(__file__).resolve().parents[1]
 FF = ["ffmpeg", "-v", "error", "-y"]
-X = ["-c:v", "libx264", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
+X = ["-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
 for d in ("solid", "slots", "swing", "paper"):
     if (WORK / d).exists():
         (OUT / d).mkdir(exist_ok=True)
@@ -27,7 +27,7 @@ for f in sorted((WORK / "run").glob("*.npz")):
     peaks = [i for i in range(8, len(y) - 8) if y[i] == y[i - 8 : i + 9].max() and y[i] > 0.4 * y.std()]
     made[f.stem] = {"before": 3.0, "angle": [round(float(a), 3) for a in log[:, 1]], "pushes": [round(float(t[i]), 3) for i in peaks]}
     for v in ("wide", "tall"):
-        subprocess.run([*FF, "-i", str(WORK / "run" / f"{f.stem}-{v}.mp4"), "-vf", "scale=1280:-2" if v == "wide" else "scale=810:-2", *X, "-crf", "25", "-tune", "grain", str(OUT / f"{f.stem}-{v}.mp4")], check=True)
+        subprocess.run([*FF, "-i", str(WORK / "run" / f"{f.stem}-{v}.mp4"), "-vf", "crop=1280:720:160:180" if v == "wide" else "scale=810:-2", *X, "-crf", "28", str(OUT / f"{f.stem}-{v}.mp4")], check=True)
 if made:
     (OUT / "tunnel.json").write_text(json.dumps(made))
 for d in ("drive", "drive-tall"):

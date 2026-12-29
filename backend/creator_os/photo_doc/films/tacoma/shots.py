@@ -19,7 +19,7 @@ from .board import drift, photo
 W, H = kit.W, kit.H
 TAIL = 9.0  # room for YouTube's end screen
 BASED_ON = (p, g, album)
-ICE, DARK = (0.72, 0.88, 1.0), (0.05, 0.06, 0.07)
+ICE, DARK = (1.0, 0.90, 0.74), (0.07, 0.06, 0.05)  # blue, green, red, as everywhere in panel.py
 FILM40 = "Real film, 7 November 1940: F. B. Farquharson, University of Washington"
 TUNNEL = "Simulation by us: the cross-section of the real bridge, its real width, weight and stiffness, in a steady wind. Simplified, two-dimensional"
 DRIVE = "Reconstruction, simplified. The waves are ours"
@@ -206,11 +206,11 @@ def book(T, a, b, i):
         write(f, "B" if T < r else "B: resonance", W / 2, 560, 260 if T < r else 210, YELLOW, up(T, a if T < r else r))
     elif T < n:
         k = up(T, q)
-        box(f, 210, 300, 1710, 760, (0.93, 0.90, 0.82), k, 8)
-        ink = (0.13, 0.11, 0.10)
-        write(f, "“… in resonance with a natural", 290, 470, 92, ink, k, "l", face=p.HAND if hasattr(p, "HAND") else LABEL, shadow=0)
-        write(f, "frequency of the structure.”", 290, 590, 92, ink, k, "l", face=p.HAND if hasattr(p, "HAND") else LABEL, shadow=0)
-        write(f, "Halliday and Resnick, physics textbook, early 1960s. Quoted in Physics Today, 2015", 290, 700, 34, (0.35, 0.32, 0.30), k, "l", face=LABEL, shadow=0)
+        box(f, 210, 300, 1710, 760, (0.82, 0.90, 0.93), k, 8)
+        ink = (0.10, 0.11, 0.13)
+        write(f, "“… in resonance with a natural", 290, 470, 92, ink, k, "l", face=LABEL, shadow=0)
+        write(f, "frequency of the structure.”", 290, 590, 92, ink, k, "l", face=LABEL, shadow=0)
+        write(f, "Halliday and Resnick, physics textbook, early 1960s. Quoted in Physics Today, 2015", 290, 700, 34, (0.30, 0.32, 0.35), k, "l", face=LABEL, shadow=0)
     else:
         for j, s in enumerate(("1  How long is one twist?", "2  How often does the wind push?")):
             k = up(T, word("v1", "two") - 0.1 + 0.35 * j)
@@ -221,15 +221,15 @@ def book(T, a, b, i):
 # ---------------------------------------------------------------- number one
 def watch(f, x, y, r, t, k=1.0, turn=10.0) -> None:
     """A stopwatch at t seconds."""
-    disc(f, x, y - r * 1.16, r * 0.13, (0.45, 0.45, 0.44), k)
-    disc(f, x, y, r * 1.08, (0.50, 0.49, 0.46), k)
-    disc(f, x, y, r, (0.95, 0.93, 0.87), k)
+    disc(f, x, y - r * 1.16, r * 0.13, (0.44, 0.45, 0.46), k)
+    disc(f, x, y, r * 1.08, (0.46, 0.49, 0.50), k)
+    disc(f, x, y, r, (0.87, 0.93, 0.95), k)
     for j in range(20):
         q = 2 * math.pi * j / 20
         c, s = math.sin(q), -math.cos(q)
-        line(f, [(x + r * 0.90 * c, y + r * 0.90 * s), (x + r * (0.74 if j % 2 == 0 else 0.82) * c, y + r * (0.74 if j % 2 == 0 else 0.82) * s)], (0.15, 0.14, 0.13), 6 if j % 2 == 0 else 3, k)
+        line(f, [(x + r * 0.90 * c, y + r * 0.90 * s), (x + r * (0.74 if j % 2 == 0 else 0.82) * c, y + r * (0.74 if j % 2 == 0 else 0.82) * s)], (0.13, 0.14, 0.15), 6 if j % 2 == 0 else 3, k)
         if j % 4 == 0:
-            write(f, str(round(j * turn / 20)), x + r * 0.56 * c, y + r * 0.56 * s + r * 0.09, r * 0.26, (0.15, 0.14, 0.13), k, shadow=0)
+            write(f, str(round(j * turn / 20)), x + r * 0.56 * c, y + r * 0.56 * s + r * 0.09, r * 0.26, (0.13, 0.14, 0.15), k, shadow=0)
     q = 2 * math.pi * t / turn
     line(f, [(x - r * 0.18 * math.sin(q), y + r * 0.18 * math.cos(q)), (x + r * 0.84 * math.sin(q), y - r * 0.84 * math.cos(q))], RED, 9, k)
     disc(f, x, y, r * 0.06, RED, k)
@@ -352,7 +352,7 @@ def swings(T, a, b, i):
     f[:, : W // 2] = g.swing(1, t)
     k = up(T, n, 0.4)
     r = g.swing(5, t)
-    f[:, W // 2 :] = r if k >= 1 else dim(r, 1 - k)
+    f[:, W // 2 :] = r if k >= 1 else dim(r, 0.82 * (1 - k))
     f[:, W // 2 - 4 : W // 2 + 4] = 12
     f = head(foot(shoot(f, i, 0.3), 260, 0.72), 230, 0.55)
     for j, (times, x) in enumerate(((1, W // 4), (5, 3 * W // 4))):
@@ -383,8 +383,7 @@ def _sim(s: float) -> float:
 
 def ready(T, a, b, i):
     ids = ("e1",)
-    r = starts("e2") + 0.0
-    f = head(shoot(g.tunnel("A", -2.9 + 0 * r, smoke=1.0) if False else g.tunnel("W", 6.0 + T - a), i, 0.35), 260, 0.72)
+    f = head(shoot(g.tunnel("W", 6.0 + T - a), i, 0.35), 260, 0.72)
     f = foot(f, 320, 0.78)
     left(f, "3  The experiment", 150, 100, YELLOW, up(T, a), 90)
     for j, (w, s) in enumerate((("steady", "Steady wind: 68 km/h"), ("gusts", "No gusts"), ("rhythm", "No rhythm"))):

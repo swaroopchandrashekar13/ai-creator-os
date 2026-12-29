@@ -20,10 +20,12 @@ the playlist Engineering Investigations. The three questions of YouTube are open
 | Draft | Address |
 | --- | --- |
 | Film, 5:44 | `3UUwA2N4NeQ` |
-| Short 1, the falling model | `Xz2dI8MhW0U` |
-| Short 2, the wrong wire | `XOXf4WT7CvA` |
-| Short 3, 20 Indian sailors | `8rOSbRrj2xU` |
-| Short 4, how long until the police know | `CcxcZnzEb1g` |
+| Short 1, the falling model | `LShmqMqcch8` (first version `Xz2dI8MhW0U`) |
+| Short 2, the wrong wire | `D9BVemOjC94` (first version `XOXf4WT7CvA`) |
+| Short 3, 20 Indian sailors | `AbRnijeEcrw` (first version `8rOSbRrj2xU`) |
+| Short 4, how long until the police know | `Mwxb5zMblWk` (first version `CcxcZnzEb1g`) |
+
+The Shorts were made again an hour later: a real photograph in the first second and clocks a quarter shorter, both his wish (29 December). The four first versions are still there as drafts and can go after his yes.
 
 Still to do when the film is public: the film as related video of the four Shorts (`docs/studio-upload/related.js`), and an end screen for its last nine seconds ("The Simulator Reached the Runway 8 Times", the other film with a decision).
 The dubs that YouTube makes by itself speak over the real radio words: look at them before one goes public. The falling model, the wall of wires and the night are in `scenes/`, how they were made in `scenes/src/`.
@@ -367,9 +369,18 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - Quebec Bridge: only three free photographs turned up, so it stays as it is.
 - Twelve Shorts were released within two minutes on 14 December and got almost no views, so a low number says little.
 
-## Next film
+## Next film: the Tacoma Narrows Bridge
 
-Production went on again on 28 December 2026. The next subject is not chosen yet; the letters for the two voices are nearly used up until 26 January, so research and pictures come first.
+"Your Physics Book Got This Bridge Wrong. So Did the Famous Video", about 4 minutes, David. The viewer answers "resonance", counts two numbers that rule it out, and then sees the bridge twist itself apart in a wind tunnel, in a wind that
+never changes. Branch `film/tacoma`; facts, simulation and the words of the three Shorts in [research/tacoma-narrows.md](research/tacoma-narrows.md).
+
+**State on 29 December 2026, midnight:** script, photographs, wind tunnel, swings, paper, drive, all 24 shots, sound, texts and thumbnail are there. A rough cut with the free draft voice exists. Two things are missing:
+
+1. **The voice.** ElevenLabs shows 35,326 of 35,644 letters used, so 318 are left until 26 January, 11 am. The evening before there were about 3,070; this chat has not used any since. The film needs 2,795 letters, the three Shorts 941.
+2. **The moving film of 1940** (public domain). This workspace can't reach the archive. It goes to `films/tacoma/scenes/reel.mp4`, 30 pictures a second, slowed down by 1.5 to its true speed; until then `reel()` in `shots.py` shows a photograph and writes
+   "ROUGH CUT" on it. When it is there, choose the seconds in `shots.py` (third argument of `reel`), so that the twist is seen where he counts it.
+
+After that: `--script-for-narrator`, record, `--performance`, look at every shot again, write the Shorts, put "tacoma" into `NAMES` in the tests.
 
 ## Waiting for the owner
 
