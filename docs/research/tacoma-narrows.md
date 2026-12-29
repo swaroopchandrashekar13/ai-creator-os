@@ -33,3 +33,17 @@ the corrected one. Limits: two dimensions, a coarse grid, the deck can only turn
 
 Photographs: `photos.json`. The moving film: `File:Tacoma Narrows Bridge destruction.ogv` on Wikimedia Commons (public domain, 640 x 480, 150 s, from the Internet Archive's SF121). It can't be downloaded from the film
 chat's workspace; the owner has to allow `archive.org`, `*.archive.org` and `upload.wikimedia.org`, or put the file into the chat. It goes to `scenes/reel.mp4` at its true speed (slowed down by 1.5).
+
+## The three Shorts (words ready, not recorded, not drawn)
+
+Each opens on a real picture of 7 November 1940 or 1 July 1940. A guess gets 3.2 seconds.
+
+1. **Same Wind, Two Bridges. Which One Survives?** (the experiment, upright: `A-tall`, `B-tall`)
+   "This bridge twisted itself apart in nineteen forty. Here's the same wind, on two bridges. A has closed sides, and B has open sides. Which one survives?" [3.2 s] "Let go." [8 s] "It's B. It calms down. And A twists harder and harder,
+   and nobody's pushing. Your physics book probably says it was resonance. It wasn't. The full video shows you why."
+2. **What's Wrong With This Famous Video?** (needs the film of 1940)
+   "You've probably seen this video. And there's something wrong with it. Can you tell what?" [3.2 s] "It's too fast. A professor stood there with a stopwatch, and one twist took five seconds, not three. This is what it really looked like." [5 s]
+   "And the reason in your physics book is wrong, too. That's the full video."
+3. **Watch the Car in Front of You** (the drive, upright: `drive-tall`)
+   "In nineteen forty, people paid fifty-five cents to drive over this bridge, just for fun. Watch the car in front of you." [3 s] "It's gone. And there it is again. Would you have driven across?" [3.2 s] "Four months later, the bridge twisted
+   itself apart. And many physics books give you the wrong reason. The right one is in the full video."
