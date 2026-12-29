@@ -1,0 +1,48 @@
+{
+ "checked": "The licences were read on Wikimedia Commons on 29 December 2026. The photographs were captured from the screen; nothing in them was painted in or taken out.",
+ "sources": [
+  "D. W. Olson, S. F. Wolf, J. M. Hook, The Tacoma Narrows Bridge collapse on film and video, Physics Today 68 (11), 64, November 2015: https://physicstoday.aip.org/article/68/11/64/414979. The speed of the film, the stopwatch, and the words of the textbooks",
+  "K. Y. Billah and R. H. Scanlan, Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks, American Journal of Physics 59, 118, 1991: https://doi.org/10.1119/1.16590",
+  "Washington State Department of Transportation, Tacoma Narrows Bridge history: https://wsdot.wa.gov/tnbhistory/collapse.htm. The day itself, the reporter and his dog, the cure of 2 November",
+  "University of Washington Libraries, History of the Tacoma Narrows Bridge: https://lib.uw.edu/specialcollections/collections/exhibits/tnb/. The toll and the queue of cars",
+  "APS News, November 2016, Collapse of the Tacoma Narrows Bridge: https://www.aps.org/apsnews/2016/11/collapse-of-tacoma-narrows-bridge. The stronger wind in October, and the bridge of 1950"
+ ],
+ "photos": {
+  "right": {
+   "shows": "The road twisted to the right, seen from the east tower, 7 November 1940. One picture of Professor Farquharson's film",
+   "author": "F. B. Farquharson, University of Washington, 1940; Historic American Engineering Record",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/Special:Redirect/page/34522519"
+  },
+  "left": {
+   "shows": "The road twisted to the left, seen from the east tower, 7 November 1940. One picture of Professor Farquharson's film",
+   "author": "F. B. Farquharson, University of Washington, 1940; Historic American Engineering Record",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/Special:Redirect/page/34522522"
+  },
+  "wave": {
+   "shows": "The road standing up in a wave, 7 November 1940. One picture of Professor Farquharson's film",
+   "author": "F. B. Farquharson, University of Washington, 1940; Historic American Engineering Record",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/Special:Redirect/page/34522524"
+  },
+  "opening": {
+   "shows": "Opening day, 1 July 1940",
+   "author": "University of Washington Libraries",
+   "licence": "no known copyright restrictions",
+   "page": "https://commons.wikimedia.org/wiki/Special:Redirect/page/53411264"
+  },
+  "runner": {
+   "shows": "The photographer Howard Clifford running off the bridge, 7 November 1940",
+   "author": "University of Washington Libraries",
+   "licence": "no known copyright restrictions",
+   "page": "https://commons.wikimedia.org/wiki/Special:Redirect/page/53411316"
+  },
+  "fall": {
+   "shows": "The road falls, 7 November 1940. One picture of the film",
+   "author": "Barney Elliott and Harbine Monroe, 1940; Prelinger Archives",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Tacoma_Narrows_still.png"
+  }
+ }
+}

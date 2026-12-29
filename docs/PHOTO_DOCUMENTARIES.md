@@ -105,6 +105,9 @@ A film can have several: `short_script.py`, `short2_script.py`, `short3_script.p
 film's takes, photographs and reconstructions. What every one of them needs is in `vertical.py`.
 
 - Each part is a puzzle of its own, with the question on the first picture and the answer inside. Nobody has to have seen part 1.
+- **The first second is a real picture**, a photograph or film from the event, over the whole frame, with the question's first words on it. The reconstruction or the model comes after it. The owner on
+  29 December 2026: "real image should come in begining itself that's how we can keep the audience". The channel's own numbers say the same: Shorts that open on a real event kept 52 to 72 % of the people, diagrams 12 to 31 %.
+- A guess gets three to three and a half seconds, a search five, a vote in a film four and a half. Until 29 December it was about a quarter more.
 - The last card (`finish`) says where the film is, then what the next part is about. That line is the reason to subscribe.
 - The number of the part is small. On this channel the titles that began with a number got the fewest views, and questions the most.
 - Nothing to read below 80 % of the height: YouTube puts its own title and buttons there.

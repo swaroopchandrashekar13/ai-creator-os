@@ -1,0 +1,50 @@
+{
+ "film": {
+  "title": "Your Physics Book Got This Bridge Wrong. So Did the Famous Video",
+  "ask": "What does your physics book say about this bridge? Look it up and write it in the comments, with the name of the book.",
+  "hashtags": [
+   "TacomaNarrows",
+   "Physics",
+   "Engineering"
+  ],
+  "tags": [
+   "Tacoma Narrows Bridge",
+   "Tacoma bridge collapse",
+   "Galloping Gertie",
+   "resonance",
+   "resonance myth",
+   "aeroelastic flutter",
+   "flutter explained",
+   "bridge collapse",
+   "why did the Tacoma bridge collapse",
+   "physics myth",
+   "wind tunnel simulation",
+   "vortex shedding",
+   "suspension bridge",
+   "1940",
+   "physics experiment",
+   "class 11 physics resonance",
+   "engineering disaster",
+   "Fatal Flaws"
+  ],
+  "playlists": [
+   "Engineering Investigations"
+  ],
+  "hi": {
+   "title": "आपकी फ़िज़िक्स की किताब इस पुल पर ग़लत है। मशहूर वीडियो भी",
+   "description": "7 नवंबर 1940 को अमेरिका का टैकोमा नैरोज़ पुल ऐसी हवा में मरोड़ खाकर टूट गया, जिसे उसे आसानी से झेल लेना चाहिए था। तब से फ़िज़िक्स की किताबें इसका कारण अनुनाद (रेज़ोनेंस) बताती आई हैं।\n\nयह जवाब आप ख़ुद जाँचिए, सिर्फ़ दो संख्याओं से। फिर वही पुल एक पवन सुरंग में देखिए, ऐसी हवा में जो कभी नहीं बदलती।",
+   "ask": "इस पुल के बारे में आपकी फ़िज़िक्स की किताब क्या कहती है? खोलकर देखिए और कमेंट में लिखिए।",
+   "chapters": [
+    "मशहूर वीडियो",
+    "1940 की एक सैर",
+    "7 नवंबर",
+    "किताबें क्या कहती हैं",
+    "पहली संख्या",
+    "दूसरी संख्या",
+    "प्रयोग",
+    "वही हवा",
+    "एक संख्या"
+   ]
+  }
+ }
+}
