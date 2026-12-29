@@ -14,8 +14,20 @@ and along with scientific explaination". So each film gets one experiment that i
 picture. **Neither a title nor a thumbnail nor a comment may mention the phone.** Later a model of the bridge falls, worked out by a simulation. Four Shorts: the falling model, the wrong wire among 70, the 20 Indian sailors
 (Samayra), 114 seconds.
 
-**State on 29 December 2026, 4 am:** film (5:44) and Shorts are finished and with the owner for review. Nothing is uploaded; that needs his yes. The falling model, the wall of wires and the night are in `scenes/`, how they were made in `scenes/src/`.
-Two real recordings could still go in if he says yes to a download with his Chrome (addresses in [research/key-bridge.md](research/key-bridge.md)): the drive over the bridge and the wreck from a helicopter. The film works without them.
+**State on 29 December 2026, 3 pm:** he liked it ("go ahead and post it"). All five are private drafts with title, description, tags, English subtitles, Hindi title and description; the film also has both thumbnails and
+the playlist Engineering Investigations. The three questions of YouTube are open, they are his, and so is publishing: **the film first, then the Shorts**, because their descriptions link to the film.
+
+| Draft | Address |
+| --- | --- |
+| Film, 5:44 | `3UUwA2N4NeQ` |
+| Short 1, the falling model | `Xz2dI8MhW0U` |
+| Short 2, the wrong wire | `XOXf4WT7CvA` |
+| Short 3, 20 Indian sailors | `8rOSbRrj2xU` |
+| Short 4, how long until the police know | `CcxcZnzEb1g` |
+
+Still to do when the film is public: the film as related video of the four Shorts (`docs/studio-upload/related.js`), and an end screen for its last nine seconds ("The Simulator Reached the Runway 8 Times", the other film with a decision).
+The dubs that YouTube makes by itself speak over the real radio words: look at them before one goes public. The falling model, the wall of wires and the night are in `scenes/`, how they were made in `scenes/src/`.
+Two real recordings could still go into a later version if he says yes to a download with his Chrome (addresses in [research/key-bridge.md](research/key-bridge.md)). The film works without them.
 ElevenLabs: about 3,070 letters are left until 26 January.
 
 ## The direction since 26 December: the viewer makes the mistake first
@@ -355,10 +367,9 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 - Quebec Bridge: only three free photographs turned up, so it stays as it is.
 - Twelve Shorts were released within two minutes on 14 December and got almost no views, so a low number says little.
 
-## Paused
+## Next film
 
-The owner paused production on 27 December 2026, 4:19 pm, and says when it goes on. Next film: the Key Bridge in Baltimore; facts, footage and plan are in [research/key-bridge.md](research/key-bridge.md),
-nothing is recorded yet.
+Production went on again on 28 December 2026. The next subject is not chosen yet; the letters for the two voices are nearly used up until 26 January, so research and pictures come first.
 
 ## Waiting for the owner
 
