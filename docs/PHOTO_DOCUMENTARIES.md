@@ -168,6 +168,30 @@ while something happens.
    accident and the experiment are two different places and never cut into each other.
 7. **Short 1 is the experiment**, upright, rendered for a telephone and not cut out of the film.
 
+## The first 90 seconds
+
+From YouTube's own curve of the Chandrayaan-2 film, 27 to 30 December 2026: 97 % at the start, 66 % at 0:30, 50 % at 0:50, 33 % at 1:40, and then flat to the end. The curve moves in steps of 3.3
+points, so it rests on about 30 viewers. That is few, but the falls sit on sentences:
+
+| Seconds | Lost | What was said |
+|---|---|---|
+| 0:14 to 0:20 | 13 points | the hook is over; "So where is it? How can ... And what did India change ..." |
+| 0:27 to 0:37 | 16 points | "Here's the evidence, one piece at a time." "This is Vikram, the lander of Chandrayaan-2, before it left the Earth in July 2019." |
+| 0:44 to 0:47 | 7 points | "On the 7th of September, it started down from 30 kilometres" |
+
+The first sentence had asked "Can you see it?", and the viewer could try it only at 1:23. So the film is not too long. It stops being what he pressed on.
+
+1. **The first picture is the thumbnail's promise, the first sentence is the title's.** Citicorp's thumbnail is a photograph ("NO COLUMN HERE"). Its first 38 seconds are blue slides with text, and
+   the columns come at 0:37. Average view: 21 seconds (about 12 viewers).
+2. **One question, not a list,** and no sentence about the film itself ("here's the evidence, one piece at a time").
+3. **Something to do by 0:15, and what the start promised by 0:45.** `OPENING` in the film's `script.py` names both lines, and a test measures them.
+4. **No background before that.** Who, when, where, what it was built for: later, when the viewer already wants to know, or never.
+5. **After that, something new every 15 to 20 seconds until 1:30:** a result, a turn, a new thing to try.
+6. **One thing stays open to the end.** In the Tacoma film: "five days earlier, a professor had found the cure".
+
+`films/tacoma` was the first to be turned round after this: the experiment moved from 2:19 to 0:41, the drive of 1940 from 0:17 to 2:25. Compare it with Chandrayaan-2 at 0:30 and 1:30 when both have
+at least 100 viewers in the curve; before that a difference of ten points can be chance.
+
 ## Words for YouTube
 
 `youtube.json` holds what is typed into Studio: title, the question for the comments, three hashtags, tags, playlists, and title, text,
@@ -209,8 +233,8 @@ is shown now it could not tell which one is better.
 5. No effect may hide a word. The mix pushes everything 10 dB under the voice while he speaks (`make_room` in `sound.py`). In the pauses
    the rest stays about 20 dB under him; `--check` measures it, and the end of `score.py` is the place to turn it down.
 6. No empty board and no chart for more than about half a minute: cut to a photograph.
-7. The viewer is the investigator. The film opens with two or three questions in the first 15 seconds, hands over numbered
-   evidence cards with their source, asks for a decision, and answers every question it opened.
+7. The viewer is the investigator. He gets one question and something to do in the first 15 seconds, and what the film promised within 45 (see "The first 90 seconds").
+   Evidence comes with its source, he decides, and the film answers every question it opened. Until 30 December 2026 this rule asked for two or three questions at the start.
 8. One lesson at the end that is useful outside the disaster, and only one.
 9. Nothing in the sound scratches, sweeps or hits. Sounds come from things on the screen; music is one quiet chord or nothing. A
    countdown is a clock. (From the owner's review of the first Challenger version; a test checks it.)

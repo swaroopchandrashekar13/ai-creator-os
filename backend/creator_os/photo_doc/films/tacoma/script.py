@@ -21,61 +21,65 @@ SUMMARY = """On 7 November 1940, the Tacoma Narrows Bridge in the United States 
 
 Check that answer yourself, with two numbers. Then watch the same bridge in a wind tunnel, in a wind that never changes."""
 DRAWN = "The wind tunnel is a simulation made for this film: the cross-section of the real bridge with its real width, weight and stiffness, in a perfectly steady wind. How it moves is worked out, not drawn, and the whirls are the ones the simulation made. It is two-dimensional and simplified. The drive over the bridge, the swings and the strip of paper are computer reconstructions, and the film says so. The narration is a synthetic voice. The photographs and the film of 1940 are real."
-CHAPTERS = {"o1": "The famous video", "r1": "A drive in 1940", "t1": "7 November", "v1": "What the books say", "n1": "Number one", "w1": "Number two", "e1": "The experiment", "f1": "The same wind", "x1": "One number"}
+CHAPTERS = {"o1": "What was it?", "e1": "The experiment", "n1": "Number one", "w1": "Number two", "h1": "How it really works", "r1": "A drive in 1940", "t1": "7 November", "f3": "The cure", "x1": "One number"}
 NARRATOR = "david"
-DIRECTION = {"o1": "serious", "o3": "intrigued", "r1": "friendly", "t1": "serious", "t3": "intrigued", "v1": "warmly", "n1": "calm", "w1": "calm", "s1": "friendly", "e1": "intrigued", "e3": "calm", "e5": "firmly", "f1": "calm", "f3": "quietly", "x1": "thoughtfully", "y1": "friendly"}
-ACTS = ("n1", "e1")
+DIRECTION = {"o1": "serious", "c1": "intrigued", "v1": "warmly", "e1": "intrigued", "g1": "quietly", "v2": "intrigued", "n1": "calm", "w1": "calm", "s1": "friendly", "h1": "calm", "e5": "firmly", "r1": "friendly", "t1": "serious", "f3": "quietly", "f1": "calm", "x1": "thoughtfully", "y1": "friendly"}
+ACTS = ("n1", "r1")
 LEAD = 0.08
-VOTE = 4.4   # the owner, 29 December 2026: a little less time for the answer. It was 5.6 in the film before
+VOTE = 3.5   # it comes ten seconds after the start, where a viewer is lost most easily
+OPENING = {"task": "c1", "payoff": "e2"}   # what the viewer has to do first, and where he gets what the start promised. tests/test_photo_doc.py measures both
+# The order is that of 30 December 2026. In the films before, most viewers left where a list of questions was followed by background, between 0:14 and 1:30. So nothing here
+# explains, introduces or remembers before the experiment has run. The summer of 1940 comes when the viewer already knows what he is looking at.
 LINES = [
     *passage(
-        Line("o1", "This bridge is tearing itself apart, in less than seventy kilometres an hour of wind. A month before, it had stood a stronger one.", 0.4, "This bridge is tearing itself apart, in less than 70 kilometres an hour of wind. A month before, it had stood a stronger one."),
-        Line("o2", "Maybe you learned why at school. Most of us learned it wrong. And even this famous video is wrong.", 0.8),
-    ),
-    *passage(
-        Line("r1", "First, let's drive across. It's the summer of nineteen forty, and you've paid your fifty-five cents.", 0.4, "First, let's drive across. It's the summer of 1940, and you've paid your 55 cents."),
-        Line("r2", "Now watch the car in front of you.", 3.4),
-        Line("r3", "People queued up for this. They called the bridge Galloping Gertie.", 1.4),
-    ),
-    *passage(
-        Line("t1", "For four months, it only went up and down. Then, on the seventh of November, it began to twist.", 1.6, "For four months, it only went up and down. Then, on the 7th of November, it began to twist."),
-        Line("t2", "A reporter left his car and crawled back on his hands and knees. An hour later, the bridge fell. His dog was the only one who died.", 1.4),
-        Line("t3", "So what was it? A, the wind was simply too strong. B, it pushed in just the right rhythm, and the bridge swung higher and higher. Or C, neither of them.", VOTE,
-             "So what was it? A: the wind was simply too strong. B: it pushed in just the right rhythm, and the bridge swung higher and higher. Or C: neither of them."),
-    ),
-    *passage(Line("v1", "If you said B, you're in good company. That's resonance, and it's what the physics books said. So let's check it. We only need two numbers.", 0.7)),
-    # ---------------------------------------------------------------- number one
-    *passage(
-        Line("n1", "Number one. How long does the bridge take for one twist? In the famous video, about three seconds.", 3.2),
-        Line("n2", "But that video is too fast. The film was shot at one speed, and copied at another. A professor stood there with a stopwatch, and he measured five.", 0.5),
-        Line("n3", "This is what it really looked like.", 5.6),
-    ),
-    # ---------------------------------------------------------------- number two
-    *passage(
-        Line("w1", "Number two. How often did the wind push? Behind a deck like this, the air rolls up into whirls, one above, one below, and each of them gives a little push.", 1.0),
-        Line("w2", "That's one push a second. For a bridge that needs one every five.", 0.9),
-        Line("s1", "Try it on a swing. Push it once each time, and it goes higher and higher.", 2.0),
-        Line("s2", "Push it five times as often, and it only rattles.", 2.4),
-        Line("s3", "So it wasn't B.", 0.9),
+        Line("o1", "This bridge is tearing itself apart, in less than seventy kilometres an hour of wind. And five days earlier, a professor had found the cure.", 0.3, "This bridge is tearing itself apart, in less than 70 kilometres an hour of wind. And five days earlier, a professor had found the cure."),
+        Line("c1", "So what was it? A, the wind was too strong. B, it pushed in just the right rhythm. Or C, neither of them.", VOTE, "So what was it? A: the wind was too strong. B: it pushed in just the right rhythm. Or C: neither of them."),
     ),
     # ---------------------------------------------------------------- the experiment
     *passage(
-        Line("e1", "Then what was it? This is the same bridge in a wind tunnel, in the computer. The wind is perfectly steady. No gusts, and no rhythm.", 0.5),
-        Line("e2", "We tilt it a little, and let go.", 14.0),
-        Line("e3", "Nobody's pushing. When the deck tilts, the air rolls along it, and pushes it further the way it's already going. The more it twists, the harder it gets twisted.", 0.7),
+        Line("v1", "Not A. A month before, it had stood a stronger wind. And B is resonance, the answer in the physics books. So let's take the rhythm away.", 0.3),
+        Line("e1", "The same bridge, in a wind tunnel in the computer. The wind is perfectly steady. No gusts, and no rhythm.", 0.3),
+        Line("e2", "We tilt it a little, and let go.", 7.5),
+        Line("g1", "Nobody's pushing. And it twists more and more.", 3.0),
+    ),
+    # ---------------------------------------------------------------- number one
+    *passage(
+        Line("v2", "So where does the rhythm come from? Not from the wind. Two numbers show you that.", 0.4),
+        Line("n1", "Number one. How long does the bridge take for one twist? In the famous video, about three seconds.", 3.0),
+        Line("n2", "But that video is too fast. The film was shot at one speed, and copied at another. A professor stood there with a stopwatch, and he measured five.", 0.4),
+        Line("n3", "This is what it really looked like.", 4.6),
+    ),
+    # ---------------------------------------------------------------- number two
+    *passage(
+        Line("w1", "Number two. How often did the wind push? Behind a deck like this, the air rolls up into whirls, one above, one below, and each of them gives a little push.", 0.8),
+        Line("w2", "That's one push a second. For a bridge that needs one every five.", 0.7),
+        Line("s1", "Try it on a swing. Push it once each time, and it goes higher and higher.", 1.8),
+        Line("s2", "Push it five times as often, and it only rattles.", 2.2),
+        Line("s3", "So it wasn't B.", 0.7),
+    ),
+    # ---------------------------------------------------------------- how it works
+    *passage(
+        Line("h1", "So how can a steady wind do it? When the deck tilts, the air rolls along it, and pushes it further the way it's already going. The more it twists, the harder it gets twisted.", 0.7),
+        Line("e4", "You can do that at home. Hold a strip of paper in front of your fan. The fan never changes, and the paper flutters anyway.", 1.0),
+        Line("e5", "The wind didn't bring the rhythm. The bridge did.", 1.0),
+    ),
+    # ---------------------------------------------------------------- 1940
+    *passage(
+        Line("r1", "People had felt it move all summer. You paid your fifty-five cents, and watched the car in front of you.", 3.4, "People had felt it move all summer. You paid your 55 cents, and watched the car in front of you."),
+        Line("r3", "They queued up for this. They called the bridge Galloping Gertie.", 1.0),
     ),
     *passage(
-        Line("e4", "You can do that at home. Hold a strip of paper in front of your fan. The fan never changes, and the paper flutters anyway.", 1.2),
-        Line("e5", "The wind didn't bring the rhythm. The bridge did.", 1.2),
+        Line("t1", "But it only went up and down. Then, on the seventh of November, it began to twist.", 1.4, "But it only went up and down. Then, on the 7th of November, it began to twist."),
+        Line("t2", "A reporter left his car and crawled back on his hands and knees. An hour later, the bridge fell. His dog was the only one who died.", 1.4),
     ),
     *passage(
-        Line("f1", "And now the same wind, but with open sides, and slots in the road.", 5.0),
-        Line("f2", "That's how they built the next one. It's still standing.", 0.6),
-        Line("f3", "The professor had already found a cure, holes in the sides. That was on the second of November. Five days later, the bridge was gone.", 1.2, "The professor had already found a cure: holes in the sides. That was on the 2nd of November. Five days later, the bridge was gone."),
+        Line("f3", "And the cure? Holes in the sides. The professor finished his tests on the second of November. Five days later, the bridge was gone.", 0.9, "And the cure? Holes in the sides. The professor finished his tests on the 2nd of November. Five days later, the bridge was gone."),
+        Line("f1", "The next one got open sides, and slots in the road. Now the same wind again.", 4.8),
+        Line("f2", "It's still standing.", 0.7),
     ),
     *passage(
         Line("x1", "The wrong answer survived because it sounds right, and because there's a famous video to go with it.", 0.4),
-        Line("x2", "So when everybody gives you the same explanation, ask for the one number that has to fit.", 1.4),
+        Line("x2", "So when everybody gives you the same explanation, ask for the one number that has to fit.", 1.2),
         Line("y1", "And now look it up. What does your physics book say about this bridge? Tell me in the comments.", 0.8),
     ),
 ]

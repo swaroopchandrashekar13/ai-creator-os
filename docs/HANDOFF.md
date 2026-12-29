@@ -1,7 +1,17 @@
 # Handoff: Fatal Flaws remakes
 
-Read this first in a new chat. Updated 29 December 2026. Each branch builds on the one before, so the last one has everything:
+Read this first in a new chat. Updated 30 December 2026. Each branch builds on the one before, so the last one has everything:
 `feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`, `film/dadri`, `film/keybridge`.
+
+## Since 30 December: the first 90 seconds
+
+The owner, 30 December: viewers leave at the start, most of them in the first 90 seconds (all long films: 375 views, 1:37 on average). What the curve of Chandrayaan-2 shows, second by second, and the six rules
+that follow are under "The first 90 seconds" in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md); `OPENING` in a film's `script.py` and one test hold them. In short: one question, something to do by 0:15,
+what the start promised by 0:45, no background before that. The Tacoma script was turned round for it.
+
+Not done, only with his yes: cutting 0:19 to 1:06 out of the public Chandrayaan-2 film in Studio's editor (tried on our own file: "It braked too well." goes straight to "10 days later, a NASA spacecraft flew
+over that place", the before-and-after game comes at 0:36 instead of 1:23, a card says "Evidence 2" without a 1; chapters and subtitles after 0:19 move by 47.4 s; a saved cut can probably not be undone).
+The old films with blue text slides behind a photographic thumbnail (Citicorp `pG1rH-9DGyU` and its kind) can't be saved by cutting. They need remaking, or a rest.
 
 ## The direction since 28 December: entertainment and science
 
@@ -371,16 +381,16 @@ Candidates after that, chosen on 24 December from the views of each topic's Shor
 
 ## Next film: the Tacoma Narrows Bridge
 
-"Your Physics Book Got This Bridge Wrong. So Did the Famous Video", about 4 minutes, David. The viewer answers "resonance", counts two numbers that rule it out, and then sees the bridge twist itself apart in a wind tunnel, in a wind that
-never changes. Branch `film/tacoma`; facts, simulation and the words of the three Shorts in [research/tacoma-narrows.md](research/tacoma-narrows.md).
+"Your Physics Book Got This Bridge Wrong. So Did the Famous Video", about 4 minutes, David. The viewer answers "resonance", sees the bridge twist itself apart in a wind tunnel, in a wind that
+never changes, and then counts two numbers that rule his answer out. Branch `film/tacoma`; facts, simulation and the words of the three Shorts in [research/tacoma-narrows.md](research/tacoma-narrows.md).
 
-**State on 29 December 2026, midnight:** script, photographs, wind tunnel, swings, paper, drive, all 24 shots, sound, texts and thumbnail are there. A rough cut with the free draft voice exists. Two things are missing:
+**State on 30 December 2026, 1 am:** new order (the experiment at 0:41, it was 2:28; the drive and the day itself after 2:25). Script, photographs, wind tunnel, swings, paper, drive, all 25 shots, sound, texts and thumbnail are there. A rough cut with the free draft voice exists. Two things are missing:
 
-1. **The voice.** ElevenLabs shows 35,326 of 35,644 letters used, so 318 are left until 26 January, 11 am. The evening before there were about 3,070; this chat has not used any since. The film needs 2,795 letters, the three Shorts 941.
+1. **The voice.** ElevenLabs shows 35,326 of 35,644 letters used, so 318 are left until 26 January, 11 am. The evening before there were about 3,070; this chat has not used any since. The film needs 2,519 letters, the three Shorts 941.
 2. **The moving film of 1940** (public domain). This workspace can't reach the archive. It goes to `films/tacoma/scenes/reel.mp4`, 30 pictures a second, slowed down by 1.5 to its true speed; until then `reel()` in `shots.py` shows a photograph and writes
    "ROUGH CUT" on it. When it is there, choose the seconds in `shots.py` (third argument of `reel`), so that the twist is seen where he counts it.
 
-After that: `--script-for-narrator`, record, `--performance`, look at every shot again, write the Shorts, put "tacoma" into `NAMES` in the tests.
+After that: `--script-for-narrator`, record, `--performance`, look at every shot again, write the Shorts.
 
 ## Waiting for the owner
 

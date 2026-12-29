@@ -20,7 +20,7 @@ W, H = kit.W, kit.H
 TAIL = 9.0  # room for YouTube's end screen
 BASED_ON = (p, g, album)
 ICE, DARK = (1.0, 0.90, 0.74), (0.07, 0.06, 0.05)  # blue, green, red, as everywhere in panel.py
-FILM40 = "Real film, 7 November 1940: F. B. Farquharson, University of Washington"
+FILMED = "Real film, 7 November 1940: F. B. Farquharson, University of Washington"
 TUNNEL = "Simulation by us: the cross-section of the real bridge, its real width, weight and stiffness, in a steady wind. Simplified, two-dimensional"
 DRIVE = "Reconstruction, simplified. The waves are ours"
 MISSING = "ROUGH CUT: the moving film of 1940 goes here"
@@ -63,7 +63,7 @@ def reel(T, a, b, i, t0: float, speed: float = 1.0, name: str = "left") -> np.nd
 # ---------------------------------------------------------------- what this is
 def tears(T, a, b, i):
     ids = ("o1",)
-    n, m = word("o1", "less") - 0.12, word("o1", "month") - 0.25
+    n, m = word("o1", "less") - 0.12, word("o1", "five") - 0.25
     f = foot(reel(T, a, b, i, 62.0, 1.0, "right"), 460, 0.86)
     if T < n:
         left(f, "This bridge is", 890, 120)
@@ -72,29 +72,11 @@ def tears(T, a, b, i):
         left(f, "in a wind of", 890, 120, WHITE, up(T, n))
         left(f, "LESS THAN 70 KM/H", 1000, 120, YELLOW, up(T, n))
     else:
-        left(f, "A month before", 890, 120, WHITE, up(T, m))
-        left(f, "IT STOOD MORE", 1000, 120, YELLOW, up(T, m))
-    label(f, FILM40, x=W - 60, an="r", y=1052, size=26)
+        left(f, "Five days earlier", 890, 120, WHITE, up(T, m))
+        left(f, "THE CURE WAS FOUND", 1000, 120, YELLOW, up(T, word("o1", "cure") - 0.5))
+    label(f, FILMED, x=W - 60, an="r", y=1052, size=26)
     return f
 
-
-def wrong(T, a, b, i):
-    ids = ("o2",)
-    n, v, q = word("o2", "most") - 0.12, word("o2", "even") - 0.25, ends("o2") + 0.1
-    if T < n:
-        f = foot(shoot(photo("left", *drift(T, a, n, (640, 560, 900), (640, 560, 820))), i), 440, 0.86)
-        left(f, "You learned why", 890, 120)
-        left(f, "AT SCHOOL?", 1000, 130, YELLOW)
-    elif T < v:
-        f = foot(shoot(g.tunnel("A", 74.0 + T - n), i, 0.35), 440, 0.80)
-        left(f, "Most of us learned it", 890, 120, WHITE, up(T, n))
-        left(f, "WRONG", 1005, 150, RED, up(T, word("o2", "wrong") - 0.1))
-        label(f, "Our experiment, later", x=W - 60, an="r", y=1052, size=26)
-    else:
-        f = foot(reel(T, v, b, i, 40.0, 1.0, "left"), 440, 0.86)
-        left(f, "And the famous video?", 890, 120, WHITE, up(T, v))
-        left(f, "WRONG, TOO", 1005, 150, RED, up(T, word("o2", "wrong", 1) - 0.1))
-    return f
 
 
 # ---------------------------------------------------------------- the drive
@@ -102,32 +84,29 @@ GONE = 7.35      # the second of the drive in which the car in front is out of s
 
 
 def _road(T: float) -> float:
-    return T - (ends("r2") + 1.15) + GONE
+    return T - (ends("r1") + 1.15) + GONE
 
 
 def across(T, a, b, i):
-    ids = ("r1", "r2")
-    n = max(word("r1", "its") - 0.12, _start())
+    ids = ("r1",)
+    n = max(a + 1.2, _start())
     if T < n:
         f = foot(shoot(photo("opening", *drift(T, a, n, (560, 500, 1180), (430, 560, 760))), i), 330, 0.80)
-        left(f, "Let’s drive across.", 985, 120)
+        left(f, "Summer 1940", 985, 122, WHITE, up(T, a))
         label(f, "Real photograph: opening day, 1 July 1940. University of Washington Libraries", x=W - 60, an="r", y=1052, size=26)
         return f
     f = foot(shoot(g.clip("drive", _road(T)), i, 0.35), 330, 0.78)
-    m, w = word("r1", "paid") - 0.25, word("r2", "watch") - 0.15
-    if T < m:
-        left(f, "Summer 1940", 985, 120, WHITE, up(T, n))
-    elif T < w:
+    m, w = word("r1", "paid") - 0.25, word("r1", "watched") - 0.15
+    if m < T < w:
         left(f, "55 cents to drive across", 985, 116, WHITE, up(T, m))
-    elif T < ends("r2") + 0.9:
+    elif w <= T < ends("r1") + 0.9:
         left(f, "Watch the car in front.", 985, 126, YELLOW, up(T, w))
     tag(f, DRIVE, y=1052)
     return f
 
-
 def _start() -> float:
     """The drive begins when its first picture is reached."""
-    return ends("r2") + 1.15 - GONE
+    return ends("r1") + 1.15 - GONE
 
 
 def queue(T, a, b, i):
@@ -135,7 +114,7 @@ def queue(T, a, b, i):
     n = word("r3", "called") - 0.3
     f = foot(shoot(photo("opening", *drift(T, a, b, (300, 640, 760), (560, 480, 1100))), i), 360, 0.84)
     if T < n:
-        left(f, "People queued up for this.", 985, 122, WHITE, up(T, a))
+        left(f, "They queued up for this.", 985, 122, WHITE, up(T, a))
     else:
         left(f, "“Galloping Gertie”", 985, 140, YELLOW, up(T, n))
     label(f, "Real photograph: opening day, 1 July 1940. University of Washington Libraries", x=W - 60, an="r", y=1052, size=26)
@@ -148,12 +127,12 @@ def twist(T, a, b, i):
     n = word("t1", "then") - 0.15
     if T < n:
         f = foot(shoot(photo("wave", *drift(T, a, n, (640, 560, 1180), (560, 640, 960))), i), 360, 0.84)
-        left(f, "For four months: up and down.", 985, 118, WHITE, up(T, a))
+        left(f, "Only up and down.", 985, 118, WHITE, up(T, a))
     else:
         f = foot(reel(T, n, b, i, 8.0, 1.0, "right"), 360, 0.84)
         k = word("t1", "twist") - 0.12
         left(f, "7 November 1940", 985, 122, WHITE, up(T, n)) if T < k else left(f, "IT TWISTS", 985, 150, YELLOW, up(T, k))
-    label(f, FILM40, x=W - 60, an="r", y=1052, size=26)
+    label(f, FILMED, x=W - 60, an="r", y=1052, size=26)
     return f
 
 
@@ -176,21 +155,21 @@ def crawled(T, a, b, i):
     return f
 
 
-CHOICE = (("A", "Too much wind", "simply"), ("B", "The right rhythm", "rhythm"), ("C", "Neither", "neither"))
+CHOICE = (("A", "Too much wind", "strong"), ("B", "The right rhythm", "rhythm"), ("C", "Neither", "neither"))
 
 
 def choice(T, a, b, i):
-    ids = ("t3",)
+    ids = ("c1",)
     f = dim(reel(T, a, b, i, 14.0, 1.0, "right"), 0.62)
     write(f, "Why?", W / 2, 230, 190, WHITE, up(T, a))
     for j, (c, s, w) in enumerate(CHOICE):
-        k = up(T, word("t3", w) - 0.35)
+        k = up(T, word("c1", w) - 0.35)
         if k > 0:
             y = 400 + 160 * j
-            box(f, 400, y - 66, 1520, y + 66, DARK, 0.86 * k, 20, YELLOW if T > ends("t3") else None)
+            box(f, 400, y - 66, 1520, y + 66, DARK, 0.86 * k, 20, YELLOW if T > ends("c1") else None)
             write(f, c, 480, y + 38, 110, YELLOW, k)
             write(f, s, 580, y + 34, 96, WHITE, k, "l")
-    t = ends("t3") + 0.15
+    t = ends("c1") + 0.15
     if T > t:
         q = min(1.0, (T - t) / (script.VOTE - 0.3))
         box(f, 400, 930, 1520, 956, DARK, 0.8, 13)
@@ -200,10 +179,16 @@ def choice(T, a, b, i):
 
 def book(T, a, b, i):
     ids = ("v1",)
-    r, q, n = word("v1", "resonance") - 0.12, word("v1", "physics") - 0.5, word("v1", "lets") - 0.12
+    m, r, q, n = word("v1", "month") - 0.25, word("v1", "resonance") - 0.12, word("v1", "answer") - 0.2, word("v1", "lets") - 0.12
+    if T < word("v1", "b") - 0.2:
+        f = foot(shoot(photo("wave", *drift(T, a, word("v1", "b"), (640, 560, 1180), (560, 640, 900))), i), 440, 0.86)
+        left(f, "A  Too much wind?", 890, 120, WHITE) if T < m else left(f, "A month before", 890, 120, WHITE, up(T, m))
+        left(f, "NO", 1005, 150, RED, up(T, a)) if T < m else left(f, "IT STOOD MORE", 1000, 120, YELLOW, up(T, word("v1", "stood") - 0.1))
+        label(f, FILMED, x=W - 60, an="r", y=1052, size=26)
+        return f
     f = dim(reel(T, a, b, i, 18.0, 1.0, "left"), 0.70)
     if T < q:
-        write(f, "B" if T < r else "B: resonance", W / 2, 560, 260 if T < r else 210, YELLOW, up(T, a if T < r else r))
+        write(f, "B" if T < r else "B: resonance", W / 2, 560, 260 if T < r else 210, YELLOW, up(T, word("v1", "b") - 0.2 if T < r else r))
     elif T < n:
         k = up(T, q)
         box(f, 210, 300, 1710, 760, (0.82, 0.90, 0.93), k, 8)
@@ -212,11 +197,25 @@ def book(T, a, b, i):
         write(f, "frequency of the structure.”", 290, 590, 92, ink, k, "l", face=LABEL, shadow=0)
         write(f, "Halliday and Resnick, physics textbook, early 1960s. Quoted in Physics Today, 2015", 290, 700, 34, (0.30, 0.32, 0.35), k, "l", face=LABEL, shadow=0)
     else:
-        for j, s in enumerate(("1  How long is one twist?", "2  How often does the wind push?")):
-            k = up(T, word("v1", "two") - 0.1 + 0.35 * j)
-            left(f, s, 480 + 190 * j, 130, WHITE if j else YELLOW, k, 250)
+        f = foot(shoot(g.tunnel("W", 2.0 + T - n), i, 0.35), 330, 0.80)
+        left(f, "Take the rhythm away.", 985, 140, YELLOW, up(T, n))
+        tag(f, TUNNEL, y=1052)
     return f
 
+
+def numbers(T, a, b, i):
+    ids = ("v2",)
+    n = word("v2", "two") - 0.12
+    if T < n:
+        f = foot(shoot(g.tunnel("A", 66.0 + T - a), i, 0.35), 440, 0.82)
+        left(f, "Where does the rhythm", 890, 120, WHITE, up(T, a))
+        left(f, "COME FROM?", 1005, 140, YELLOW, up(T, word("v2", "come") - 0.1))
+        tag(f, TUNNEL, y=1052)
+        return f
+    f = dim(reel(T, n, b, i, 18.0, 1.0, "left"), 0.70)
+    for j, s in enumerate(("1  How long is one twist?", "2  How often does the wind push?")):
+        left(f, s, 480 + 190 * j, 130, WHITE if j else YELLOW, up(T, n + 0.35 * j), 250)
+    return f
 
 # ---------------------------------------------------------------- number one
 def watch(f, x, y, r, t, k=1.0, turn=10.0) -> None:
@@ -371,21 +370,22 @@ def swings(T, a, b, i):
 
 
 # ---------------------------------------------------------------- the experiment
+FASTER = 7
+
+
 def _sim(s: float) -> float:
-    """How far the tunnel is when the film is s seconds after letting go: one twist as it was, then five times as fast, then as it was."""
-    if s < 5.5:
+    """How far the tunnel is when the film is s seconds after letting go: one twist as it was, then seven times as fast."""
+    if s < 5.2:
         return s
-    if s < 16.0:
-        x = s - 5.5
-        return 5.5 + (x + 4 * (x - 0.5 * min(1.0, x)) if x > 1 else x + 2 * x * x)
-    return _sim(15.999) + s - 16.0
+    x = s - 5.2
+    return 5.2 + (x + (FASTER - 1) * (x - 0.5) if x > 1 else x + (FASTER - 1) / 2 * x * x)
 
 
 def ready(T, a, b, i):
     ids = ("e1",)
     f = head(shoot(g.tunnel("W", 6.0 + T - a), i, 0.35), 260, 0.72)
     f = foot(f, 320, 0.78)
-    left(f, "3  The experiment", 150, 100, YELLOW, up(T, a), 90)
+    left(f, "The same bridge, no rhythm", 150, 100, YELLOW, up(T, a), 90)
     for j, (w, s) in enumerate((("steady", "Steady wind: 68 km/h"), ("gusts", "No gusts"), ("rhythm", "No rhythm"))):
         left(f, s, 960, 96, WHITE, up(T, word("e1", w) - 0.12), (104, 1010, 1420)[j])
     tag(f, TUNNEL, y=1052)
@@ -402,30 +402,48 @@ def trace(f, run, now: float, x0, y0, x1, y1, col, secs: float, k: float = 1.0, 
     disc(f, *pts[-1], 11, col, k)
 
 
-def alone(T, a, b, i):
-    ids = ("e2", "e3")
-    let = word("e2", "let") + 0.1
-    s = _sim(max(0.0, T - let)) if T > let else -(let - T)
-    f = foot(shoot(g.tunnel("A", max(-2.9, s)), i, 0.35), 330, 0.80)
-    f = head(f, 230, 0.6)
+def _angle(f, s: float, k: float) -> None:
+    """The size of the twist and the seconds since letting go, with the whole curve beside them."""
     big = max(abs(g.angle("A", q)) for q in np.linspace(max(0, s - 5), max(0.01, s), 40))
+    write(f, f"{big:.0f}°", 200, 200, 190, YELLOW, k)
+    write(f, f"{max(0, s):.0f} s", 420, 200, 90, WHITE, k, "l")
+    trace(f, "A", s, 700, 60, 1840, 250, YELLOW, 88.0)
+
+
+def alone(T, a, b, i):
+    ids = ("e2", "g1")
+    let = word("e2", "let") + 0.1
+    s = min(88.0, _sim(T - let)) if T > let else -(let - T)
+    f = head(foot(shoot(g.tunnel("A", max(-2.9, s)), i, 0.35), 330, 0.80), 230, 0.6)
     if T > let:
-        write(f, f"{big:.0f}°", 200, 200, 190, YELLOW, up(T, let))
-        write(f, f"{max(0, s):.0f} s", 420, 200, 90, WHITE, up(T, let), "l")
-        if 5.5 < T - let < 16.0:
-            write(f, "5 x faster", 420, 100, 60, ICE, 1.0, "l")
-        trace(f, "A", s, 700, 60, 1840, 250, YELLOW, 88.0)
+        _angle(f, s, up(T, let))
+        if T - let > 5.2:
+            write(f, f"{FASTER} x faster", 420, 100, 60, ICE, 1.0, "l")
+    n, m = word("g1", "nobodys") - 0.1, word("g1", "twists") - 0.1
     if T < let + 2.0:
         left(f, "Tilt it a little, and let go.", 985, 116, WHITE, up(T, a))
-    n = word("e3", "nobodys") - 0.1
-    if n < T < word("e3", "when"):
+    elif n < T < m:
         left(f, "Nobody is pushing.", 985, 130, YELLOW, up(T, n))
-    m = word("e3", "more") - 0.25
-    if T > m:
-        left(f, "The more it twists, the harder it gets twisted.", 985, 100, YELLOW, up(T, m))
+    elif T >= m:
+        left(f, "It twists more and more.", 985, 130, YELLOW, up(T, m))
     tag(f, TUNNEL, y=1052)
     return f
 
+
+def itself(T, a, b, i):
+    """Real speed again, so that the air can be seen rolling along the deck."""
+    ids = ("h1",)
+    s = 74.0 + T - a
+    f = head(foot(shoot(g.tunnel("A", s), i, 0.35), 330, 0.80), 230, 0.6)
+    n, m = word("h1", "when") - 0.15, word("h1", "more") - 0.25
+    if T < n:
+        left(f, "Steady wind. How?", 985, 130, WHITE, up(T, a))
+    elif T < m:
+        left(f, "The air rolls along, and pushes it further.", 985, 104, WHITE, up(T, word("h1", "air") - 0.1))
+    else:
+        left(f, "The more it twists, the harder it gets twisted.", 985, 100, YELLOW, up(T, m))
+    tag(f, TUNNEL, y=1052)
+    return f
 
 def strip(T, a, b, i):
     ids = ("e4",)
@@ -465,7 +483,7 @@ def open_sides(T, a, b, i):
         if s > 0:
             big = max(abs(g.angle(run, z)) for z in np.linspace(max(0, t - 5), max(0.01, t), 40))
             write(f, f"{big:.0f}°", x + 468, 965, 150, col, 1.0)
-    label(f, "The same steady wind, 68 km/h, and the same start", y=1040)
+    tag(f, "Simulation by us, simplified: the same steady wind, 68 km/h, and the same start. 9 x faster", y=1045)
     return shoot(f, i, 0.3)
 
 
@@ -476,23 +494,22 @@ def _calm(s: float) -> float:
 def stands(T, a, b, i):
     ids = ("f2",)
     f = foot(shoot(g.tunnel("B", 20.0 + T - a), i, 0.35), 340, 0.80)
-    n = word("f2", "still") - 0.4
-    left(f, "The next bridge, 1950", 985, 124, WHITE, up(T, a)) if T < n else left(f, "Still standing", 985, 150, YELLOW, up(T, n))
+    left(f, "The bridge of 1950 still stands.", 985, 124, YELLOW, up(T, a))
     tag(f, TUNNEL, y=1052)
     return f
 
 
 def cure(T, a, b, i):
     ids = ("f3",)
-    n, m = word("f3", "that") - 0.1, word("f3", "five") - 0.15
+    n, m = word("f3", "professor") - 0.1, word("f3", "five") - 0.15
     f = foot(shoot(photo("wave", *drift(T, a, b, (560, 640, 1000), (640, 560, 1180))), i), 470, 0.88)
     if T < n:
-        left(f, "The cure was found:", 880, 120, WHITE, up(T, a))
+        left(f, "And the cure?", 880, 120, WHITE, up(T, a))
         left(f, "HOLES IN THE SIDES", 1000, 130, YELLOW, up(T, word("f3", "holes") - 0.1))
     elif T < m:
-        left(f, "2 November", 985, 170, WHITE, up(T, n))
+        left(f, "2 November: tests finished", 985, 122, WHITE, up(T, n))
     else:
-        left(f, "7 November", 985, 170, RED, up(T, m))
+        left(f, "7 November: gone", 985, 150, RED, up(T, m))
     label(f, "Real film, 7 November 1940. Washington State Department of Transportation", x=W - 60, an="r", y=1052, size=26)
     return f
 
@@ -513,6 +530,7 @@ def number(T, a, b, i):
     n = word("x2", "number") - 0.5
     write(f, "Ask for the one number", W / 2, 480, 150, WHITE, up(T, n))
     write(f, "THAT HAS TO FIT.", W / 2, 680, 200, YELLOW, up(T, word("x2", "fit") - 0.35))
+    tag(f, TUNNEL, y=1052)
     return shoot(f, i, 0.35)
 
 
@@ -526,8 +544,8 @@ def look_up(T, a, b, i):
 
 
 SHOTS = [
-    ("o1", 0.08, tears), ("o2", 0.12, wrong), ("r1", 0.20, across), ("r3", 0.15, queue), ("t1", 0.30, twist), ("t2", 0.20, crawled), ("t3", 0.25, choice), ("v1", 0.15, book),
-    ("n1", 0.25, famous), ("n2", 0.12, copied), ("n3", 0.15, side_by_side), ("w1", 0.30, whirls), ("w2", 0.15, count), ("s1", 0.25, swings),
-    ("e1", 0.25, ready), ("e2", 0.12, alone), ("e4", 0.25, strip), ("e5", 0.25, rhythm), ("f1", 0.25, open_sides), ("f2", 0.12, stands), ("f3", 0.15, cure),
-    ("x1", 0.30, survived), ("x2", 0.12, number), ("y1", 0.35, look_up),
+    ("o1", 0.08, tears), ("c1", 0.15, choice), ("v1", 0.12, book), ("e1", 0.15, ready), ("e2", 0.12, alone), ("v2", 0.20, numbers),
+    ("n1", 0.20, famous), ("n2", 0.12, copied), ("n3", 0.15, side_by_side), ("w1", 0.30, whirls), ("w2", 0.15, count), ("s1", 0.25, swings),
+    ("h1", 0.20, itself), ("e4", 0.25, strip), ("e5", 0.25, rhythm), ("r1", 0.30, across), ("r3", 0.15, queue), ("t1", 0.25, twist), ("t2", 0.20, crawled),
+    ("f3", 0.35, cure), ("f1", 0.25, open_sides), ("f2", 0.12, stands), ("x1", 0.25, survived), ("x2", 0.12, number), ("y1", 0.35, look_up),
 ]
