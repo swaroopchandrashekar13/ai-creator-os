@@ -9,7 +9,7 @@ DRAWN = "The model is a computer animation. It has the spans of the real Key Bri
 NARRATOR = "david"
 DIRECTION = {"m1": "intrigued", "m2": "friendly", "m3": "serious", "m4": "calm", "m5": "firmly"}
 LEAD = 0.05
-VOTE = 4.2
+VOTE = 3.2
 LINES = [
     *passage(Line("m1", "A ship is about to knock out one pillar of this bridge. How much of it falls? A, only the part next to it. B, half of the bridge. Or C, all of it.", VOTE,
                   "A ship is about to knock out one pillar of this bridge. How much of it falls? A: only the part next to it. B: half of the bridge. Or C: all of it.")),

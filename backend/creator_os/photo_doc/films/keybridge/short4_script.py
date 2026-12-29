@@ -9,7 +9,7 @@ DRAWN = "The bridge at night, the ship and the police car are computer reconstru
 NARRATOR = "david"
 DIRECTION = {"p1": "serious", "p2": "firmly", "p3": "calm", "p5": "calm", "p6": "quietly", "p7": "firmly"}
 LEAD = 0.05
-VOTE = 4.6
+VOTE = 3.5
 LINES = [
     *passage(
         Line("p1", "This ship has just lost all its power. And it's drifting towards a bridge.", 0.35),

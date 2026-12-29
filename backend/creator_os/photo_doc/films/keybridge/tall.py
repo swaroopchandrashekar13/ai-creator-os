@@ -95,6 +95,13 @@ def _blur(name: str) -> np.ndarray:
     return cv2.resize(cv2.GaussianBlur(cv2.resize(im[:, w // 2 - 230 : w // 2 + 230], (135, 240), interpolation=cv2.INTER_AREA), (0, 0), 9), (W, H), interpolation=cv2.INTER_CUBIC)
 
 
+def first(name: str, cam, i: int, source: str) -> np.ndarray:
+    """The first second of a Short: a real photograph over the whole frame. The owner, 29 December 2026: "real image should come in begining itself"."""
+    f = shades(p.film(g.photo(name, *cam), i, 0.4), 640, 420, 0.86)
+    under(f, source, y=1620)
+    return f
+
+
 def counter(f, n: int, y: float = TOP + 60, col=WHITE, size: float = 300, words: str = "SECONDS") -> None:
     write(f, str(n), W / 2, y, size, col)
     write(f, words, W / 2, y + 110, 96, WHITE)

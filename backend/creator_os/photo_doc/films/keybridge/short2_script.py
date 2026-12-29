@@ -9,7 +9,7 @@ DRAWN = "The wires and the ship at night are computer reconstructions, simplifie
 NARRATOR = "david"
 DIRECTION = {"q1": "intrigued", "q2": "friendly", "q3": "calm", "q5": "serious", "q6": "thoughtfully"}
 LEAD = 0.05
-VOTE = 6.4
+VOTE = 5.0
 LINES = [
     *passage(Line("q1", "One of these wires shut down a ship that was three hundred metres long. Can you find it?", VOTE, "One of these wires shut down a ship that was 300 metres long. Can you find it?")),
     *passage(

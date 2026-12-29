@@ -12,7 +12,7 @@ from ..tricks import panel as p
 from . import board as g
 from . import side as s_
 from . import tall
-from .tall import GREEN, GREY, NIGHT, RED, SEAT, TOP, WHITE, YELLOW, H, W, bar, big, car, choices, counter, film, mix, night, shades, smooth, under, way, write
+from .tall import GREEN, GREY, NIGHT, RED, SEAT, TOP, WHITE, YELLOW, H, W, bar, big, car, choices, counter, film, first, mix, night, shades, smooth, under, way, write
 
 BASED_ON = (p, g, s_, tall, upright, before, album)
 TAIL = 1.4
@@ -22,9 +22,14 @@ REPORT = "Reconstruction, drawn by us. Times: accident report NTSB/MIR-25-40"
 
 def lost(T, a, b, i):
     ids = ("p1",)
-    n = word("p1", "and") - 0.1
+    n, h = word("p1", "and") - 0.1, word("p1", "just") - 0.1
+    if T < h:
+        f = first("ntsb", mix((1000, 560, 620), (960, 560, 540), smooth(a - 0.5, h + 0.3, T)), i, "Real photograph: NTSB, Baltimore, 2024")
+        write(f, "THIS SHIP,", W / 2, TOP - 20, 130, WHITE)
+        write(f, "BALTIMORE, 2024", W / 2, TOP + 115, 130, YELLOW)
+        return f
     if T < n:
-        f, _ = night("bow", mix((0.63, 0.55, 1.12), (0.63, 0.55, 1.0), smooth(a, n, T)), i, g.lights_out(T, 0.75))
+        f, _ = night("bow", mix((0.63, 0.55, 1.12), (0.63, 0.55, 1.0), smooth(a, n, T)), i, g.lights_out(T, word("p1", "lost") - 0.1))
         write(f, "THIS SHIP JUST LOST", W / 2, TOP - 20, 120, WHITE)
         write(f, "ALL ITS POWER", W / 2, TOP + 125, 158, YELLOW)
     else:

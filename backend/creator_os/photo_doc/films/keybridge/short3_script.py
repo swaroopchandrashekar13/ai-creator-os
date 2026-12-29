@@ -12,7 +12,7 @@ DRAWN = "The photographs are real. The ship at night is a computer reconstructio
 NARRATOR = "samayra"
 DIRECTION = {"r1": "serious", "r2": "curious", "r3": "calm", "r5": "quietly", "r6": "intrigued"}
 LEAD = 0.05
-VOTE = 4.4
+VOTE = 3.4
 LINES = [
     *passage(
         Line("r1", "They're about to blow up a bridge, right on top of this ship. And twenty Indian sailors are still on board.", 0.35, "They're about to blow up a bridge, right on top of this ship. And 20 Indian sailors are still on board."),

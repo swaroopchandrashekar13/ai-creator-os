@@ -10,7 +10,7 @@ from ..titanic import tall as before
 from ..tricks import panel as p
 from . import board as g
 from . import tall
-from .tall import GREEN, NIGHT, RED, SEAT, TOP, WHITE, WIRE, YELLOW, H, W, banded, bar, big, car, ease, film, mix, night, shades, smooth, under, write
+from .tall import GREEN, NIGHT, RED, SEAT, TOP, WHITE, WIRE, YELLOW, H, W, banded, bar, big, car, ease, film, first, mix, night, shades, smooth, under, write
 
 BASED_ON = (p, g, tall, upright, before, album)
 TAIL = 1.4
@@ -24,6 +24,12 @@ def wall(cam, i: int, top: int = 560, low: int = 420):
 
 def search(T, a, b, i):
     ids = ("q1",)
+    n = word("q1", "shut") - 0.1
+    if T < n:
+        f = first("ntsb", mix((1000, 560, 620), (960, 560, 540), smooth(a - 0.5, n + 0.3, T)), i, "Real photograph: NTSB, Baltimore, 2024")
+        write(f, "ONE OF THE WIRES", W / 2, TOP - 50, 126, WHITE)
+        write(f, "ON THIS SHIP ...", W / 2, TOP + 85, 132, YELLOW)
+        return f
     f, _ = wall((0.5, 0.52, 1.0 + 0.03 * T / b), i, 620)
     write(f, "ONE OF THESE WIRES", W / 2, TOP - 50, 122, WHITE)
     write(f, "SHUT DOWN A SHIP", W / 2, TOP + 80, 132, YELLOW)

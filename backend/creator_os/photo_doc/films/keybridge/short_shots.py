@@ -8,20 +8,26 @@ from ..titanic import tall as before
 from ..tricks import panel as p
 from . import board as g
 from . import tall
-from .tall import GREEN, MODEL, RED, SEAT, SLOW, TOP, WHITE, YELLOW, H, W, banded, bar, big, box, car, choices, ease, film, mix, model, smooth, under, write
+from .tall import GREEN, MODEL, RED, SEAT, SLOW, TOP, WHITE, YELLOW, H, W, banded, bar, big, box, car, choices, ease, film, first, mix, model, smooth, under, write
 
 BASED_ON = (p, g, tall, upright, before, album)
 TAIL = 1.4
 ROWS = ("the part next to it", "half of the bridge", "ALL of it")
 AGAIN, SLOWER = 2.95, 0.75  # the second time we see it from the moment when the pillar is gone
+NEAR, FAR = (1000, 560, 640), (940, 560, 560)
 STANDS = 1.9  # the ship waits here, so many seconds into the model's film, until the viewer has decided
 
 
 def guess(T, a, b, i):
     ids = ("m1",)
-    o = [word("m1", w) - 0.12 for w in ("only", "half", "all")]
-    k = smooth(0.3, 2.2, T)
-    f = model("tall-big", STANDS * (1 - (1 - min(1.0, T / 2.6)) ** 2), i, 1.0 + 0.06 * smooth(0, b, T), (0.5, 0.45), 620)
+    o, n = [word("m1", w) - 0.12 for w in ("only", "half", "all")], word("m1", "one") - 0.1
+    if T < n:
+        f = first("oak", mix(NEAR, FAR, smooth(a - 0.5, n + 0.3, T)), i, "Real photograph: the bridge from the bow of a warship, US Navy, 2014")
+        write(f, "A SHIP IS ABOUT TO", W / 2, TOP - 40, 122, WHITE)
+        write(f, "KNOCK OUT A PILLAR", W / 2, TOP + 95, 122, YELLOW)
+        return f
+    k = smooth(n + 0.2, n + 1.8, T)
+    f = model("tall-big", STANDS * (1 - (1 - min(1.0, (T - n) / 2.4)) ** 2), i, 1.0 + 0.06 * smooth(0, b, T), (0.5, 0.45), 620)
     write(f, "ONE PILLAR GOES.", W / 2, TOP - 40, 130, WHITE)
     write(f, "HOW MUCH FALLS?", W / 2, TOP + 110, 150, YELLOW)
     x, y = 0.605 * W, 0.555 * H
