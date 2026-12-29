@@ -25,7 +25,7 @@ the playlist Engineering Investigations. The three questions of YouTube are open
 | Short 3, 20 Indian sailors | `AbRnijeEcrw` (first version `8rOSbRrj2xU`) |
 | Short 4, how long until the police know | `Mwxb5zMblWk` (first version `CcxcZnzEb1g`) |
 
-The Shorts were made again an hour later: a real photograph in the first second and clocks a quarter shorter, both his wish (29 December). The four first versions are still there as drafts and can go after his yes.
+The Shorts were made again an hour later: a real photograph in the first second and clocks a quarter shorter, both his wish (29 December). He published everything on 29 December, the film and **both versions of all four Shorts**, so each Short is public twice (seen at half past midnight; the film had 29 views). Set the first versions to private after his yes.
 
 Still to do when the film is public: the film as related video of the four Shorts (`docs/studio-upload/related.js`), and an end screen for its last nine seconds ("The Simulator Reached the Runway 8 Times", the other film with a decision).
 The dubs that YouTube makes by itself speak over the real radio words: look at them before one goes public. The falling model, the wall of wires and the night are in `scenes/`, how they were made in `scenes/src/`.
