@@ -614,8 +614,8 @@ def test_a_short_opens_on_a_real_picture_and_does_not_wait_long(n):
     """The owner, 29 December 2026: the real image belongs at the very beginning of a Short, and the viewer gets a little less time for his answer."""
     film = produce.Film("keybridge", short=n)
     code = inspect.getsource(film.module("shots").SHOTS[0][2])
-    drawn = re.search(r"\b(first|photo|still|banded|reel|model|wall|night|car|side|tunnel)\(", code)
-    assert drawn and drawn[1] in ("first", "photo", "still", "banded", "reel"), "the first thing drawn is made by us, not real"
+    drawn = re.search(r"\b(first|photo|full|still|banded|reel|model|wall|night|car|side|tunnel)\(", code)
+    assert drawn and drawn[1] in ("first", "photo", "full", "still", "banded", "reel"), "the first thing drawn is made by us, not real"
     assert film.module("script").VOTE <= (5.0 if n == 2 else 3.5), "a guess gets three and a half seconds at most, a search five"
 
 
