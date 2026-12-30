@@ -1,0 +1,146 @@
+{
+ "checked": "The licences were read on Wikimedia Commons on 30 December 2026. Photographs and pages were captured from the screen; nothing in them was painted in or taken out. No free photograph of the dam or the flood of 1961 was found.",
+ "sources": [
+  "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, pages 95, 150, 168 and 169 (sums up the official investigation): https://archive.org/details/micro_IA41152850_0073",
+  "Lok Sabha Debates, 19 June 1962, written answer to question 3476, columns 11642 and 11643 (when the radio station heard of it): https://archive.org/details/eparlib.nic.in.2978",
+  "Lok Sabha Debates, 28 August 1961, from column 5320, Mr Goray, member for Poona (the soldiers, the morning, the missing warning): https://archive.org/details/eparlib.nic.in.55607",
+  "The Gazette of India, 16 January 1965, page 20, No. 8-Pres./65 (the Police Medal for gallantry): https://archive.org/details/in.gazette.central.w.1965-01-16.78802",
+  "Sulabha Brahme and Prakash Gole, Deluge in Poona, Gokhale Institute of Politics and Economics, 1967 (the danger was known for about two days; seen in search extracts only): https://archive.org/details/delugeinpoona0000unse",
+  "Aneesh Gokhale, How a dam disaster led to urban sprawl, DNA, 2019 (villagers with sandbags, then the army): https://www.dnaindia.com/analysis/column-how-a-dam-disaster-led-to-urban-sprawl-2771702",
+  "B. S. Thandaveswara, IIT Madras, course notes on hydraulics, unit 41 (the same failure for students): https://archive.nptel.ac.in/content/storage2/courses/105106114/pdfs/Unit41/41_2.pdf"
+ ],
+ "photos": {
+  "river_lamps": {
+   "shows": "The Mutha in Pune, 5 August 2019: the street lamps of the riverside road stand in the river",
+   "author": "Tushar Sarode",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mutha_River_in_August_2019_Flood_as_seen_from_Yashwantrao_Chavan_Bridge,_Pune.jpg"
+  },
+  "panshet_today": {
+   "shows": "The Panshet dam, rebuilt after 1961, seen from its lake, 4 July 2010",
+   "author": "Gppande",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Panshet_Dam.JPG"
+  },
+  "khadakwasla_2018": {
+   "shows": "Water let out of the Khadakwasla dam, August 2018",
+   "author": "DesiBoy101",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Water_being_released_into_Mutha_River_from_Khadakwasla_Dam_after_heavy_rain_in_catchment_areas.jpg"
+  },
+  "khadakwasla_2025": {
+   "shows": "Water let out of the Khadakwasla dam, 22 August 2025",
+   "author": "DesiBoy101",
+   "licence": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Discharge_from_Khadakwasla_Dam_in_August_2025.jpg"
+  },
+  "temple_flood": {
+   "shows": "The Mutha at Vitthalwadi in Pune, 5 August 2019: only the spire of a riverside temple is dry",
+   "author": "Tushar Sarode",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Vitthal_Temple,_Mutha_River_in_August_2019_Flood_at_Vitthalwadi,_Pune.jpg"
+  },
+  "bridge_flood": {
+   "shows": "A bridge over the Mutha in Pune, 5 August 2019",
+   "author": "Tushar Sarode",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bridge_on_Mutha_River_in_August_2019_Flood.jpg"
+  },
+  "poona_river_old": {
+   "shows": "The Mutha and Parvati hill from Lakdi Pul, Poona. An old postcard, undated",
+   "author": "Raphael Tuck and Sons",
+   "licence": "CC BY 4.0 (as given on Wikimedia Commons)",
+   "page": "https://commons.wikimedia.org/wiki/File:Parvati_from_Lakdi_Pul_-_Poona.jpg"
+  },
+  "poona_fort_old": {
+   "shows": "Shaniwar Wada, Poona. An old postcard, undated",
+   "author": "Raphael Tuck and Sons",
+   "licence": "CC BY 4.0 (as given on Wikimedia Commons)",
+   "page": "https://commons.wikimedia.org/wiki/File:Bajee_Rao's_Fort_-_Poona_City.jpg"
+  },
+  "lake_monsoon": {
+   "shows": "The lake behind the Khadakwasla dam in the monsoon, 22 August 2025",
+   "author": "DesiBoy101",
+   "licence": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Backwaters_of_Khadakwasla_Dam_in_August_2025.jpg"
+  },
+  "poona_map_1911": {
+   "shows": "Poona in 1911, from the Encyclopaedia Britannica",
+   "author": "Internet Archive Book Images",
+   "licence": "no known copyright restrictions",
+   "page": "https://commons.wikimedia.org/wiki/File:Pune_Poona_1911_map.jpg"
+  },
+  "doc_radio_question": {
+   "shows": "Question 3476 of Mr Hari Vishnu Kamath, 19 June 1962: when was the radio station told?",
+   "author": "Lok Sabha Debates, 19 June 1962, column 11642",
+   "licence": "public parliamentary record",
+   "page": "https://archive.org/details/eparlib.nic.in.2978"
+  },
+  "doc_radio_answer": {
+   "shows": "The written answer of the Deputy Minister of Information and Broadcasting, 19 June 1962",
+   "author": "Lok Sabha Debates, 19 June 1962, columns 11642 and 11643",
+   "licence": "public parliamentary record",
+   "page": "https://archive.org/details/eparlib.nic.in.2978"
+  },
+  "doc_goray": {
+   "shows": "Mr Goray (Poona) opens the debate on the floods, 28 August 1961",
+   "author": "Lok Sabha Debates, 28 August 1961, column 5320",
+   "licence": "public parliamentary record",
+   "page": "https://archive.org/details/eparlib.nic.in.55607"
+  },
+  "doc_army_speech": {
+   "shows": "Mr Goray thanks the army, 28 August 1961",
+   "author": "Lok Sabha Debates, 28 August 1961",
+   "licence": "public parliamentary record",
+   "page": "https://archive.org/details/eparlib.nic.in.55607"
+  },
+  "doc_no_wireless": {
+   "shows": "Mr Goray on the missing wireless, 28 August 1961",
+   "author": "Lok Sabha Debates, 28 August 1961",
+   "licence": "public parliamentary record",
+   "page": "https://archive.org/details/eparlib.nic.in.55607"
+  },
+  "doc_book_a": {
+   "shows": "What was not finished, and the rain",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 169",
+   "licence": "public domain (US government)",
+   "page": "https://archive.org/details/micro_IA41152850_0073"
+  },
+  "doc_book_b": {
+   "shows": "The cracks, the sinking, and the hours",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 169",
+   "licence": "public domain (US government)",
+   "page": "https://archive.org/details/micro_IA41152850_0073"
+  },
+  "doc_book_c": {
+   "shows": "The gates on their chains",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 169",
+   "licence": "public domain (US government)",
+   "page": "https://archive.org/details/micro_IA41152850_0073"
+  },
+  "doc_second_dam": {
+   "shows": "How the Khadakwasla dam broke",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 150",
+   "licence": "public domain (US government)",
+   "page": "https://archive.org/details/micro_IA41152850_0073"
+  },
+  "doc_table_dead": {
+   "shows": "The table of lives lost",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 95",
+   "licence": "public domain (US government)",
+   "page": "https://archive.org/details/micro_IA41152850_0073"
+  },
+  "doc_gazette_medal": {
+   "shows": "The Police Medal of Sub-Inspector Ramchandra Bandoba Gharal",
+   "author": "The Gazette of India, 16 January 1965, page 20",
+   "licence": "Government of India publication of 1965",
+   "page": "https://archive.org/details/in.gazette.central.w.1965-01-16.78802"
+  },
+  "doc_gazette_head": {
+   "shows": "The head of the same page",
+   "author": "The Gazette of India, 16 January 1965, page 20",
+   "licence": "Government of India publication of 1965",
+   "page": "https://archive.org/details/in.gazette.central.w.1965-01-16.78802"
+  }
+ }
+}
