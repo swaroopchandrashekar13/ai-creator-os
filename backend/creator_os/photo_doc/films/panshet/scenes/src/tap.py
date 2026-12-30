@@ -5,11 +5,12 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"), str(Path(__file__).resolve().parent)]
 import bpy  # noqa: E402
 from base import camera, extrude, light, mat, put, reset, shoot  # noqa: E402
 from bpy_extras.object_utils import world_to_camera_view  # noqa: E402
 from mathutils import Vector  # noqa: E402
+from places import note  # noqa: E402
 
 OUT, W, H, SPP, HOW = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 TALL = "--tall" in sys.argv
@@ -42,7 +43,7 @@ def pipe(points, r, m, taper=None):
     return put(bpy.data.objects.new("pipe", c), m)
 
 
-extrude("wall", [(-9, -9), (9, -9), (9, 9), (-9, 9)], 0.2, plaster).location.y = 1.35
+extrude("wall", [(-26, -14), (26, -14), (26, 14), (-26, 14)], 0.2, plaster).location.y = 1.35
 y = (math.pi / 2, 0, 0)
 round_((0, 1.18, 0), 0.40, 0.16, brass, y, 0.04)                                  # the rose on the wall
 round_((0, 0.75, 0), 0.215, 1.0, brass, y)
@@ -77,11 +78,11 @@ bpy.ops.object.shade_smooth()
 light("AREA", (-4.6, -3.4, 3.8), (0, 0, 0), 420, (0.80, 0.90, 1.0), 2.2)
 light("AREA", (4.2, -2.6, 1.2), (0, -0.2, 0), 130, (1.0, 0.82, 0.62), 1.6)
 light("AREA", (0.5, -1.0, 5.2), (0, 0, 0), 90, (1, 1, 1), 1.2)
-c = camera(*(((-3.0, -5.2, 0.55), (0.10, -0.25, -0.62), 40) if TALL else ((-3.4, -4.6, 0.62), (0.62, -0.25, -0.36), 42)), fstop=4.0, focus=(0, -0.9, -0.4))
+c = camera(*(((-3.4, -6.3, 0.85), (0.02, -0.25, -0.72), 38) if TALL else ((-3.6, -5.4, 0.95), (0.62, -0.25, -0.12), 40)), fstop=4.5, focus=(0, -0.9, -0.2))
 bpy.context.view_layer.update()
-for n, p in (("mouth", (0, -0.965, -0.745)), ("left", (-0.17, -0.965, -0.745)), ("right", (0.17, -0.965, -0.745)), ("below", (0, -0.965, -1.745))):
-    v = world_to_camera_view(s, c, Vector(p))
-    print(f"{n}: {v.x:.4f} {1 - v.y:.4f}")
+spot = {n: [round(v.x, 4), round(1 - v.y, 4)] for n, v in ((n, world_to_camera_view(s, c, Vector(p))) for n, p in (("mouth", (0, -0.965, -0.745)), ("left", (-0.17, -0.965, -0.745)), ("right", (0.17, -0.965, -0.745)), ("below", (0, -0.965, -1.745))))}
+note(f"tap_{HOW}{'_tall' if TALL else ''}", spot)
+print(spot)
 s.render.image_settings.file_format, s.render.image_settings.quality = "JPEG", 97
 OUT.mkdir(parents=True, exist_ok=True)
 print(HOW, round(shoot(str(OUT / f"tap_{HOW}{'_tall' if TALL else ''}.jpg"))), "s", flush=True)

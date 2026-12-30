@@ -46,7 +46,7 @@ LINES = [
     ),
     # ---------------------------------------------------------------- the clue
     *passage(
-        Line("h1", "So who breaks the roof of a new tunnel? At its end hung two steel gates. On chains, because the parts to move them hadn't come yet.", 0.4),
+        Line("h1", "So who breaks the roof of a new tunnel? At its mouth hung the steel gates. On chains, because the parts to move them hadn't come yet.", 0.4),
         Line("h2", "Closed, half open, or wide open. Which one destroys the dam?", 3.2),
         Line("h3", "The half-open one.", 3.4),
         Line("h4", "Closed, the water stands still. Wide open, it just runs. Half open, the gate shakes, and the water hammers on the roof, until the stones let go.", 0.7),

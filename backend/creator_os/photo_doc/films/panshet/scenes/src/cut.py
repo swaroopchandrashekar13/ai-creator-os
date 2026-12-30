@@ -7,10 +7,13 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"), str(Path(__file__).resolve().parent)]
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from base import camera, extrude, light, mat, put, reset, shoot  # noqa: E402
+from bpy_extras.object_utils import world_to_camera_view  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from places import note  # noqa: E402
 
 OUT, W, H, SPP, VIEWS = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5].split(",")
 s = reset(W, H, SPP, 0.25)
@@ -195,6 +198,11 @@ s.render.image_settings.file_format, s.render.image_settings.quality = "JPEG", 9
 OUT.mkdir(parents=True, exist_ok=True)
 CAM = {"whole": ((2, -250, 70), (-7, 10, 21.0), 41), "gate": ((TX - 13, -46, 18.5), (TX + 9.5, 3, 9.8), 38), "bridge": ((TX - 26, -44, 84), (-62, 8, 45.5), 34),
        "wholetall": ((-40, -330, 92), (-44, 10, 24.0), 44), "gatetall": ((TX - 9, -52, 19), (TX + 3.0, 3, 13.5), 40)}
+SPOTS = {"tunnel": (-8, -0.05, 4.2), "tunnel_end": (44, -0.05, 4.2), "gate": (GX, 0.05, LOW + 4), "gate_low": (GX, 0.05, LOW), "gate_top": (GX, 0.05, LOW + TALL), "chain": (GX, 1.7, 30), "tower": (TX, 1, 60), "crest": (0, -0.05, TOP),
+         "lake": (-104, -0.05, LAKE), "bridge_end": (END, 4.5, TOP - 0.6), "bridge": (-24, 4.5, TOP - 0.6), "tower_door": (TX + TW, 4.5, TOP - 0.6), "core": (0, -0.05, 26), "pillar": (-63.5, 4.5, TOP - 9)}
 for v in VIEWS:
-    camera(*CAM[v])
+    c = camera(*CAM[v])
+    bpy.context.view_layer.update()
+    at = {n: world_to_camera_view(s, c, Vector(q)) for n, q in SPOTS.items()}
+    note(f"cut_{v}", {n: [round(q.x, 4), round(1 - q.y, 4)] for n, q in at.items()})
     print(v, round(shoot(str(OUT / f"cut_{v}.jpg"))), "s", flush=True)

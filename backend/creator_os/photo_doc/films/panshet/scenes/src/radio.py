@@ -1,17 +1,18 @@
 """A radio on a shelf, as it stood in many Indian homes around 1960, and a clock without hands (they are drawn in the film).   python radio.py OUT W H SAMPLES VIEW,VIEW
 
-The radio is nobody's product. Its dial glows; morning light comes from a window on the left. Views: wide, tall. The clock's middle and size in the picture are printed."""
+The radio is nobody's product. Its dial glows; morning light comes from a window on the left. Views: wide, tall. Where the clock is goes into places.json."""
 import math
 import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"), str(Path(__file__).resolve().parent)]
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from base import camera, extrude, light, mat, put, reset, shoot  # noqa: E402
 from bpy_extras.object_utils import world_to_camera_view  # noqa: E402
 from mathutils import Vector  # noqa: E402
+from places import note  # noqa: E402
 
 OUT, W, H, SPP, VIEWS = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5].split(",")
 s = reset(W, H, SPP, 0.35)
@@ -140,5 +141,5 @@ for v in VIEWS:
     bpy.context.view_layer.update()
     at = lambda p: world_to_camera_view(s, c, Vector(p))
     m, e, u = at((CX, 0.2545, CZ)), at((CX + CR, 0.2545, CZ)), at((CX, 0.2545, CZ + CR))
-    print(f"clock {v}: middle {m.x * W / W:.4f} {1 - m.y:.4f}, half width {e.x - m.x:.4f}, half height {u.y - m.y:.4f}")
+    note(f"clock_{v}", [round(m.x, 4), round(1 - m.y, 4), round(e.x - m.x, 4), round(u.y - m.y, 4)])      # its middle, half its width and height
     print(v, round(shoot(str(OUT / f"radio_{v}.jpg"))), "s", flush=True)

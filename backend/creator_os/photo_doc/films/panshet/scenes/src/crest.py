@@ -1,4 +1,4 @@
-"""The top of the dam before dawn.   python crest.py OUT W H SAMPLES STATES [wide|tall|thumb] [--day]
+"""The top of the dam before dawn.   python crest.py OUT W H SAMPLES STATES [wide|tall|thumb] [--day] [--mask]
 
 STATES is a list like 0,7,14: how far the middle has sunk, in decimetres. The lake lies on the left, two metres under the road where nothing has sunk; the valley falls away
 on the right. The sinking part is as wide as the handbook says, thirty metres between two cracks, and 1.4 metres deep at the end. No people."""
@@ -7,15 +7,19 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "teton" / "scenes" / "src"), str(Path(__file__).resolve().parent)]
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from base import camera, light, mat, put, reset, shoot  # noqa: E402
+from bpy_extras.object_utils import world_to_camera_view  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from places import note  # noqa: E402
 
 OUT, W, H, SPP = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 STATES = [int(x) for x in sys.argv[5].split(",")]
 VIEW = sys.argv[6] if len(sys.argv) > 6 and not sys.argv[6].startswith("-") else "wide"
 DAY = "--day" in sys.argv
+NAME = {"wide": "day", "tall": "tallday", "thumb": "thumbday"}[VIEW] if DAY else VIEW
 LAKE, A, B, ROAD = -2.0, 24.0, 54.0, 4.2          # the lake, the two cracks along the dam, half the width of the road
 rng, R = np.random.default_rng(8), random.Random(5)
 s = reset(W, H, SPP, 1.25 if not DAY else 0.1)
@@ -232,19 +236,67 @@ if DAY:
 else:
     light("AREA", (-40, 60, 34), (0, 40, 0), 5200, (0.50, 0.66, 1.0), 46, 60).visible_glossy = False
 if VIEW == "wide":
-    camera((1.55, 11.6, 3.75), (-1.35, 36.0, -1.75), 29)
+    c = camera((1.55, 11.6, 3.75), (-1.35, 36.0, -1.75), 29)
 elif VIEW == "tall":
-    camera((0.35, 10.5, 5.0), (-1.1, 36.0, -2.0), 30)
+    c = camera((0.35, 10.5, 5.0), (-1.1, 36.0, -2.0), 30)
 else:
-    camera((2.6, 13.5, 1.75), (-1.15, 38.5, -1.05), 36)
+    c = camera((2.6, 13.5, 1.75), (-1.15, 38.5, -1.05), 36)
 s.render.image_settings.file_format, s.render.image_settings.quality = "JPEG", 97
 OUT.mkdir(parents=True, exist_ok=True)
+bpy.context.view_layer.update()
+
+
+def seen(x, y, z) -> list[float]:
+    v = world_to_camera_view(s, c, Vector((float(x), float(y), float(z))))
+    return [round(v.x, 4), round(1 - v.y, 4)]
+
+
+def places(deep) -> dict:
+    """The two cracks, the road between them (where it is and where it was), the water's edge and the lamps, all in parts of the picture."""
+    x = np.linspace(-ROAD - 1.2, ROAD - 0.1, 26)
+    on = lambda u, v, d: float(height(np.array(u), np.array(v), d))
+    out = {n: [seen(u, v, on(u, v, 0.0) + 0.03) for u, v in zip(x, line)] for n, line in (("crack1", A + edge(x, 21)), ("crack2", B - edge(x, 22)))}
+    y = np.linspace(A - 6, B + 10, 60)
+    for u, n in ((-ROAD, "left"), (0.0, "middle"), (ROAD, "right")):
+        out[n] = [seen(u, v, on(u, v, deep)) for v in y]
+        out[n + "0"] = [seen(u, v, on(u, v, 0.0)) for v in y]
+    out["water"] = [seen(-ROAD - 1.0, v, LAKE) for v in y]
+    out["low"] = [seen(0, 39, on(0, 39, deep)), seen(0, 39, on(0, 39, 0.0)), seen(0, 39, LAKE)]
+    out["edge"] = [seen(-ROAD, 39, on(-ROAD, 39, deep)), seen(-ROAD, 39, on(-ROAD, 39, 0.0)), seen(-ROAD, 39, LAKE)]
+    out["lamps"] = [seen(u, v, on(u, v, deep) + 1.36) for u, v in LAMPS]
+    return out
+
+
+def lake_mask():
+    """White where the lake is seen, black everywhere else: only there may the film move the water."""
+    keep = [(o, [q.material for q in o.material_slots]) for o in bpy.data.objects if o.type == "MESH"]
+    white, black = mat("white", (0, 0, 0), 1.0, emit=(1, 1, 1), strength=6), mat("black", (0, 0, 0), 1.0)
+    for o, m in keep:
+        for q in o.material_slots:
+            q.material = white if o.name.startswith("lake") else black
+    lamps_ = [o for o in bpy.data.objects if o.type == "LIGHT"]
+    for o in lamps_:
+        o.hide_render = True
+    b, bounces, up = bg.inputs[1].default_value, s.cycles.max_bounces, s.view_settings.exposure
+    bg.inputs[1].default_value, s.cycles.max_bounces, s.view_settings.exposure, s.cycles.samples = 0, 0, 0, 8
+    shoot(str(OUT / f"{NAME}_lake.jpg"))
+    bg.inputs[1].default_value, s.cycles.max_bounces, s.view_settings.exposure, s.cycles.samples = b, bounces, up, SPP
+    for o in lamps_:
+        o.hide_render = False
+    for o, m in keep:
+        for q, old in zip(o.material_slots, m):
+            q.material = old
+
+
 for n in STATES:
     deep = n / 10
     R.seed(77)
     made = [sheet("ground", xs, ys, lambda x, y: height(x, y, deep), soil), *lamps(deep), *bags(deep)]
-    t = shoot(str(OUT / f"{VIEW}{n:02d}.jpg"))
-    print(f"{VIEW}{n:02d} {t:.0f} s", flush=True)
+    note(f"{NAME}{n:02d}", places(deep))
+    if "--mask" in sys.argv:
+        lake_mask()                                       # of the last state; the water's edge hardly moves
+    t = shoot(str(OUT / f"{NAME}{n:02d}.jpg"))
+    print(f"{NAME}{n:02d} {t:.0f} s", flush=True)
     for o in made:
         d = o.data
         bpy.data.objects.remove(o)
