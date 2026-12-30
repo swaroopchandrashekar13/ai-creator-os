@@ -19,6 +19,8 @@ Since 30 December the owner has a plugin `video-studio` (3.0.0 came from another
 half of them in Hindi, no hashtags, one action after the proof, 18:00 IST. Its list of stories (`profiles/fatal-flaws/PILOT.md`) contains the pressure cooker (on Instagram, `DhkHLzpAlSl`) and Tacoma (made here). One story is
 made in one place only: ask before you begin one that is on that list. 3.1.0 knows our films and their secrets (`FILMS.md`) and measures the opening of every plan as our test does.
 
+3.2.0 (the same afternoon; the owner: "I want videos how you build Key Bridge film I want output like that") carries a copy of our engine as `cinema/` with the command `scripts/film.py`, the whole Key Bridge film as its example (45 of 45 shots bit for bit as here), a starter film and the recipe `references/KEY-BRIDGE.md`. It adds two things this repo doesn't have: `house/footage.py` (video clips with their own sound) and `by="original"` (a real recording speaks a line of the script). The owner: radio voices and sounds are optional, "any audio or video related to that documentary". Films of this channel are still made here; a repair of the engine has to go to both places.
+
 ## The direction since 28 December: entertainment and science
 
 The owner, 28 December, 11:25 pm: "we should go with entertainment plus science not just science I think this will attract more views for a video should contain best entertaining visuals and animation
