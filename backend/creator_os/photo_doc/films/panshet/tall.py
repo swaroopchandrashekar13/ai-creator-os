@@ -14,7 +14,7 @@ from ..tricks.panel import GREY, RED, WHITE, YELLOW, box, ease, line, ring, writ
 from . import board as g
 
 LAKE = (1.0, 0.80, 0.42)
-SKY = "Real satellite picture of 2016: EOxCloudless by EOX, CC BY 4.0"
+SKY = "Real picture from a satellite, 2016: EOxCloudless by EOX, CC BY 4.0"
 NIGHT = "Reconstruction: computer picture by us"
 GRAINS = "Simulation by us: about 20,000 grains, simplified"
 GATES = "Simulation by us, simplified: water under a gate on a chain"

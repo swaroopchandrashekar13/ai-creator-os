@@ -70,7 +70,7 @@ def slip(name: str) -> g.Excerpt:
         "call": ([[(8, 1, 5)], [(9, 1, 4)], [(9, 5, 6), (10, 0, 0)], [(10, 1, 4)]], 74),
         "none": ([[(2, 6, 6), (3, 0, 0)], [(3, 1, 5)], [(4, 0, 3)], [(4, 4, 5), (5, 0, 1)], [(5, 2, 6)], [(6, 0, 2)], [(6, 3, 5)], [(6, 6, 6), (7, 0, 1)]], 84),
     }[name]
-    return g.Excerpt("doc_radio_answer", lines, size)
+    return g.Excerpt("answer", lines, size, most=1000)
 
 
 def none(T, a, b, i):

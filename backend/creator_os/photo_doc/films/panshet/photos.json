@@ -5,122 +5,58 @@
   "Lok Sabha Debates, 19 June 1962, written answer to question 3476, columns 11642 and 11643 (when the radio station heard of it): https://archive.org/details/eparlib.nic.in.2978",
   "Lok Sabha Debates, 28 August 1961, from column 5320, Mr Goray, member for Poona (the soldiers, the morning, the missing warning): https://archive.org/details/eparlib.nic.in.55607",
   "The Gazette of India, 16 January 1965, page 20, No. 8-Pres./65 (the Police Medal for gallantry): https://archive.org/details/in.gazette.central.w.1965-01-16.78802",
-  "Sulabha Brahme and Prakash Gole, Deluge in Poona, Gokhale Institute of Politics and Economics, 1967 (the danger was known for about two days; seen in search extracts only): https://archive.org/details/delugeinpoona0000unse",
-  "Aneesh Gokhale, How a dam disaster led to urban sprawl, DNA, 2019 (villagers with sandbags, then the army): https://www.dnaindia.com/analysis/column-how-a-dam-disaster-led-to-urban-sprawl-2771702",
-  "B. S. Thandaveswara, IIT Madras, course notes on hydraulics, unit 41 (the same failure for students): https://archive.nptel.ac.in/content/storage2/courses/105106114/pdfs/Unit41/41_2.pdf"
+  "Aneesh Gokhale, How a dam disaster led to urban sprawl, DNA, 2019 (villagers with sandbags, then the army): https://www.dnaindia.com/analysis/column-how-a-dam-disaster-led-to-urban-sprawl-2771702"
  ],
  "photos": {
-  "khadakwasla_2025": {
+  "khadakwasla": {
    "shows": "Water let out of the Khadakwasla dam, 22 August 2025",
    "author": "DesiBoy101",
    "licence": "CC BY 4.0",
    "page": "https://commons.wikimedia.org/wiki/File:Discharge_from_Khadakwasla_Dam_in_August_2025.jpg"
   },
-  "poona_river_old": {
-   "shows": "The Mutha and Parvati hill from Lakdi Pul, Poona. An old postcard, undated",
-   "author": "Raphael Tuck and Sons",
-   "licence": "CC BY 4.0",
-   "page": "https://commons.wikimedia.org/wiki/File:Parvati_from_Lakdi_Pul_-_Poona.jpg",
-   "note": "The licence is the one given on Wikimedia Commons"
-  },
-  "poona_fort_old": {
+  "shaniwarwada": {
    "shows": "Shaniwar Wada, Poona. An old postcard, undated",
    "author": "Raphael Tuck and Sons",
    "licence": "CC BY 4.0",
    "page": "https://commons.wikimedia.org/wiki/File:Bajee_Rao's_Fort_-_Poona_City.jpg",
    "note": "The licence is the one given on Wikimedia Commons"
   },
-  "lake_monsoon": {
+  "monsoon": {
    "shows": "The lake behind the Khadakwasla dam in the monsoon, 22 August 2025",
    "author": "DesiBoy101",
    "licence": "CC BY 4.0",
    "page": "https://commons.wikimedia.org/wiki/File:Backwaters_of_Khadakwasla_Dam_in_August_2025.jpg"
   },
-  "poona_map_1911": {
-   "shows": "Poona in 1911, from the Encyclopaedia Britannica",
-   "author": "Internet Archive Book Images",
-   "licence": "no known copyright restrictions",
-   "page": "https://commons.wikimedia.org/wiki/File:Pune_Poona_1911_map.jpg"
-  },
-  "doc_radio_question": {
+  "question": {
    "shows": "Question 3476 of Mr Hari Vishnu Kamath, 19 June 1962: when was the radio station told?",
    "author": "Lok Sabha Debates, 19 June 1962, column 11642",
    "licence": "public domain",
    "page": "https://archive.org/details/eparlib.nic.in.2978",
    "note": "A work of the Indian government; its term of 60 years has ended"
   },
-  "doc_radio_answer": {
+  "answer": {
    "shows": "The written answer of the Deputy Minister of Information and Broadcasting, 19 June 1962",
    "author": "Lok Sabha Debates, 19 June 1962, columns 11642 and 11643",
    "licence": "public domain",
    "page": "https://archive.org/details/eparlib.nic.in.2978",
    "note": "A work of the Indian government; its term of 60 years has ended"
   },
-  "doc_goray": {
-   "shows": "Mr Goray (Poona) opens the debate on the floods, 28 August 1961",
-   "author": "Lok Sabha Debates, 28 August 1961, column 5320",
-   "licence": "public domain",
-   "page": "https://archive.org/details/eparlib.nic.in.55607",
-   "note": "A work of the Indian government; its term of 60 years has ended"
-  },
-  "doc_army_speech": {
+  "speech": {
    "shows": "Mr Goray thanks the army, 28 August 1961",
    "author": "Lok Sabha Debates, 28 August 1961",
    "licence": "public domain",
    "page": "https://archive.org/details/eparlib.nic.in.55607",
    "note": "A work of the Indian government; its term of 60 years has ended"
   },
-  "doc_no_wireless": {
-   "shows": "Mr Goray on the missing wireless, 28 August 1961",
-   "author": "Lok Sabha Debates, 28 August 1961",
-   "licence": "public domain",
-   "page": "https://archive.org/details/eparlib.nic.in.55607",
-   "note": "A work of the Indian government; its term of 60 years has ended"
-  },
-  "doc_book_a": {
-   "shows": "What was not finished, and the rain",
-   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 169",
-   "licence": "public domain",
-   "page": "https://archive.org/details/micro_IA41152850_0073",
-   "note": "A work of the US government"
-  },
-  "doc_book_b": {
-   "shows": "The cracks, the sinking, and the hours",
-   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 169",
-   "licence": "public domain",
-   "page": "https://archive.org/details/micro_IA41152850_0073",
-   "note": "A work of the US government"
-  },
-  "doc_book_c": {
-   "shows": "The gates on their chains",
-   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 169",
-   "licence": "public domain",
-   "page": "https://archive.org/details/micro_IA41152850_0073",
-   "note": "A work of the US government"
-  },
-  "doc_second_dam": {
-   "shows": "How the Khadakwasla dam broke",
-   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 150",
-   "licence": "public domain",
-   "page": "https://archive.org/details/micro_IA41152850_0073",
-   "note": "A work of the US government"
-  },
-  "doc_table_dead": {
+  "table": {
    "shows": "The table of lives lost",
    "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 95",
    "licence": "public domain",
    "page": "https://archive.org/details/micro_IA41152850_0073",
    "note": "A work of the US government"
   },
-  "doc_gazette_medal": {
+  "medal": {
    "shows": "The Police Medal of Sub-Inspector Ramchandra Bandoba Gharal",
-   "author": "The Gazette of India, 16 January 1965, page 20",
-   "licence": "public domain",
-   "page": "https://archive.org/details/in.gazette.central.w.1965-01-16.78802",
-   "note": "A work of the Indian government; its term of 60 years has ended"
-  },
-  "doc_gazette_head": {
-   "shows": "The head of the same page",
    "author": "The Gazette of India, 16 January 1965, page 20",
    "licence": "public domain",
    "page": "https://archive.org/details/in.gazette.central.w.1965-01-16.78802",
@@ -133,23 +69,17 @@
    "page": "https://tiles.maps.eox.at/wms?service=wms&request=getcapabilities&version=1.1.1",
    "note": "Layer s2cloudless; its description names the licence. Brightened by us"
   },
-  "temple_water": {
+  "templewater": {
    "shows": "The Omkareshwar temple and the full Mutha in Pune, 25 August 2024",
    "author": "DesiBoy101",
    "licence": "CC BY 4.0",
    "page": "https://commons.wikimedia.org/wiki/File:Omkareshwar_Temple_as_seen_from_Sambhaji_Udyan_metro_station.jpg"
   },
-  "samadhi_water": {
+  "samadhiwater": {
    "shows": "The full Mutha at the Sambhaji bridge in Pune, 25 July 2024, after water was let out of the Khadakwasla dam",
    "author": "DesiBoy101",
    "licence": "CC BY 4.0",
    "page": "https://commons.wikimedia.org/wiki/File:Water_level_below_Sambhaji_Bridge_and_Peshwe_Samadhi.jpg"
-  },
-  "river_night": {
-   "shows": "Lights and their reflection in the Mutha, Pune, 28 February 2025",
-   "author": "DesiBoy101",
-   "licence": "CC BY 4.0",
-   "page": "https://commons.wikimedia.org/wiki/File:Illuminated_buildings_and_their_reflection_as_seen_from_Rajaram_Bridge.jpg"
   }
  }
 }

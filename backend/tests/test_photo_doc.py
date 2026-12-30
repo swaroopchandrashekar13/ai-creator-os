@@ -20,7 +20,7 @@ from creator_os.photo_doc import kit, performance, produce, publish  # noqa: E40
 from creator_os.photo_doc import narration as nar  # noqa: E402
 from creator_os.photo_doc.films.vajont import script, short_script  # noqa: E402
 
-NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic", "hudson", "dadri", "keybridge", "tacoma")
+NAMES = ("vajont", "challenger", "teton", "columbia", "chandrayaan", "mars", "tricks", "balloon", "oroville", "titanic", "hudson", "dadri", "keybridge", "tacoma", "panshet")
 FILMS = [produce.Film(n, short=k) for n in NAMES for k in (0, *produce.shorts(n))]  # Vajont, its Short, Challenger, its Short, ...
 IDS = [f.name + f.suffix for f in FILMS]
 LONG = [f for f in FILMS if not f.short]
@@ -427,7 +427,7 @@ def _told(f) -> str:
 
 
 # What a film calls the pictures it has built, where that isn't one of the usual names
-BUILT = {"titanic": r"\b(lay|night|table|room|mess)\(", "hudson": r"\b(seat|cockpit|lens)\(", "dadri": r"\b(cockpit|cabin|window|flown)\(", "keybridge": r"\b(car|night|side|_map|wires|wall|model|band)\(", "tacoma": r"\b(tunnel|clip|swing|fan)\("}
+BUILT = {"titanic": r"\b(lay|night|table|room|mess)\(", "hudson": r"\b(seat|cockpit|lens)\(", "dadri": r"\b(cockpit|cabin|window|flown)\(", "keybridge": r"\b(car|night|side|_map|wires|wall|model|band)\(", "tacoma": r"\b(tunnel|clip|swing|fan)\(", "panshet": r"\b(dam|model|slice_|full|pair|room|day_and_night|tap|gate|two|rows|radio|night|waiting|still|sand)\("}
 
 
 @pytest.mark.parametrize("film", LONG, ids=LONG_IDS)
@@ -609,14 +609,14 @@ def test_the_viewer_of_the_key_bridge_film_gets_exactly_76_seconds():
     assert shots.g.HIT == script.HIT
 
 
-@pytest.mark.parametrize("n", produce.shorts("keybridge"))
-def test_a_short_opens_on_a_real_picture_and_does_not_wait_long(n):
+@pytest.mark.parametrize("name, n", [(f, n) for f in ("keybridge", "panshet") for n in produce.shorts(f)])
+def test_a_short_opens_on_a_real_picture_and_does_not_wait_long(name, n):
     """The owner, 29 December 2026: the real image belongs at the very beginning of a Short, and the viewer gets a little less time for his answer."""
-    film = produce.Film("keybridge", short=n)
+    film = produce.Film(name, short=n)
     code = inspect.getsource(film.module("shots").SHOTS[0][2])
     drawn = re.search(r"\b(first|photo|full|still|banded|reel|model|wall|night|car|side|tunnel)\(", code)
     assert drawn and drawn[1] in ("first", "photo", "full", "still", "banded", "reel"), "the first thing drawn is made by us, not real"
-    assert film.module("script").VOTE <= (5.0 if n == 2 else 3.5), "a guess gets three and a half seconds at most, a search five"
+    assert film.module("script").VOTE <= (5.0 if (name, n) == ("keybridge", 2) else 3.5), "a guess gets three and a half seconds at most, a search five"
 
 
 OPENING = [f for f in LONG if hasattr(f.module("script"), "OPENING")]
@@ -688,3 +688,19 @@ def test_silence_after_a_loud_passage_stays_a_number():
 
     x = np.concatenate([np.random.default_rng(2).normal(0, 0.5, 200_000), np.zeros(200_000)])
     assert np.isfinite(sound.rms(x, 4800)).all(), "one NaN here used to reach every sample of the film"
+
+
+def test_the_panshet_film_shows_what_was_measured_and_quotes_what_was_printed():
+    """The bags' effect comes from the two runs, the hours from the handbook, and every slip of paper is cut from the page that its label names."""
+    from creator_os.photo_doc.films.panshet import board, script, shots
+
+    text = " ".join(x.caption or x.text for x in script.LINES)
+    alone, bags = board.RUNS["alone"], board.RUNS["bags"]
+    assert alone["over"] < bags["over"] and not alone["thrown"] and len(bags["thrown"]) > 100, "the bags are the only difference"
+    assert f"{bags['over'] / alone['over']:.1f}" == "1.9"
+    assert abs(140 / 150 - 0.93) < 0.01 and "almost one centimetre every minute" in text, "1.40 m in two and a half hours"
+    assert 60 / (140 / 150) == pytest.approx(64, abs=1) and "one hour" in text, "60 cm at that speed"
+    assert "unknown" in text.lower() and "died" in text and not re.search(r"\b(1,000|1000|hundreds of) (people|dead|deaths)", text), "nobody counted, so the film gives no number"
+    said = lambda n: " ".join(q[4] for r, a, z in sum(shots.SLIPS[n][1], []) for q in board.WORDS[shots.SLIPS[n][0]][r][a : z + 1])
+    assert said("none").startswith("No information about any danger") and said("none").endswith("any source.")
+    assert "10.10" in said("call") and "thank the army" in said("thanks") and "100 yards" in said("jumped")

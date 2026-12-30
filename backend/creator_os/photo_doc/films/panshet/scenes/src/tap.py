@@ -78,7 +78,7 @@ bpy.ops.object.shade_smooth()
 light("AREA", (-4.6, -3.4, 3.8), (0, 0, 0), 420, (0.80, 0.90, 1.0), 2.2)
 light("AREA", (4.2, -2.6, 1.2), (0, -0.2, 0), 130, (1.0, 0.82, 0.62), 1.6)
 light("AREA", (0.5, -1.0, 5.2), (0, 0, 0), 90, (1, 1, 1), 1.2)
-c = camera(*(((-3.4, -6.3, 0.85), (0.02, -0.25, -0.72), 38) if TALL else ((-3.6, -5.4, 0.95), (0.62, -0.25, -0.12), 40)), fstop=4.5, focus=(0, -0.9, -0.2))
+c = camera(*(((-3.6, -6.8, 0.85), (0.02, -0.25, -0.95), 36) if TALL else ((-5.0, -6.0, 0.80), (-0.98, -0.25, -0.50), 40)), fstop=4.5, focus=(0, -0.9, -0.2))
 bpy.context.view_layer.update()
 spot = {n: [round(v.x, 4), round(1 - v.y, 4)] for n, v in ((n, world_to_camera_view(s, c, Vector(p))) for n, p in (("mouth", (0, -0.965, -0.745)), ("left", (-0.17, -0.965, -0.745)), ("right", (0.17, -0.965, -0.745)), ("below", (0, -0.965, -1.745))))}
 note(f"tap_{HOW}{'_tall' if TALL else ''}", spot)

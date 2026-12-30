@@ -11,7 +11,7 @@ import cv2
 
 FILM = Path(__file__).resolve().parents[2]
 out = {}
-for name in ("doc_radio_answer", "doc_army_speech", "doc_gazette_medal", "doc_book_b", "doc_book_c", "doc_second_dam", "doc_table_dead", "doc_radio_question"):
+for name in ("answer", "speech", "medal", "table"):
     im = cv2.imread(str(FILM / "photos" / f"{name}.jpg"))
     k = 3 if im.shape[1] < 1000 else 2
     cv2.imwrite("/tmp/words.png", cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC))

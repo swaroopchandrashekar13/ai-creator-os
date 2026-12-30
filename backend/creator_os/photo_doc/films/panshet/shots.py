@@ -24,7 +24,7 @@ REBUILT = "Reconstruction: the dam on 11 July 1961"
 GRAINS = "Simulation by us: a slice of the dam, about 20,000 grains. Simplified, not to scale"
 GATES = "Simulation by us: water under a gate on a chain. Simplified, two-dimensional"
 MODEL = "Reconstruction, simplified: the dam cut open"
-SKY = "Real satellite picture of 2016: EOxCloudless by EOX IT Services (contains modified Copernicus Sentinel data), CC BY 4.0. The river’s way is drawn in"
+SKY = "Real picture from a satellite, 2016: EOxCloudless by EOX IT Services (contains modified Copernicus Sentinel data), CC BY 4.0. The river’s way is drawn in"
 BOOK = "Real page: R. B. Jansen, Dams and Public Safety, US Department of the Interior, 1980"
 HOUSE = "Real page: Lok Sabha Debates, "
 
@@ -90,12 +90,12 @@ def sinking(T, a, b, i):
         left(f, "THIS DAM IS SINKING" if T < m else "1 CM EVERY MINUTE", 1010, 140, YELLOW, up(T, a) if T < m else up(T, m))
         small(f, REBUILT)
         return f
-    cam = drift(T, n, b, (900, 1010, 1500), (1500, 740, 2380))
+    cam = drift(T, n, b, (900, 1010, 1500), (1400, 770, 2640))
     f = foot(shoot(photo("satellite", *cam), i), 330, 0.75)
     k = smooth(n + 0.1, b - 0.35, T)
     g.flood(f, cam, k, 13)
-    g.place(f, cam, g.DAM, "THE DAM", up(T, n), 60, 26, an="l")
-    g.place(f, cam, g.CITY, "PUNE, ASLEEP", up(T, n + 0.9), 0, -64)
+    g.place(f, cam, g.DAM, "THE DAM", up(T, n), 10, -66, an="l")
+    g.place(f, cam, g.CITY, "PUNE, ASLEEP", up(T, n + 0.9), -66, 26, an="r")
     small(f, SKY)
     return f
 
@@ -116,16 +116,16 @@ def boxes(f, k=(1.0, 1.0), lit=(False, False), y=700.0) -> None:
 def gauge(f, seen, k: float, words: str = "60 CM") -> None:
     """How much is left between the sunken road and the lake: at the water's edge, where both can be seen."""
     (x, y1), (_, y2) = at(seen, "edge", 0), at(seen, "edge", 2)
-    x -= 30
-    line(f, [(x - 60, y1), (x + 26, y1)], YELLOW, 7, k)
-    line(f, [(x - 60, y2), (x + 26, y2)], LAKE, 7, k)
-    line(f, [(x - 18, y1), (x - 18, y2)], WHITE, 7, k)
-    write(f, words, x - 84, (y1 + y2) / 2 + 34, 104, YELLOW, k, "r")
+    x -= 20
+    line(f, [(x - 90, y1), (x + 30, y1)], YELLOW, 9, k)
+    line(f, [(x - 90, y2), (x + 30, y2)], LAKE, 9, k)
+    line(f, [(x - 30, y1), (x - 30, y2)], WHITE, 9, k)
+    write(f, words, x - 116, (y1 + y2) / 2 + 46, 140, YELLOW, k, "r")
 
 
 def choice(T, a, b, i):
     ids = ("c1",)
-    f, seen = dam(T, a, b, i, (0.44, 0.56, 0.74), (0.42, 0.58, 0.60))
+    f, seen = dam(T, a, b, i, (0.43, 0.56, 0.62), (0.40, 0.52, 0.48))
     n = word("c1", "sixty") - 0.15
     f = foot(f, 560, 0.70)
     if T > n:
@@ -177,8 +177,8 @@ def inside(T, a, b, i):
         left(f, "20,000 GRAINS", 1000, 150, YELLOW, up(T, n))
     else:
         x, y = g.spot(np.empty((1080, 1920, 1)), *q, 960, 905)
-        ring(f, x, y - 50 * 1920 / q[2], 150 * 1920 / q[2], YELLOW, 9, up(T, m, 0.35))
-        write(f, "THE TUNNEL", x, y - 230 * 1920 / q[2], 96, YELLOW, up(T, m))
+        ring(f, x, y - 45 * 1920 / q[2], 118 * 1920 / q[2], YELLOW, 9, up(T, m, 0.35))
+        write(f, "THE TUNNEL", x, y - 190 * 1920 / q[2], 96, YELLOW, up(T, m))
     small(f, GRAINS)
     return f
 
@@ -233,8 +233,8 @@ def chains(T, a, b, i):
     elif T < n:
         left(f, "The steel gates", 985, 130, WHITE, up(T, word("h1", "mouth") - 0.3))
     else:
-        x, y = on(seen, "chain")
-        ring(f, x, y, 130, YELLOW, 9, up(T, n, 0.35))
+        x, y = on(seen, "gate_top")
+        ring(f, x, y - 190, 170, YELLOW, 10, up(T, n, 0.35))
         left(f, "ON CHAINS", 985, 150, YELLOW, up(T, n))
     small(f, MODEL)
     return f
@@ -273,8 +273,8 @@ def hammer(f, name: str, t: float, k: float, x0=1130, y0=70, x1=1850, y1=290) ->
     """The pressure on the roof in the last three seconds, as it was worked out."""
     box(f, x0 - 24, y0 - 20, x1 + 24, y1 + 62, DARK, 0.72 * k, 16)
     q = g.beats(name, t)
-    x = np.linspace(x0, x1, len(q))
-    y = (y0 + y1) / 2 - np.clip(q, -1.1, 1.1) * (y1 - y0) / 2.2
+    x = np.linspace(x0, x1, len(q))[-g.known(name, t, len(q)) :]
+    y = (y0 + y1) / 2 - np.clip(q[-len(x) :], -1.1, 1.1) * (y1 - y0) / 2.2
     line(f, list(zip(x, y)), RED if name == "half" else LAKE, 6, k)
     write(f, "pressure on the roof", x0, y1 + 44, 44, GREY, k, "l")
 
@@ -312,7 +312,7 @@ def howl(T, a, b, i):
     how = "closed" if T < n else "half" if T < m else "open"
     f = g.tap(how, T)
     h, w = f.shape[:2]
-    q = drift(T, a, b, (0.50, 0.50, 1.0), (0.50, 0.55, 0.84))
+    q = drift(T, a, b, (0.50, 0.50, 1.0), (0.51, 0.47, 0.94))
     f = foot(shoot(g.look(f, q[0] * w, q[1] * h, q[2] * w), i, 0.4), 330, 0.70)
     left(f, {"closed": "You know this.", "half": "HALF OPEN: IT HOWLS", "open": "All the way: quiet"}[how], 985, 130, YELLOW if how == "half" else WHITE, up(T, {"closed": a, "half": n, "open": m}[how]))
     small(f, "Reconstruction, simplified: an old tap")
@@ -337,7 +337,7 @@ def unfinished(T, a, b, i):
         left(f, "THE BRIDGE ENDS HERE", 985, 130, YELLOW, up(T, word("u1", "half") - 0.2))
         small(f, MODEL)
     else:
-        f = foot(shoot(photo("lake_monsoon", *drift(T, m, b, (760, 420, 1380), (720, 380, 1160))), i), 330, 0.75)
+        f = foot(shoot(photo("monsoon", *drift(T, m, b, (760, 420, 1380), (720, 380, 1160))), i), 330, 0.75)
         left(f, "THE MONSOON CAME EARLY" if T > word("u1", "monsoon") - 0.2 else "Nearly finished", 985, 130, WHITE, up(T, m) if T < word("u1", "monsoon") - 0.2 else up(T, word("u1", "monsoon") - 0.2))
         small(f, "Real photograph: the lake above Pune in the monsoon, 22 August 2025. DesiBoy101, CC BY 4.0")
     return f
@@ -417,8 +417,10 @@ def fast(T, a, b, i):
     q = smooth(word("m1", "metre") - 0.4, e, T)
     s = 14 * q
     lo, hi = int(s), min(14, int(s) + 1)
-    view = lambda z: g.night(z, 12 * T if T < e else T)
-    f = view(lo) if hi == lo else cv2.addWeighted(view(lo), 1 - (s - lo), view(hi), s - lo, 0)
+    f = g.night(lo, 12 * T if T < e else T)
+    if hi != lo:
+        q = g.night(hi, 12 * T if T < e else T)
+        f = cv2.addWeighted(f, 1 - (s - lo), q if q.shape == f.shape else cv2.resize(q, f.shape[1::-1], interpolation=cv2.INTER_AREA), s - lo, 0)
     h, w = f.shape[:2]
     c = drift(T, a, b, (0.50, 0.50, 1.0), (0.45, 0.56, 0.74))
     cam = (c[0] * w, c[1] * h, c[2] * w)
@@ -540,21 +542,22 @@ def over(T, a, b, i):
     return f
 
 
+SLIPS = {
+    "thanks": ("speech", [[(10, 2, 6)], [(11, 0, 5)], [(12, 0, 5)], [(13, 0, 7)], [(14, 0, 7)]], 78, 1500),
+    "night": ("speech", [[(15, 0, 6)], [(16, 0, 7)], [(17, 0, 6)], [(18, 0, 4)]], 88, 1500),
+    "none": ("answer", [[(2, 6, 6), (3, 0, 3)], [(3, 4, 5), (4, 0, 5)], [(5, 0, 6)], [(6, 0, 5)], [(6, 6, 6), (7, 0, 1)]], 92, 1600),
+    "call": ("answer", [[(9, 1, 4)], [(9, 5, 6), (10, 0, 0)], [(10, 1, 4)]], 62, 900),
+    "shouts": ("medal", [[(17, 4, 7)], [(17, 8, 10), (18, 0, 1)], [(18, 2, 3)]], 96, 1500),
+    "jumped": ("medal", [[(18, 4, 8), (19, 0, 0)], [(19, 1, 7)], [(19, 8, 9), (20, 0, 1)]], 88, 1600),
+    "saved": ("medal", [[(21, 0, 2)], [(21, 3, 7)], [(21, 8, 10)]], 96, 1500),
+}
+
+
 @g.lru_cache(maxsize=8)
 def slip(name: str) -> g.Excerpt:
     """The passages of the records, in short lines."""
-    page, lines, size = {
-        "thanks": ("doc_army_speech", [[(10, 2, 6)], [(11, 0, 0), (11, 1, 5)], [(12, 0, 5), (13, 0, 3)], [(13, 4, 7)], [(14, 1, 7)]], 62),
-        "night": ("doc_army_speech", [[(15, 0, 6)], [(16, 0, 7), (17, 0, 0)], [(17, 1, 6)], [(18, 0, 4)]], 72),
-        "none": ("doc_radio_answer", [[(2, 6, 6), (3, 0, 3)], [(3, 4, 5), (4, 0, 5)], [(5, 0, 6)], [(6, 0, 5)], [(6, 6, 6), (7, 0, 1)]], 78),
-        "call": ("doc_radio_answer", [[(9, 1, 6), (10, 0, 0)], [(10, 1, 4)]], 78),
-        "warned": ("doc_radio_answer", [[(17, 0, 1)]], 78),
-        "unknown": ("doc_table_dead", [], 78),
-        "shouts": ("doc_gazette_medal", [[(17, 4, 10)], [(18, 0, 3)]], 74),
-        "jumped": ("doc_gazette_medal", [[(18, 4, 8), (19, 0, 0)], [(19, 1, 7)], [(19, 8, 9), (20, 0, 1)]], 74),
-        "saved": ("doc_gazette_medal", [[(21, 0, 5)], [(21, 6, 10)]], 74),
-    }[name]
-    return g.Excerpt(page, lines, size)
+    page, lines, size, most = SLIPS[name]
+    return g.Excerpt(page, lines, size, most=most)
 
 
 def thanked(T, a, b, i):
@@ -564,11 +567,11 @@ def thanked(T, a, b, i):
     if T < n:
         left(f, "But it was morning.", 150, 110, WHITE, up(T, a))
         t = word("d2", "thanked") - 0.1
-        slip("thanks").on(f, W / 2, 590, [(0, p.ease(t, t + 0.6, T)), (1, p.ease(t + 0.5, t + 0.9, T), 0.0, 0.36), (3, p.ease(t + 1.2, t + 1.6, T)), (4, p.ease(t + 1.5, t + 2.1, T))], up(T, word("d2", "city") - 0.4))
+        slip("thanks").on(f, W / 2, 590, [(0, p.ease(t, t + 0.6, T)), (1, p.ease(t + 0.5, t + 0.9, T), 0.0, 0.33), (4, p.ease(t + 1.3, t + 2.1, T))], up(T, word("d2", "city") - 0.4))
     else:
-        left(f, "“If this had been at night …”", 150, 110, WHITE, up(T, n))
+        left(f, "And if it had been at night?", 150, 110, WHITE, up(T, n))
         t = word("d2", "nobody") - 0.1
-        slip("night").on(f, W / 2, 590, [(1, p.ease(t, t + 0.7, T), 0.0, 1.0), (2, p.ease(t + 0.6, t + 1.2, T)), (3, p.ease(t + 1.1, t + 1.6, T))], up(T, n))
+        slip("night").on(f, W / 2, 590, [(1, p.ease(t, t + 0.7, T), 0.17, 1.0), (2, p.ease(t + 0.6, t + 1.2, T)), (3, p.ease(t + 1.1, t + 1.6, T))], up(T, n))
     small(f, HOUSE + "28 August 1961. Mr Goray, member for Poona")
     return f
 
@@ -606,8 +609,10 @@ def asked(T, a, b, i):
         return f
     f = shoot(p.desk(), i, 0.3)
     q = drift(T, n, b, (0, 0, 1.0), (0, -26, 1.05))
-    im = p_sheet("doc_radio_question", 900)
-    p.paper(f, im, W / 2, 560 + q[1], (), -0.8, up(T, n), q[2])
+    im = p_sheet("question", 820)
+    p.paper(f, im, 700, 560 + q[1], (), -0.8, up(T, n), q[2])
+    for s, y, w in (("WHEN DID", 380, "say"), ("THE RADIO", 540, "radio"), ("KNOW?", 700, "heard")):
+        write(f, s, 1230, y, 160, YELLOW if w == "heard" else WHITE, up(T, word("r1", w) - 0.2), "l")
     small(f, HOUSE + "19 June 1962, question 3476")
     return f
 
@@ -617,7 +622,7 @@ def p_sheet(name: str, wide: int) -> np.ndarray:
     im = cv2.imread(str(g.HERE / "photos" / f"{name}.jpg"))
     k = wide / im.shape[1]
     im = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA).astype(np.float32) / 255
-    return (255 * np.clip(im * np.float32([0.84, 0.92, 0.96]), 0, 1)).astype(np.uint8)
+    return np.float32(np.clip(im * np.float32([0.84, 0.92, 0.96]), 0, 1))
 
 
 def none(T, a, b, i):
@@ -633,12 +638,12 @@ def rang(T, a, b, i):
     ids = ("r3",)
     n = word("r3", "ten", 1) - 0.1
     h = 6.5 + (10 + 10 / 60 - 6.5) * smooth(a - 0.1, n + 0.3, T)
-    f = foot(room(T, a, b, i, h, (0.50, 0.50, 1.0), (0.60, 0.42, 0.66)), 420, 0.80)
+    f = foot(room(T, a, b, i, h, (0.50, 0.50, 1.0), (0.62, 0.33, 0.66)), 420, 0.80)
     left(f, "10:10 A.M.", 985, 170, YELLOW, up(T, n + 0.2))
     m = word("r3", "somebody") - 0.1
     if T > m:
-        slip("call").on(f, 1300, 930, (), up(T, m), 0.0)
-    small(f, RADIO)
+        slip("call").on(f, 600, 560, [(0, p.ease(m, m + 0.5, T)), (2, p.ease(m + 0.5, m + 0.9, T))], up(T, m))
+    small(f, RADIO + ". The words: Lok Sabha Debates, 19 June 1962")
     return f
 
 
@@ -646,7 +651,7 @@ def warning(T, a, b, i):
     ids = ("r4",)
     n, m = word("r4", "half") - 0.1, word("r4", "gone") - 0.5
     h = 10 + 10 / 60 + (12.5 - 10 - 10 / 60) * smooth(a - 0.1, n + 0.3, T)
-    f = foot(room(T, a, b, i, h, (0.60, 0.42, 0.66), (0.62, 0.40, 0.56)), 460, 0.82)
+    f = foot(room(T, a, b, i, h, (0.62, 0.33, 0.66), (0.66, 0.30, 0.60)), 460, 0.82)
     if T < m:
         left(f, "12:30 P.M.", 890, 170, YELLOW, up(T, n))
         left(f, "the first warning", 1000, 96, WHITE, up(T, n + 0.2))
@@ -676,7 +681,7 @@ def wall(T, a, b, i):
         g.place(f, cam, g.WALL, "THE SECOND DAM", up(T, word("s1", "second") - 0.2), 60, 40, an="l")
         small(f, SKY)
         return f
-    f = foot(shoot(photo("khadakwasla_2025", *drift(T, n, b, (730, 420, 1400), (560, 330, 900))), i), 420, 0.80)
+    f = foot(shoot(photo("khadakwasla", *drift(T, n, b, (730, 420, 1400), (560, 330, 900))), i), 420, 0.80)
     left(f, "Khadakwasla: old, of stone" if T < m else "2.70 M OVER THE TOP", 985, 130, WHITE if T < m else YELLOW, up(T, n) if T < m else up(T, m))
     small(f, WALL)
     return f
@@ -685,7 +690,7 @@ def wall(T, a, b, i):
 def broke(T, a, b, i):
     ids = ("s2",)
     n = word("s2", "two") - 0.15
-    f = foot(shoot(photo("khadakwasla_2025", *drift(T, a, b, (900, 560, 1000), (960, 620, 760))), i), 420, 0.80)
+    f = foot(shoot(photo("khadakwasla", *drift(T, a, b, (560, 330, 900), (560, 300, 740))), i), 420, 0.80)
     left(f, "Almost 4 hours." if T < n else "2 P.M. IT BROKE.", 985, 130, WHITE if T < n else YELLOW, up(T, a) if T < n else up(T, n))
     small(f, WALL)
     return f
@@ -695,7 +700,7 @@ def unknown(T, a, b, i):
     ids = ("t1",)
     n = word("t1", "handbook") - 0.3
     if T < n:
-        f = foot(shoot(photo("temple_water", *drift(T, a, n, (640, 480, 1240), (820, 470, 900))), i), 420, 0.80)
+        f = foot(shoot(photo("templewater", *drift(T, a, n, (1200, 760, 2380), (1300, 740, 1900))), i), 420, 0.80)
         left(f, "About 5,000 homes", 985, 140, WHITE, up(T, a))
         small(f, "Real photograph: the river in Pune, 25 August 2024. No free picture of 1961. DesiBoy101, CC BY 4.0")
         return f
@@ -716,29 +721,33 @@ def dead(f, T, n, m, e) -> None:
 
 @g.lru_cache(maxsize=1)
 def table() -> tuple[np.ndarray, np.ndarray]:
-    im = cv2.imread(str(g.HERE / "photos" / "doc_table_dead.jpg"))
-    (hx0, hy0, hx1, hy1), (rx0, ry0, rx1, ry1) = (112, 484, 1036, 550), (112, 676, 1036, 710)      # the heading, and the line of this dam
-    cut = lambda q: cv2.resize(im[q[1] : q[3], q[0] : q[2]], None, fx=1600 / (q[2] - q[0]), fy=1600 / (q[2] - q[0]), interpolation=cv2.INTER_CUBIC)
-    warm = lambda f: (255 * np.clip(f.astype(np.float32) / 255 * np.float32([0.84, 0.92, 0.96]), 0, 1)).astype(np.uint8)
-    return warm(cut((hx0, hy0, hx1, hy1))), warm(cut((rx0, ry0, rx1, ry1)))
+    im = cv2.imread(str(g.HERE / "photos" / "table.jpg"))
+    row = g.WORDS["table"][15]                                  # this dam's line; the page lay a little askew
+    (x0, y0), (x1, y1) = (((q[0] + q[2]) / 2, (q[1] + q[3]) / 2) for q in (row[0], row[-1]))
+    turn = cv2.getRotationMatrix2D((x0, y0), math.degrees(math.atan2(y1 - y0, x1 - x0)), 1)
+    im = cv2.warpAffine(im, turn, im.shape[1::-1], flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    y = round(y0)
+    cut = lambda a, b: cv2.resize(im[a:b, 112:1036], None, fx=1600 / 924, fy=1600 / 924, interpolation=cv2.INTER_CUBIC)
+    warm = lambda f: np.float32(np.clip(f.astype(np.float32) / 255 * np.float32([0.84, 0.92, 0.96]), 0, 1))
+    return warm(cut(y - 216, y - 144)), warm(cut(y - 16, y + 17))
 
 
 def saved(T, a, b, i):
     ids = ("p1",)
     n, m, e = word("p1", "somebody") - 0.3, word("p1", "sub") - 0.2, word("p1", "came") - 0.3
-    f = dim(shoot(photo("samadhi_water", *drift(T, a, b, (840, 470, 1240), (900, 500, 980))), i), 0.55)
+    f = dim(shoot(photo("samadhiwater", *drift(T, a, b, (1200, 720, 2380), (1400, 760, 1800))), i), 0.55)
     if T < n:
         left(f, "One of the saved", 985, 130, WHITE, up(T, a))
     elif T < m:
         t = word("p1", "screamed") - 0.1
-        slip("shouts").on(f, W / 2, 500, [(0, p.ease(t, t + 0.6, T)), (1, p.ease(t + 0.6, t + 1.1, T))], up(T, n))
+        slip("shouts").on(f, W / 2, 500, [(0, p.ease(t, t + 0.6, T)), (2, p.ease(t + 0.9, t + 1.4, T))], up(T, n))
     elif T < e:
         write(f, "Ramchandra Gharal, Sub-Inspector of Police", W / 2, 210, 92, YELLOW, up(T, m))
         t = word("p1", "jumped") - 0.1
-        slip("jumped").on(f, W / 2, 560, [(0, p.ease(t, t + 0.6, T)), (1, p.ease(t + 0.7, t + 1.3, T)), (2, p.ease(t + 1.2, t + 1.7, T))], up(T, m + 0.2))
+        slip("jumped").on(f, W / 2, 560, [(0, p.ease(t, t + 0.6, T)), (2, p.ease(t + 1.0, t + 1.5, T))], up(T, m + 0.2))
     else:
         write(f, "Ramchandra Gharal, Sub-Inspector of Police", W / 2, 210, 92, YELLOW)
-        slip("saved").on(f, W / 2, 560, [(0, p.ease(e + 0.2, e + 0.8, T)), (1, p.ease(e + 0.7, e + 1.2, T))], up(T, e))
+        slip("saved").on(f, W / 2, 560, [(0, p.ease(e + 0.2, e + 0.8, T))], up(T, e))
     small(f, "Real page: Gazette of India, 16 January 1965. Behind it a real photograph: the river in Pune, 25 July 2024, DesiBoy101, CC BY 4.0")
     return f
 
@@ -758,8 +767,8 @@ def both(T, a, b, i):
             write(f, "A WHOLE DAY", W / 2, 680, 260, YELLOW, up(T, word("l1", "whole") - 0.15))
         small(f, REBUILT)
         return f
-    f = foot(room(T, m, b, i, 6.5, (0.42, 0.56, 0.66), (0.40, 0.57, 0.58)), 420, 0.80)
-    left(f, "The radio never knew.", 985, 140, YELLOW, up(T, m))
+    f = head(room(T, m, b, i, 6.5, (0.42, 0.50, 0.90), (0.42, 0.52, 0.78)), 300, 0.5)
+    left(f, "THE RADIO NEVER KNEW", 210, 150, YELLOW, up(T, m))
     small(f, RADIO)
     return f
 
@@ -768,7 +777,7 @@ def lesson(T, a, b, i):
     ids = ("l2",)
     f, _ = dam(T, a, b, i, (0.46, 0.52, 0.86), (0.44, 0.55, 0.70))
     f = dim(f, 0.60)
-    rows = (("fighting", "Fighting to save something?", WHITE, 330), ("tell", "Tell the people", YELLOW, 500), ("ll", "who’ll pay if you lose.", YELLOW, 640), ("while", "While you’re still fighting.", WHITE, 830))
+    rows = (("fighting", "Fighting to save something?", WHITE, 330), ("tell", "Tell the people", YELLOW, 500), ("pay", "who’ll pay if you lose.", YELLOW, 640), ("while", "While you’re still fighting.", WHITE, 830))
     for w, s, col, y in rows:
         write(f, s, W / 2, y, 128, col, up(T, word("l2", w) - 0.2))
     small(f, REBUILT)
@@ -778,11 +787,11 @@ def lesson(T, a, b, i):
 def family(T, a, b, i):
     ids = ("y1",)
     n = word("y1", "and") - 0.2
-    f = shoot(photo("poona_river_old", *drift(T, a, b, (690, 440, 1180), (640, 470, 900))), i, 0.4)
+    f = shoot(photo("shaniwarwada", *drift(T, a, b, (700, 470, 1330), (700, 500, 1080))), i, 0.4)
     f = head(foot(f, 330, 0.70), 420, 0.78)
     left(f, "A or B?" if T < n else "Is your family from Pune?", 150, 130, WHITE, up(T, a) if T < n else up(T, n))
     left(f, "Ask them about 12 July 1961.", 290, 110, YELLOW, up(T, word("y1", "ask") - 0.2))
-    small(f, "Real photograph: Poona, an old postcard, undated. Raphael Tuck and Sons, as given on Wikimedia Commons, CC BY 4.0")
+    small(f, "Real photograph: Shaniwar Wada, Poona, an old postcard, undated. Raphael Tuck and Sons, as given on Wikimedia Commons, CC BY 4.0")
     return f
 
 

@@ -134,7 +134,7 @@ def lake_line(f, al: float, x0: float = 40, x1: float = 1880, y: float = LAKE_Y,
 CELL = 2.4                                                       # pixels of the water's film for one cell of the simulation
 GW, GH, UP, CUT = 1290, 726, 62, 1290                            # the picture around it: how much stands above the film, where the film ends
 GATE, THICK, MOUTH, ROOF, BED, LIP = 172.0, 13.0, 190.0, 142.0, 18.0, 22.0
-FAST = {"half": 1.6, "open": 1.0}                                # the water behind the half-open gate is shown a little faster than it was filmed
+FAST = {"half": 1.25, "open": 1.0}                                # the water behind the half-open gate is shown a little faster than it was filmed
 
 
 def _px(x: float) -> float:
@@ -337,7 +337,7 @@ def water(name: str, t: float, broken: float = -1.0, worn: float = 0.0, gap: flo
 
 def waiting(gap: float, t: float) -> np.ndarray:
     """The gate at one of its three heights before the water is let in: this is what the viewer chooses from, so nothing moves yet that would tell him."""
-    return water("shut", t, gap=gap)
+    return cv2.convertScaleAbs(water("shut", t, gap=gap), alpha=1.5, beta=6)
 
 
 def beats(name: str, t: float, span: float = 3.0) -> np.ndarray:
@@ -349,6 +349,11 @@ def beats(name: str, t: float, span: float = 3.0) -> np.ndarray:
     return (q[i] - q.mean()) / 0.024
 
 
+def known(name: str, t: float, n: int, span: float = 3.0) -> int:
+    """How many of the n values of `beats` lie after the beginning of the run."""
+    return n if name == "shut" else max(2, min(n, int(n * t / span)))
+
+
 # ---------------------------------------------------------------- night on the dam
 _RAIN = np.random.default_rng(2).random((900, 4))
 
@@ -357,7 +362,7 @@ def rain(f: np.ndarray, t: float, k: float = 1.0) -> np.ndarray:
     """Three depths of rain: far drops are short and slow."""
     h, w = f.shape[:2]
     o = np.zeros((h // 2, w // 2), np.uint8)
-    for n, (long, fast, c, count) in enumerate(((9, 900, 46, 420), (19, 1500, 66, 300), (40, 2500, 92, 150))):
+    for n, (long, fast, c, count) in enumerate(((8, 900, 40, 420), (17, 1500, 54, 260), (34, 2500, 62, 90))):
         q = _RAIN[n * 300 % 600 : n * 300 % 600 + count]
         y = (q[:, 1] * (h / 2 + 80) + t * fast * (0.85 + 0.3 * q[:, 2])) % (h / 2 + 80) - 40
         x = (q[:, 0] * (w / 2 + 120) - 0.10 * y + 60 * np.floor(t * fast / (h / 2 + 80) + q[:, 3] * 9) * 7.3) % (w / 2 + 120) - 60
@@ -370,25 +375,30 @@ def rain(f: np.ndarray, t: float, k: float = 1.0) -> np.ndarray:
 _WAVE = _noise(512, 31)
 
 
-def ripple(f: np.ndarray, mask: np.ndarray, t: float, amp: float = 5.0) -> np.ndarray:
+@lru_cache(maxsize=8)
+def _lake(view: str, w: int, h: int) -> tuple[np.ndarray, ...]:
+    """What the moving water needs of one picture size: where it is, how near, and the places of its waves."""
+    m = cv2.resize(still(f"{view}_lake")[..., 1], (w, h), interpolation=cv2.INTER_AREA)
+    y, x = np.mgrid[0 : h // 2, 0 : w // 2].astype(np.float32) * 2160 / h
+    first = float(np.argmax(m.max(1) > 60)) * 2160 / h
+    z = np.clip((2 * y - first) / (2160 - first), 0.02, 1)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    return cv2.GaussianBlur(m, (0, 0), 1.5)[..., None].astype(np.float32) / 255, z**0.6 * h / 1080, x * 0.15 / z**0.6, 520 * np.log(z + 0.06), xx, yy
+
+
+def ripple(f: np.ndarray, view: str, t: float, amp: float = 5.0) -> np.ndarray:
     """The lake moves a little: its reflections are pushed about by travelling waves, small in the distance."""
     h, w = f.shape[:2]
-    y, x = np.mgrid[0 : h // 2, 0 : w // 2].astype(np.float32)
-    first = np.argmax(mask.max(1) > 60)
-    z = np.clip((2 * y - first) / (h - first), 0.02, 1)
-    u, v = x * 0.22 / z**0.6 + 11 * t, 520 * np.log(z + 0.06) + 26 * t
-    d = cv2.remap(_WAVE, u % 512, v % 512, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) - 0.5
-    d = cv2.resize(d * z**0.6, (w, h), interpolation=cv2.INTER_LINEAR) * amp * 2
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    m, z, u, v, xx, yy = _lake(view, w, h)
+    d = cv2.remap(_WAVE, np.float32((u + 11 * t) % 512), np.float32((v + 26 * t) % 512), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) - 0.5
+    d = np.float32(cv2.resize(np.float32(d * z), (w, h), interpolation=cv2.INTER_LINEAR) * amp * 2)
     g = cv2.remap(f, xx + 0.5 * d, yy + d, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    m = cv2.GaussianBlur(mask, (0, 0), 1.5)[..., None].astype(np.float32) / 255
     return (f * (1 - m) + g * m).astype(np.uint8)
 
 
 def night(n: int, t: float, view: str = "wide") -> np.ndarray:
     """The top of the dam, sunk by n decimetres, with the lake moving. The rain comes later, over the camera's picture."""
-    f = still(f"{view}{n:02d}")
-    return ripple(f, still(f"{view}_lake")[..., 1], t)
+    return ripple(still(f"{view}{n:02d}"), view, t)
 
 
 # ---------------------------------------------------------------- the clock
@@ -460,9 +470,9 @@ WORDS = json.loads((SCENES / "words.json").read_text())
 
 class Excerpt:
     """Words of a printed page, laid out in short lines. `lines`: each a list of (row, first word, last word) in scenes/words.json. The words are the page's own and in its
-    order; only the line breaks are ours. A capital M in `marks` numbers the lines that the pen goes over."""
+    order; only the line breaks are ours. `most`: how wide the slip may become; then its words get smaller."""
 
-    def __init__(self, page: str, lines, size: float = 62, warm: bool = True):
+    def __init__(self, page: str, lines, size: float = 62, warm: bool = True, most: float = 1700):
         im = cv2.imread(str(HERE / "photos" / f"{page}.jpg"))
         rows = WORDS[page]
         high = float(np.median([b[3] - b[1] for r, a, z in sum(lines, []) for b in rows[r][a : z + 1]]))
@@ -481,7 +491,10 @@ class Excerpt:
                 q = np.clip((np.minimum(np.arange(tall), np.arange(tall)[::-1]) - 0.10 * high) / (0.06 * high), 0, 1)[:, None, None]
                 f = (255 - (255 - f.astype(np.float32)) * q).astype(np.uint8)      # nothing of the rows above and below
                 bits += [f, np.full((tall, round(0.42 * high), 3), 255, np.uint8)]
-            cut.append(cv2.resize(np.hstack(bits[:-1]), None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA))
+            cut.append(np.hstack(bits[:-1]))
+        k = min(k, (most - 68) / max(c.shape[1] for c in cut))
+        for n, c in enumerate(cut):
+            cut[n] = cv2.resize(c, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC if k > 1 else cv2.INTER_AREA)
         self.rows, top, d = [], 0, 34
         for c in cut:
             self.rows.append((0, top, c.shape[1], top + c.shape[0]))
@@ -492,7 +505,7 @@ class Excerpt:
             g[d + a : d + b, d : d + x1] = c
         g = cv2.normalize(g, None, 0, 255, cv2.NORM_MINMAX).astype(np.float32) / 255
         g = np.clip((g - 0.12) / 0.80, 0, 1)
-        self.f = (255 * np.clip(g * np.float32([0.80, 0.90, 0.95]) + 0.02, 0, 1)).astype(np.uint8) if warm else (255 * g).astype(np.uint8)
+        self.f = np.float32(np.clip(g * np.float32([0.80, 0.90, 0.95]) + 0.02, 0, 1) if warm else g)
         self.d = d
 
     def on(self, f: np.ndarray, x: float, y: float, marks=(), al: float = 1.0, turn: float = 0.0) -> None:
