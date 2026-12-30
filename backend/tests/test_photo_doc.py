@@ -704,3 +704,63 @@ def test_the_panshet_film_shows_what_was_measured_and_quotes_what_was_printed():
     said = lambda n: " ".join(q[4] for r, a, z in sum(shots.SLIPS[n][1], []) for q in board.WORDS[shots.SLIPS[n][0]][r][a : z + 1])
     assert said("none").startswith("No information about any danger") and said("none").endswith("any source.")
     assert "10.10" in said("call") and "thank the army" in said("thanks") and "100 yards" in said("jumped")
+
+
+# ---------------------------------------------------------------- the same film in Hindi
+IN_HINDI = [f for f in FILMS if (Path(produce.__file__).parent / "films" / f.name / "hindi.py").exists()]
+
+
+def hindi_table(film, folder: Path) -> tuple:
+    """The Hindi film with a pretend reader: thirteen letters a second, every word where its letters put it."""
+    from creator_os.photo_doc import hindi
+
+    film = produce.Film(film.name, short=film.short, lang="hi")
+    said, takes = film.module_of("hindi").SAID[film.suffix[1:]], []
+    for x in film.lines:
+        text, asked, *caption = said[x.id]
+        seconds = 0.4 + len(text) / 13
+        takes.append(nar.Take(x, "teller-hi", folder / f"{x.id}.wav", seconds, hindi.cues(text, asked, hindi.times(text, [], seconds))))
+    return film, nar.timeline(takes)
+
+
+@pytest.mark.parametrize("film", IN_HINDI, ids=[f.name + f.suffix for f in IN_HINDI])
+def test_the_hindi_film_can_be_drawn_and_no_english_words_are_left(film, tmp_path):
+    """Every cue has its Hindi word, and every text on the pictures has a Hindi one. The pages of parliament stay as they were printed."""
+    from creator_os.photo_doc import hindi
+
+    film, tl = hindi_table(film, tmp_path)
+    try:
+        plan = film.plan(tl)
+        words = hindi._spoken
+        for s in plan:
+            for j in (0, s.frames // 2, s.frames - 1):
+                assert produce.draw(film, tl, s, j).shape[2] == 3, s.name
+        assert not words.missing, "no Hindi for these"
+        assert film.module("score").build({s.name: (s.start, s.end) for s in plan}, plan[-1].end).shape[1] == 2
+    finally:
+        hindi.write_in(None)
+
+
+def test_the_hindi_words_get_their_times_from_what_was_heard():
+    from creator_os.photo_doc import hindi
+
+    text = "यह बाँध धँस रहा है। हर मिनट, एक सेंटीमीटर।"
+    heard = [("यह", 0.1), ("बांध", 0.4), ("धस", 0.9), ("रहा", 1.2), ("है", 1.5), ("हर", 2.4), ("मिनट", 2.7), ("एक", 3.3), ("सेंटीमीटर", 3.6)]
+    at = hindi.times(text, heard, 4.6)
+    assert [w for w, _ in at] == hindi.tokens(text) and dict(at)["हर"] == pytest.approx(2.4, abs=0.1)
+    assert hindi.cues(text, "one=हर and=एक", at) == [["one", pytest.approx(2.4, abs=0.1)], ["and", pytest.approx(3.3, abs=0.1)]]
+    assert hindi.wrong(text, heard) < 0.06 < hindi.wrong(text, heard[:5])
+    with pytest.raises(ValueError):
+        hindi.cues(text, "one=हर#2", at)
+
+
+def test_the_recordings_were_given_away_and_go_on_evenly():
+    """Sounds that people know are recorded, not made of noise, and everybody may use them."""
+    from creator_os.photo_doc import recorded
+
+    listed = recorded.credits()
+    assert {p.stem for p in recorded.FOLDER.glob("*.ogg")} == set(listed)
+    assert all(x["license"] == "CC0 1.0" and x["page"].startswith("https://freesound.org/") and x["author"] for x in listed.values())
+    a = recorded.real("rain", 9.0)
+    second = [float(np.sqrt(np.mean(a[i : i + 48000] ** 2))) for i in range(48000, 8 * 48000, 48000)]
+    assert a.shape == (9 * 48000, 2) and max(second) / min(second) < 1.6

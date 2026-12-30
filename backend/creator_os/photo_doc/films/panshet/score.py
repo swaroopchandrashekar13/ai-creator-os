@@ -1,106 +1,156 @@
 """The film's sound. P holds each shot's start and end; everything else hangs on spoken words.
 
-Rain is always there when we stand on the dam, and it is gone when we stand in front of the radio. The gate hammers in the rhythm that the simulation found, and every bag
-lands when the simulation throws it. While she speaks everything stays about 20 dB under her. After the word "unknown" there is nothing."""
+Few sounds, and real ones. The first version made rain, sand and water out of filtered noise, and the owner heard what that is: "audio is worst" (30 December
+2026). Now rain, thunder, wind, water and the clock are recordings (`recorded.py`), quiet chords lie under the telling, one low piano note marks a turn, and a
+sound comes only from something that is in the picture. After the word "unknown" there is nothing."""
 from __future__ import annotations
+
+from functools import lru_cache
 
 import numpy as np
 
 from ...kit import ends, starts, word
+from ...recorded import once, real, recording
 from ...sound import *  # noqa: F403
-from ..balloon.score import air, put
-from ..oroville.score import flow
-from ..tricks.score import AWAY, HOME, OPEN, UP, at_level, bed, never_quite_nothing, relay
+from ..tricks.score import AWAY, HOME, OPEN, UP, at_level, bed, relay
 from . import board as g
 from .shots import _alone, _race
 
+STEPS_BACK = 0.60  # how far everything above 240 Hz steps back while he speaks. More than this, and the rain breathes in and out with the sentences
+
+
+def under(m, x, a, level, shape=None, edge=0.8):
+    """A recording laid under the scene, faded at both ends, `level` against the voice."""
+    n = len(x)
+    t = np.arange(n) / SR
+    e = np.clip(np.minimum(t, t[-1] - t) / min(edge, t[-1] / 3), 0, 1)
+    if shape:
+        e = e * np.interp(t, [p[0] for p in shape], [p[1] for p in shape])
+    m.add(at_level(x, level) * (e[:, None] if x.ndim == 2 else e), a, 1, wet=0.06)
+
+
+def quiet_room(m, END):
+    """Complete silence sounds like a fault."""
+    under(m, real("winter", END, 60, 260, 2), 0, 0.035)
+
+
+def air(m, a, b, k, lo=90, hi=560, seed=3):
+    if b - a < 0.15:
+        return
+    under(m, real("winter", b - a, lo, hi, seed), a, 0.8 * k)
+
 
 def rainfall(m, a, b, k=0.20, seed=3):
-    """Rain on wet earth, with single drops near by."""
+    """Rain at night: drops from a roof near by, a wood behind them, and the wind."""
+    if b - a < 0.15:
+        return
     L = b - a
-    s = lin([(0, 0), (min(0.7, L / 3), 1), (L - min(0.7, L / 3), 1), (L, 0)])
-    m.add(water(L, s, seed, 1300, 7200), a, k, wet=0.12)
-    m.add(stones(L, lambda t: 26 * s(t) + 1, 0.55, seed + 1), a, 0.55 * k, wet=0.15)
+    under(m, real("night_rain", L, 140, 6500, seed), a, 0.52 * k, edge=0.7)
+    under(m, real("rain", L, 160, 4200, seed + 1), a, 0.42 * k, edge=0.7)
 
 
 def sand(m, a, b, shape, k=0.16, seed=11):
-    """Grains that run: a hiss, and the small knocks of the bigger ones."""
+    """Earth that moves is felt more than heard: a low weight, and a little of the grains."""
+    if b - a < 0.15:
+        return
     L = b - a
-    m.add(water(L, lin([*shape, (L, 0)]), seed, 1500, 6800), a, k, wet=0.05)
-    m.add(stones(L, lambda t: 1 + 130 * lin([*shape, (L, 0)])(t), 0.7, seed + 1), a, 0.8 * k, wet=0.08)
+    points = [*shape, (L, shape[-1][1])]
+    under(m, real("wind", L, 30, 170, seed), a, 1.1 * k, points, 0.4)
+    under(m, real("surf", L, 900, 3600, seed + 1), a, 0.20 * k, points, 0.4)
 
 
 def clunk_(m, t, k=0.40, low=84.0, seed=1, pan=0.0):
-    """A stone, or a bag of earth, that comes down."""
-    n = int(0.34 * SR)
+    """A stone, or a bag of earth, that comes down: dull, like a fist on wet ground."""
+    n = int(0.40 * SR)
     x = np.arange(n) / SR
     q = np.random.default_rng(seed).standard_normal(n)
-    y = np.sin(2 * np.pi * low * x * (1 - 0.25 * x)) * np.exp(-x / 0.075) + 0.8 * bp(q, 90, 900) * np.exp(-x / 0.05)
-    m.add(at_level(y, k), t, 1, pan, 0.18)
+    y = np.sin(2 * np.pi * 0.8 * low * x * (1 - 0.3 * x)) * np.exp(-x / 0.085) + 0.45 * bp(q, 70, 420) * np.exp(-x / 0.045)
+    m.add(at_level(y * np.minimum(1, x / 0.003), 0.75 * k), t, 1, pan, 0.20)
+
+
+def grit(m, t, k=0.16, seed=1):
+    """Small stones after a big one: steps on gravel, one crunch of them."""
+    m.add(at_level(once("gravel", 0.55 * (seed % 7), 0.9, 200, 4200, 0.5), k), t, 1, wet=0.15)
 
 
 def links(m, t, k=0.12, seed=1):
-    """A chain that moves: a few links against each other."""
-    r = np.random.default_rng(seed)
-    for j in range(5):
-        n = int(0.25 * SR)
-        x = np.arange(n) / SR
-        f = r.uniform(1500, 2900)
-        y = sum(np.sin(2 * np.pi * f * q * x) * np.exp(-x / d) for q, d in ((1.0, 0.05), (1.47, 0.03), (2.09, 0.022), (2.9, 0.015)))
-        m.add(at_level(y, k * r.uniform(0.5, 1)), t + 0.09 * j + r.uniform(0, 0.05), 1, r.uniform(-0.3, 0.3), 0.35)
+    """Iron and wood that give a little: a pier that creaks."""
+    m.add(at_level(once("pier", 0.25 * (seed % 5), 2.2, 120, 3800, 0.6), 0.9 * k), t, 1, wet=0.25)
+
+
+@lru_cache(maxsize=4)
+def _tick(which: int) -> np.ndarray:
+    """One beat of an old clock, cut out of the recording."""
+    x = bp(recording("clock"), 90, 6000)
+    e = np.convolve(np.abs(x), np.ones(480) / 480, "same")
+    at, seen = [], e.copy()
+    for _ in range(4):
+        i = int(np.argmax(seen))
+        at.append(i)
+        seen[max(0, i - 14000) : i + 14000] = 0
+    i = sorted(at)[which % 4]
+    y = x[max(0, i - 700) : max(0, i - 700) + int(0.22 * SR)].copy()
+    y[-4000:] *= np.linspace(1, 0, 4000)
+    y[:200] *= np.linspace(0, 1, 200)
+    return y
 
 
 def ticks(m, a, b, every=1.0, k=0.17, low=True):
+    """A clock. When its hands race through the hours, it is only just there."""
     j = 0
     while a + j * every < b:
-        m.add(tick(low), a + j * every, k, 0, 0.3)
+        m.add(at_level(_tick(j), (1.15 if every > 0.5 else 0.55) * k), a + j * every, 1, 0, 0.25)
         j += 1
 
 
+def flow(m, a, b, shape, k, seed=70, deep=0.6):
+    """Water: the sea on a stony beach, and under it the weight of it."""
+    if b - a < 0.15:
+        return
+    L = b - a
+    points = [*shape, (L, shape[-1][1])]
+    under(m, real("surf", L, 110, 3000, seed), a, 0.55 * k, points, 0.25)
+    if deep:
+        under(m, real("wind", L, 28, 150, seed + 1), a, 1.3 * deep * k, points, 0.25)
+
+
 def hammering(m, a, b, t0, k=0.42):
-    """The water behind the half-open gate: its rush swells and drops with the pressure on the roof, and every peak is a blow."""
+    """The water behind the half-open gate: it swells and drops with the pressure on the roof that the simulation found, and its strongest peaks are blows."""
+    if b - a < 0.15:
+        return
     n = int((b - a) * SR)
     t = np.arange(n) / SR
     _, press, per = g._gate("half")
     i = np.clip(((t0 + t[::240]) * per).astype(int), 0, len(press) - 1)
     q = (press[i] - press.mean()) / (press.std() + 1e-9)
-    e = np.interp(t, t[::240], np.clip(0.55 + 0.35 * q, 0.05, 1.8))
-    fade = np.clip(np.minimum(t / 0.05, (t[-1] - t) / 0.05), 0, 1)
-    r = np.random.default_rng(5)
-    m.add(at_level(bp(r.standard_normal(n), 220, 2600) * e * fade, 0.16), a, 1, 0, 0.10)
-    m.add(at_level(bp(r.standard_normal(n), 40, 190) * e**2 * fade, k), a, 1, 0, 0.16)
+    e = np.interp(t, t[::240], np.clip(0.60 + 0.30 * q, 0.10, 1.5)) * np.clip(np.minimum(t / 0.08, (t[-1] - t) / 0.08), 0, 1)
+    m.add(at_level(real("surf", n / SR + 0.01, 90, 1700, 5)[:n], 0.42 * k) * e[:, None], a, 1, wet=0.10)
+    m.add(at_level(real("wind", n / SR + 0.01, 28, 150, 6)[:n], 0.9 * k) * e[:, None], a, 1, wet=0.05)
     last = -1.0
     for j in range(1, len(q) - 1):
         s = j * 240 / SR
-        if q[j] > 0.9 and q[j] >= q[j - 1] and q[j] > q[j + 1] and s - last > 0.16 and s < b - a - 0.2:
-            clunk_(m, a + s, 0.9 * k, 62 + 9 * (j % 3), j)
+        if q[j] > 1.0 and q[j] >= q[j - 1] and q[j] > q[j + 1] and s - last > 0.34 and s < b - a - 0.2:
+            clunk_(m, a + s, 0.95 * k, 62 + 9 * (j % 3), j)
             last = s
 
 
 def smooth_water(m, a, b, k=0.15, seed=31, lo=260, hi=2200):
-    flow(m, a, b, ((0, 0), (0.06, 1), (b - a - 0.08, 1)), k, seed, 0.35)
+    if b - a < 0.15:
+        return
+    flow(m, a, b, ((0, 0), (0.06, 1), (b - a - 0.08, 1)), k, seed, 0.25)
 
 
 def howling(m, a, b, k=0.20):
-    """An old tap that is half open: a washer that flutters makes the whole pipe sing."""
+    """An old tap that is half open: the pipe sings. Kept small, or it is only unpleasant."""
+    if b - a < 0.15:
+        return
     n = int((b - a) * SR)
     t = np.arange(n) / SR
     r = np.random.default_rng(8)
-    f = 196 * (1 + 0.035 * np.sin(2 * np.pi * 1.7 * t) + 0.02 * np.cumsum(r.standard_normal(n)) / SR**0.5)
+    f = 208 * (1 + 0.022 * np.sin(2 * np.pi * 2.1 * t) + 0.010 * np.cumsum(r.standard_normal(n)) / SR**0.5)
     ph = 2 * np.pi * np.cumsum(f) / SR
-    y = sum(c * np.sin(q * ph + q) for q, c in ((1, 0.8), (2, 1.0), (3, 0.75), (4, 0.5), (5, 0.42), (7, 0.2)))
-    y = y * (0.65 + 0.35 * np.sign(np.sin(2 * np.pi * 23 * t))) + 1.1 * bp(r.standard_normal(n), 700, 5200) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t))
-    m.add(at_level(np.tanh(1.2 * y) * np.clip(np.minimum(t / 0.04, (t[-1] - t) / 0.03), 0, 1), k), a, 1, 0, 0.22)
-
-
-def set_on_shelf(m, a, b, k=0.05):
-    """The radio is on and says nothing useful: a hum, and the air between two stations."""
-    n = int((b - a) * SR)
-    t = np.arange(n) / SR
-    fade = np.clip(np.minimum(t / 0.3, (t[-1] - t) / 0.3), 0, 1)
-    r = np.random.default_rng(12)
-    x = 0.5 * np.sin(2 * np.pi * 100 * t) + 0.25 * np.sin(2 * np.pi * 200 * t + 1) + 0.9 * bp(r.standard_normal(n), 400, 2600) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.23 * t))
-    m.add(at_level(x * fade, k), a, 1, -0.15, 0.25)
+    y = sum(c * np.sin(q * ph + q) for q, c in ((1, 1.0), (2, 0.55), (3, 0.30), (4, 0.12))) * (0.85 + 0.15 * np.sin(2 * np.pi * 11 * t))
+    m.add(at_level(y * np.clip(np.minimum(t / 0.12, (t[-1] - t) / 0.06), 0, 1), 0.55 * k), a, 1, 0, 0.35)
 
 
 def telephone(m, t, k=0.20):
@@ -108,19 +158,28 @@ def telephone(m, t, k=0.20):
     for j in range(2):
         n = int(0.42 * SR)
         x = np.arange(n) / SR
-        y = sum(np.sin(2 * np.pi * f * x) for f in (1030, 1380, 2210)) * (0.35 + 0.65 * (np.sin(2 * np.pi * 21 * x) > 0)) * np.minimum(1, x / 0.004) * np.minimum(1, (x[-1] - x) / 0.09)
-        m.add(at_level(bp(y, 300, 3000), k), t + 0.62 * j, 1, 0.45, 0.45)
+        y = sum(np.sin(2 * np.pi * f * x) for f in (880, 1175)) * (0.55 + 0.45 * np.sin(2 * np.pi * 21 * x)) * np.minimum(1, x / 0.01) * np.minimum(1, (x[-1] - x) / 0.12)
+        m.add(at_level(bp(y, 300, 2200), 0.6 * k), t + 0.62 * j, 1, 0.45, 0.55)
+
+
+NOTES = (43, 50, 46, 51)  # out of the same chords as `bed`
+
+
+def put(m, t, j=0, k=0.42, pan=0.0):
+    """One soft low note at a turn of the story."""
+    m.add(at_level(bp(piano(note(NOTES[j % 4]), 3.2, 0.9), 40, 1500), 0.62 * k), max(0.0, t), 1, pan, 0.40)
 
 
 def build(P, END):
     m = Mix(END)
     a0, a1 = lambda n: P[n][0], lambda n: P[n][1]
-    never_quite_nothing(m, END)
+    quiet_room(m, END)
     alone, bags = g.RUNS["alone"], g.RUNS["bags"]
     # on the dam
     cut = word("o1", "and") - 0.12
     rainfall(m, 0.0, cut + 0.1, 0.24)
-    m.add(rumble(3.4, lin([(0, 0.3), (0.5, 1), (2.0, 0.5), (3.4, 0)]), 26, 90, 4), 0.0, 0.30, wet=0.1)
+    m.add(at_level(once("thunder", 0, 5, 25, 700, 2.0), 0.34), 0.05, 1, wet=0.25)
+    bed(m, 0.1, a1("choice") - 0.2, 0.24, (HOME, OPEN, HOME))
     sand(m, 0.3, cut, ((0, 0), (0.6, 0.7), (cut - 0.6, 0.5)), 0.09, 5)
     air(m, cut - 0.1, a1("sinking") + 0.15, 0.16, 80, 420, 5)
     rainfall(m, a0("choice") - 0.1, a1("choice") + 0.15, 0.20, 6)
@@ -129,23 +188,21 @@ def build(P, END):
     e = ends("c1") + 0.1
     ticks(m, e, a1("choice") - 0.2)
     # the dam of grains
-    put(m, word("e1", "inside") - 0.2, 5, 0.34)
     n = word("e1", "out") - 0.25
     sand(m, n, a1("inside"), ((0, 0.6), (1.2, 0.15), (2.0, 0.05)), 0.10, 9)
-    put(m, word("e1", "tunnel") - 0.2, 7, 0.36)
     t = word("e2", "falls") + 0.30
     clunk_(m, t, 0.72, 70, 2)
     clunk_(m, t + 0.16, 0.30, 110, 3)
-    m.add(stones(1.0, lambda s: 300 * np.exp(-s / 0.25), 1.3, 14), t, 0.35, wet=0.2)
+    grit(m, t + 0.05, 0.16, 1)
     L = a1("falls") - t
     sand(m, t, a1("falls"), ((0, 0.2), (1.8, 0.55), (4.0, 1.0), (L - 0.4, 1.0)), 0.20, 15)
     put(m, word("g1", "lake") - 0.35, 9, 0.36)
     # three gates
+    bed(m, a0("chains"), a1("three") - 0.3, 0.20, (AWAY, OPEN))
     air(m, a0("chains") - 0.1, a1("chains") + 0.1, 0.14, 90, 500, 17)
     links(m, word("h1", "chains") - 0.2, 0.17, 3)
     links(m, a0("chains") + 0.6, 0.07, 4)
-    for j, w in enumerate(("closed", "half", "wide")):
-        put(m, word("h2", w) - 0.15, 10 + j, 0.42)
+    put(m, word("h2", "which") - 0.15, 10, 0.42)
     ticks(m, ends("h2") + 0.1, a1("three") - 0.2)
     hammering(m, a0("half"), a1("half"), 0.4, 0.44)
     links(m, a0("half") + 0.4, 0.10, 6)
@@ -156,16 +213,16 @@ def build(P, END):
     go = word("h4", "stones") + 0.05
     for j, q in enumerate((0.0, 0.42, 0.55)):
         clunk_(m, go + q, (0.55, 0.85, 0.5)[j], (90, 58, 120)[j], 40 + j)
-    m.add(stones(1.3, lambda s: 400 * np.exp(-s / 0.4), 1.5, 21), go + 0.1, 0.40, wet=0.15)
+    grit(m, go + 0.1, 0.20, 2)
     n, q = word("h5", "half") - 0.12, word("h5", "open", 1) - 0.12
     howling(m, n, q, 0.22)
     smooth_water(m, n, q, 0.08, 33)
     m.add(at_level(relay(4, 500, 3000), 0.22), q - 0.02, 1, 0, 0.2)
     smooth_water(m, q, a1("howl") + 0.05, 0.10, 35)
     # not finished
+    bed(m, a0("unfinished"), a1("cracks") - 0.2, 0.22, (HOME, AWAY, OPEN))
     air(m, a0("unfinished") - 0.1, a1("unfinished") + 0.2, 0.15, 90, 520, 23)
     links(m, a0("unfinished") + 0.5, 0.08, 9)
-    put(m, word("u1", "half") - 0.2, 14, 0.36)
     rainfall(m, word("u1", "whole") - 0.3, a1("unfinished") + 0.2, 0.16, 25)
     rainfall(m, a0("rained") - 0.1, a1("rained") + 0.2, 0.26, 27)
     put(m, word("u2", "one") + 1.0, 15, 0.38)
@@ -173,15 +230,14 @@ def build(P, END):
     for j in range(2):
         c = word("k1", "two") - 0.1 + 0.35 * j
         clunk_(m, c, 0.46, 64 + 12 * j, 50 + j, -0.3 + 0.6 * j)
-        m.add(stones(0.9, lambda s: 260 * np.exp(-s / 0.22), 1.1, 51 + j), c, 0.26, wet=0.2)
-    put(m, word("k1", "almost") - 0.25, 16, 0.36)
+        grit(m, c + 0.05, 0.13, 3 + j)
     # one hour
     w0 = word("m1", "metre") - 0.4
     rainfall(m, a0("fast") - 0.1, a1("held") + 0.1, 0.20, 31)
     L = word("m1", "five") - 0.5 - w0
-    m.add(rumble(L + 0.8, lin([(0, 0), (0.6, 1), (L, 0.9), (L + 0.8, 0)]), 28, 120, 33), w0, 0.36, wet=0.1)
+    under(m, real("wind", L + 0.8, 28, 130, 33), w0, 0.30, ((0, 0), (0.6, 1), (L, 0.9), (L + 0.8, 0)), 0.2)
+    bed(m, a0("fast"), a1("bags") - 0.3, 0.22, (AWAY, HOME, UP, HOME))
     sand(m, w0, w0 + L + 0.5, ((0, 0), (0.5, 1), (L, 0.8)), 0.13, 35)
-    put(m, word("m1", "sixty") - 0.2, 17, 0.38)
     put(m, word("m2", "one") - 0.15, 18, 0.48)
     r = np.random.default_rng(6)
     t = a0("held") + 0.5
@@ -201,26 +257,20 @@ def build(P, END):
             clunk_(m, float(t), 0.17, 78 + 9 * (int(t * 7) % 3), int(t * 100), 0.5)
     flow(m, e, a1("race") + 0.1, ((0, 0), (0.35, 1), (a1("race") - e - 0.2, 0.75)), 0.34, 43, 0.8)
     flow(m, f, a1("race") + 0.1, ((0, 0), (0.35, 1), (a1("race") - f - 0.2, 0.9)), 0.40, 45, 0.9)
-    for j in range(2):
-        put(m, a0("later") + 0.05 + 0.25 * j, 19 + j, 0.36)
+    put(m, a0("later") + 0.05, 19, 0.36)
     put(m, word("b2", "look") - 0.2, 21, 0.46)
     n = word("d1", "water") - 0.15
     air(m, a0("over") - 0.1, a1("over"), 0.12, 90, 420, 47)
     flow(m, n, a1("over") + 0.35, ((0, 0), (0.6, 0.6), (1.6, 1), (a1("over") - n - 0.1, 0.8)), 0.44, 49, 1.0)
     # morning
     bed(m, a0("thanked") + 0.1, a1("thanked"), 0.25, (HOME, OPEN))
-    put(m, word("d2", "city") - 0.4, 22, 0.30)
-    put(m, word("d2", "had") - 0.2, 23, 0.30)
     rainfall(m, a0("right"), a1("right") + 0.1, 0.14, 53)
     put(m, word("d3", "right") - 0.2, 24, 0.40)
-    put(m, word("d3", "wasn") - 0.1, 25, 0.34)
     # the radio
+    bed(m, a0("asked"), a1("warning") - 0.2, 0.19, (AWAY, OPEN, AWAY))
     n = word("r1", "government") - 0.3
-    set_on_shelf(m, a0("asked"), n + 0.1, 0.07)
     ticks(m, a0("asked") + 0.3, n, 1.0, 0.12, False)
-    put(m, n + 0.02, 26, 0.34)
     put(m, a0("none") + 0.02, 27, 0.36)
-    set_on_shelf(m, a0("rang"), a1("warning"), 0.055)
     t = word("r3", "ten", 1) + 0.2
     ticks(m, a0("rang") + 0.05, t, 0.125, 0.10, False)
     telephone(m, word("r3", "somebody") - 0.25, 0.17)
@@ -229,26 +279,24 @@ def build(P, END):
     put(m, word("r4", "half") - 0.1, 28, 0.42)
     put(m, word("r4", "six") - 0.15, 29, 0.48)
     # the old wall
+    bed(m, a0("wall"), a1("wall"), 0.20, (AWAY, HOME))
     flow(m, a0("wall") - 0.1, a1("broke") + 0.2, ((0, 0), (0.7, 0.8), (a1("wall") - a0("wall"), 0.8), (a1("broke") - a0("wall") - 0.2, 0.9)), 0.26, 55, 0.7)
     t = word("s2", "broke") - 0.05
-    m.add(rumble(2.4, lin([(0, 0), (0.12, 1), (1.0, 0.5), (2.4, 0)]), 26, 130, 57), t, 0.55, wet=0.15)
+    m.add(at_level(once("thunder", 0.2, 3.6, 25, 600, 2.0), 0.55), t, 1, wet=0.2)
     n = word("t1", "handbook") - 0.3
     flow(m, a0("unknown") - 0.1, n + 0.1, ((0, 0), (0.6, 0.7), (n - a0("unknown") - 0.3, 0.6)), 0.15, 59, 0.4)
     put(m, n, 30, 0.30)
-    put(m, word("t1", "column") + 0.1, 31, 0.30)
     # one who was saved
     air(m, a0("saved") - 0.1, a1("saved") + 0.1, 0.12, 120, 900, 61)
     bed(m, a0("saved") + 0.2, a1("saved") - 0.2, 0.26, (AWAY, OPEN, UP))
-    for w in ("somebody", "sub", "came"):
-        put(m, word("p1", w) - 0.2, 32, 0.24)
     # both
+    bed(m, a0("both"), word("l1", "radio") - 0.2, 0.20, (HOME, OPEN))
     n = word("l1", "radio") - 0.3
     rainfall(m, a0("both") - 0.1, n + 0.1, 0.16, 63)
     put(m, word("l1", "both") - 0.15, 33, 0.44)
     put(m, word("l1", "whole") - 0.15, 34, 0.40)
-    set_on_shelf(m, n, a1("both"), 0.075)
     ticks(m, n + 0.2, a1("both") - 0.1, 1.0, 0.13, False)
     rainfall(m, a0("lesson") - 0.1, a1("lesson") + 0.2, 0.13, 65)
     bed(m, a0("lesson"), a1("lesson") - 0.1, 0.24, (AWAY, OPEN))
     bed(m, a0("family") + 0.2, END - 0.6, 0.25, (HOME, OPEN, UP, HOME))
-    return 0.78 * m.out(room(1.7, 4200))
+    return 0.80 * m.out(room(1.7, 4200))

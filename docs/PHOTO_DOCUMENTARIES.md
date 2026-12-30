@@ -46,8 +46,9 @@ she says *crack*"), never to a second on a clock, and because a shot is drawn in
 | --- | --- | --- |
 | `david`, `samayra` | ElevenLabs Starter plan | The narrators since 26 December 2026. They read the whole script outside and are cut into lines (`performance.py`). `NARRATOR` in `script.py` says who tells the film, `DIRECTION` how lines begin. |
 | `george`, `nishant` | the same plan | Never the narrator. They play parts: a radio operator, a controller, a loudspeaker. |
+| `teller`, `teller-hi` | free | The deep storyteller since 30 December 2026, the same man in English and in Hindi (Supertonic 3, `TellerVoice`). For whole films when no ElevenLabs letters are left. |
 | `supertonic` | free | For drafts: a man of about 91 Hz, two voices of Supertonic blended (`NARRATOR_BLEND` in `models.py`). Says a whole passage in one go. |
-| `pocket` | free | The young woman of the first films. Starts again at every full stop. Copies the pace of a reference clip. Up to six tries a line; a speech recogniser picks the take that says the right words. Put a clean minute of your own voice in `backend/models/narrator.wav` and it narrates as you. |
+| `pocket` | free | **Not for anything the owner hears** (30 December 2026: "worst"). The young woman of the first films. Starts again at every full stop. Copies the pace of a reference clip. Up to six tries a line; a speech recogniser picks the take that says the right words. Put a clean minute of your own voice in `backend/models/narrator.wav` and it narrates as you. |
 | `recorded` | free | You. The only one that is not a synthetic voice. |
 | `kokoro` | free | The app's older voice. |
 | `elevenlabs` | paid | Off until `CREATOR_OS_ALLOW_PAID_CALLS`, a budget, a voice ID and a price per 1,000 characters are set. A request that breaks off is never repeated by itself. |
@@ -98,6 +99,17 @@ shorten the pauses in `script.py` first.
 
 A name that the voice gets wrong is spelled the way it sounds, with the real spelling in the caption, and `names=` says what the
 recogniser writes when it is right: `("chaavla", "chavla")`. Find both by trying a few spellings on one sentence.
+
+## Sounds are recorded, not made of noise
+
+Rain, sand and water made from filtered noise sound like a radio between two stations. The owner heard it at once (30 December 2026: "audio is worst"). `recorded.py` has fifteen real recordings, all CC0: `real("rain", seconds)` lays pieces of one over each
+other for as long as a scene lasts, `once("thunder")` plays one from beginning to end. `films/panshet/score.py` is the pattern: few sounds, each from something in the picture, quiet chords under the telling, one low note at a turn, and `STEPS_BACK` at 0.60.
+
+## The film in Hindi
+
+`creator-os photo-doc FILM --hindi` makes a second video from the same pictures, told in Hindi, with Hindi words on them. It needs `films/FILM/hindi.py` (Panshet's is the pattern): `SAID`, one entry a line, told anew and not translated word for word, with the Hindi word that each cue
+hangs on; `SHOWN`, the Hindi for every text on the pictures; `PATTERNS` for numbers with units. Keep the order of the thoughts, or a picture comes before its words. `hindi.py` in the engine records the lines, checks them with a recogniser that knows Hindi and tries again when more than 6
+letters of 100 came out differently. English names, sources and licences stay English.
 
 ## A series of Shorts
 

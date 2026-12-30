@@ -3,14 +3,21 @@
 Read this first in a new chat. Updated 30 December 2026. Each branch builds on the one before, so the last one has everything:
 `feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`, `film/dadri`, `film/keybridge`, `film/panshet`.
 
-## Panshet dam, 1961: finished with the draft voice, waits for his review
+## Panshet dam, 1961: in English and in Hindi, waits for his review
 
-Branch `film/panshet`, 30 December. Film 5:21, Shorts 51, 50 and 45 s, thumbnails in English and Hindi, texts in both languages. Facts and sources: [research/panshet.md](research/panshet.md). Nothing is uploaded.
+Branch `film/panshet`, 31 December. English: film 4:31, Shorts 44, 40 and 39 s. Hindi, with Hindi words on every picture: film 5:07, Shorts 49, 45 and 42 s. Thumbnails and texts in both languages. Facts and sources:
+[research/panshet.md](research/panshet.md). Nothing is uploaded.
 
 - Story: 11 July 1961, 5 a.m., the dam sinks a centimetre a minute, 60 cm are left. **A, fight for the dam, or B, wake the city?** Both choices are tested: A by two dams of 20,000 grains (with bags it stands 1.9 times as long), B by a written answer in parliament (the radio
   station had no information; the first call came at 10.10 a.m., the first announcement at 12.30 p.m.). Shorts: do bags help, which of three gates destroys the dam, when did the radio know.
-- Voice: `pocket` is a draft. The real one is Samayra, 4,625 letters (film 3,175, Shorts 481, 486, 483), possible from 26 January 2027, 11:07 IST, when the ElevenLabs letters come back. Tacoma needs 3,460 of David's from the same letters.
-- With the new voice all times move: draw everything again (about 25 minutes, the scenes stay), then `--check`, `--texts`, and look at the shots once.
+- **The first version was sent back at once** (30 December, 22:41): "audio is worst and even the narration. Use male deep voice with story telling narration and also add best Hindi narration as well". It had the draft voice `pocket` (2.4 to 3.2 of 5 in UTMOS) and rain, sand and water
+  made from filtered noise. Never send him `pocket` again, not even as a draft.
+- **Voice now: `teller`** (free), Supertonic 3, "warm" and "deep" blended, 89 Hz, 4.45 of 5; `teller-hi` is the deep one alone in Hindi (a recogniser that knows Hindi wrote 95 to 99 letters of 100 as they stood in the script). He got a comparison with David and with Niraj, a
+  Hindi documentary voice of the ElevenLabs library (`zgqefOY5FPQ3bB7OZTVR`); his answer decides. ElevenLabs has 17 credits left until 26 January 2027. Through its connector v4 costs half a credit a letter: this film with its Shorts about 2,320 in English (4,625 letters) and 2,220 in Hindi (4,430 letters).
+- **Sound now: `recorded.py`**, fifteen recordings from freesound.org (all CC0): rain, thunder, wind, sea, an old clock, gravel. Fewer sounds, quiet chords under the telling, one low piano note at a turn. `STEPS_BACK` in the score says how far they go down while he speaks; at the old 0.82 the rain
+  breathed in and out with every sentence. Use it for the next film too.
+- **Hindi: `creator-os photo-doc panshet --hindi [--short N]`.** `films/panshet/hindi.py` has what is said, which Hindi word each cue of the drawings belongs to, and the Hindi for every text on the pictures. The film gets its own times. The tests refuse a picture with an English
+  text that has no Hindi. A next film needs only its own `hindi.py`. It is a second video, not a dub, and carries the Hindi title and text from `youtube.json`.
 - What the parliament's answer says word for word is "on the morning of 12th July"; that nothing had come earlier follows from the question it answers (when did the station first hear of the danger). The film says "the radio never knew", not "nobody knew".
 - `scenes/src/` makes every scene again: `grains.py` the dam, `gates.py` the water (only the first 280 pictures of "half" and 40 to 118 of "open" are used), `crest.py` the top of the dam, `radio.py`, `tap.py`, `cut.py`.
 - Learned: a page that stands still counts as a frozen picture, so the camera always creeps closer; labels under satellite pictures have to stay under about 125 letters; in the Shorts the background needs 0.65 to 0.75 of its level in the film to stay 18 dB under the voice.

@@ -54,6 +54,7 @@ class Film:
 
     name: str
     short: int = 0  # 0 is the film itself; True still means the first Short
+    lang: str = "en"  # "hi": the same pictures with Hindi words on them, told in Hindi (see hindi.py)
 
     @property
     def suffix(self) -> str:
@@ -62,18 +63,27 @@ class Film:
     def module(self, part: str) -> ModuleType:
         return importlib.import_module(f"{__package__}.films.{self.name}.{self.suffix[1:] + '_' if self.short else ''}{part}")
 
+    def module_of(self, part: str) -> ModuleType:
+        """A file that the film and its Shorts share."""
+        return importlib.import_module(f"{__package__}.films.{self.name}.{part}")
+
     @property
     def lines(self) -> list[nar.Line]:
         return self.module("script").LINES
 
     def open(self, tl: dict) -> ModuleType:
         """Set the picture size and the word times, then load the drawings."""
-        from . import kit
+        from . import hindi, kit
 
         size = getattr(self.module("script"), "SIZE", (1920, 1080))
         fresh = kit.configure(*size)
         kit.use_timeline(tl)
         shots = self.module("shots")
+        if self.lang == "hi":
+            m = self.module_of("hindi")
+            hindi.write_in(_words(self.name, m))
+        else:
+            hindi.write_in(None)
         return importlib.reload(shots) if fresh and getattr(shots, "W", size[0]) != size[0] else shots
 
     def plan(self, tl: dict) -> list[Shot]:
@@ -84,6 +94,13 @@ class Film:
         starts[0] = 0.0
         ends = [*starts[1:], round((tl["total"] + m.TAIL) * FPS) / FPS]
         return [Shot(f.__name__, a, b, f) for (_, _, f), a, b in zip(m.SHOTS, starts, ends)]
+
+
+@lru_cache(maxsize=8)
+def _words(name: str, m: ModuleType):
+    from . import hindi
+
+    return hindi.Words(m.SHOWN, m.PATTERNS, m.AS_IT_IS)
 
 
 def shorts(name: str) -> list[int]:
@@ -140,6 +157,11 @@ def fingerprint(film: Film, tl: dict, shot: Shot) -> str:
     ids = set(re.findall(r'"([a-z]+\d+[a-z]?)"', inspect.getsource(shot.draw)))
     cues = [[x["id"], round(x["start"] - shot.start, 2), round(x["end"] - shot.start, 2), x["words"]] for x in tl["lines"] if x["id"] in ids or
             (getattr(m, "CAPTIONED", False) and x["end"] > shot.start and x["start"] < shot.end)]
+    if film.lang == "hi":
+        from . import hindi
+
+        words = film.module_of("hindi")
+        code = [*code, "hi", words.SHOWN, words.PATTERNS, [inspect.getsource(x) for x in (hindi.Words, hindi._sprite, hindi._fitting, hindi._width)]]
     return digest(code, inspect.getsource(kit), cues, shot.frames, kit.W, kit.H)
 
 
@@ -217,7 +239,7 @@ def sound(film: Film, tl: dict, folder: Path) -> Path:
     out = folder / f"mix-{digest(inspect.getsource(score), inspect.getsource(snd), tl)}.wav"
     if not out.exists():
         plan = film.plan(tl)
-        snd.master(score.build({s.name: (s.start, s.end) for s in plan}, plan[-1].end), tl, plan[-1].end, out)
+        snd.master(score.build({s.name: (s.start, s.end) for s in plan}, plan[-1].end), tl, plan[-1].end, out, getattr(score, "STEPS_BACK", 0.82))
     return out
 
 
@@ -270,8 +292,14 @@ def description(film: Film, takes: list[nar.Take], voices: dict[str, nar.Voice],
                       *publish.hashtags(entry)]) + "\n"
 
 
+def _in_its_language(film: Film, text: str) -> str:
+    """What goes under the video: for the Hindi one the Hindi text, with the times of the Hindi film."""
+    entry = publish.card(film) if film.lang == "hi" else None
+    return publish.hindi(film, entry, text)["description"] + "\n" if entry else text
+
+
 def home(film: Film) -> Path:
-    p = get_settings().data_dir / "photo-doc" / (film.name + film.suffix)
+    p = get_settings().data_dir / "photo-doc" / (film.name + film.suffix + ("" if film.lang == "en" else f"-{film.lang}"))
     p.mkdir(parents=True, exist_ok=True)
     return p
 
@@ -280,6 +308,13 @@ def narrate(film: Film, voices: list[nar.Voice], voice: str, swap: dict[str, str
     """The takes and their timeline. The film and its Shorts share one drawer of takes, so a line used in both is made once."""
     out = home(film)
     n = nar.Narration(out.parent / film.name / "takes", voices, listen)
+    if film.lang == "hi":
+        from . import hindi
+
+        takes = hindi.tell(film, n.voice(voice), listen, n.folder / voice)
+        tl = nar.timeline(takes, getattr(film.module("script"), "LEAD", 0.35))
+        (out / "timeline.json").write_text(json.dumps(tl, indent=1, ensure_ascii=False), encoding="utf-8")
+        return n, {"to_make": 0, "usd": 0, "inr": 0.0}, takes, tl
     before = n.estimate(film.lines, voice, swap)
     takes = n.takes(film.lines, voice, swap)
     tl = nar.timeline(takes, getattr(film.module("script"), "LEAD", 0.35))
@@ -292,7 +327,7 @@ def texts(film: Film, voices: list[nar.Voice], voice: str, swap: dict[str, str] 
     n, _, takes, tl = narrate(film, voices, voice, swap, listen)
     text = description(film, takes, n.voices, tl)
     out = home(film)
-    (out / f"{out.name}.txt").write_text(text, encoding="utf-8")
+    (out / f"{out.name}.txt").write_text(_in_its_language(film, text), encoding="utf-8")
     sheet = out / "youtube.json"
     sheet.write_text(json.dumps(publish.sheet(film, text), indent=1, ensure_ascii=False), encoding="utf-8")
     return sheet
@@ -334,7 +369,7 @@ def make(film: Film, voices: list[nar.Voice], voice: str, swap: dict[str, str] |
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(part)], check=True)
     os.replace(part, title)
     title.with_suffix(".srt").write_text(nar.subtitles(tl), encoding="utf-8")
-    title.with_suffix(".txt").write_text(description(film, takes, n.voices, tl), encoding="utf-8")
+    title.with_suffix(".txt").write_text(_in_its_language(film, description(film, takes, n.voices, tl)), encoding="utf-8")
     report = {"film": str(title), "seconds": round(film.plan(tl)[-1].end, 1), "takes_made": before["to_make"], "usd": before["usd"], "inr": before["inr"]}
     (out / "report.json").write_text(json.dumps(report, indent=1))
     return report

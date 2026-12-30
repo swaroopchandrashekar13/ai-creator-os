@@ -3,16 +3,16 @@ import numpy as np
 
 from ...kit import ends, word
 from ...sound import *  # noqa: F403
-from ..balloon.score import air, put
-from ..oroville.score import flow
-from ..tricks.score import HOME, OPEN, bed, never_quite_nothing
-from .score import clunk_, hammering, howling, links, sand, smooth_water, ticks
+from .score import air, put
+from .score import flow
+from ..tricks.score import HOME, OPEN, bed
+from .score import STEPS_BACK, quiet_room, clunk_, grit, hammering, howling, links, sand, smooth_water, ticks
 
 
 def build(P, END):
     m = Mix(END)
     a0, a1 = lambda n: P[n][0], lambda n: P[n][1]
-    never_quite_nothing(m, END)
+    quiet_room(m, END)
     air(m, 0.0, a1("ask") + 0.1, 0.12, 80, 420, 5)
     links(m, word("q1", "closed") - 0.25, 0.14, 3)
     for j, w in enumerate(("closed", "half", "wide")):
@@ -27,7 +27,7 @@ def build(P, END):
     hammering(m, h, a1("why"), 0.2, 0.27)
     for j, q in enumerate((0.0, 0.42, 0.55)):
         clunk_(m, go + q, (0.55, 0.85, 0.5)[j], (90, 58, 120)[j], 40 + j)
-    m.add(stones(1.2, lambda s: 400 * np.exp(-s / 0.4), 1.5, 21), go + 0.1, 0.32, wet=0.15)
+    grit(m, go + 0.1, 0.18, 2)
     t = word("q4", "lake")
     sand(m, a0("sinks"), t + 0.3, ((0, 0.4), (t - a0("sinks"), 0.9)), 0.15, 23)
     flow(m, t - 0.1, a1("sinks") + 0.15, ((0, 0), (0.5, 0.8), (a1("sinks") - t, 1.0)), 0.25, 25, 0.9)
@@ -35,4 +35,4 @@ def build(P, END):
     smooth_water(m, a0("howl"), a1("howl"), 0.08, 33)
     bed(m, a0("more"), END - 0.4, 0.24, (HOME, OPEN))
     put(m, word("q6", "half") - 0.1, 12, 0.36)
-    return 0.65 * m.out(room(1.7, 4200))
+    return 0.42 * m.out(room(1.7, 4200))

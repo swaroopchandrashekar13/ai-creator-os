@@ -239,7 +239,7 @@ class SupertonicVoice(Voice):
         out.write_bytes(np.array([1, *shape[1:3], 1, *shape[4:]], np.int64).tobytes() + b"".join(x.tobytes() for x in parts))
         return out
 
-    def speak(self, line: Line, attempt: int) -> tuple[np.ndarray, int]:
+    def engine(self):
         import sherpa_onnx as so
 
         if self._engine is None:
@@ -247,9 +247,48 @@ class SupertonicVoice(Voice):
             parts = [str(m / f"{x}.int8.onnx") for x in ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")]
             config = so.OfflineTtsSupertonicModelConfig(*parts, str(m / "tts.json"), str(m / "unicode_indexer.bin"), str(self.blended()))
             self._engine = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=config, num_threads=2, provider="cpu")))
+        return self._engine
+
+    def asked(self, line: Line, attempt: int):
+        """The settings of one try: a passage of a few words a little slower, each new try at a slightly different pace."""
+        import sherpa_onnx as so
+
         g = so.GenerationConfig()
-        g.sid, g.num_steps, g.speed, g.extra = 0, 16, self.PACES[attempt % 6] * (WEIGHTY if len(spoken(line.text)) <= FEW else 1.0), {"lang": "en"}
-        r = self._engine.generate(line.text, g)
+        g.sid, g.num_steps, g.speed = 0, 16, self.PACES[attempt % 6] * (WEIGHTY if len(spoken(line.text)) <= FEW else 1.0)
+        g.extra = {"lang": "en"}
+        return g
+
+    def speak(self, line: Line, attempt: int) -> tuple[np.ndarray, int]:
+        r = self.engine().generate(line.text, self.asked(line, attempt))
+        return np.array(r.samples, np.float32), r.sample_rate
+
+
+class TellerVoice(SupertonicVoice):
+    """The deep storyteller since 30 December 2026, the same man in English and in Hindi: Supertonic 3, mostly its "warm, soothing" man, with some of the
+    "deep, composed" one. About 89 Hz, and his pitch moves more than the old blend's (3.7 semitones against 3.1), which is what telling is made of."""
+
+    credit = "Voice: Supertonic 3 by Supertone (Open RAIL-M), two of its voices blended."
+    PACES = (0.97, 0.955, 0.985, 0.94, 1.0, 0.925)
+    BLEND = {"en": {"M5": 0.65, "M2": 0.35}, "hi": {"M2": 1.0}}  # in Hindi the deep one alone: with him a recogniser wrote 96 letters of 100 as they stood in the script
+    LANGUAGES = {"teller": "en", "teller-hi": "hi"}
+
+    def __init__(self, name: str = "teller", model: Path | None = None, blend: dict[str, float] | None = None):
+        from . import models
+
+        self.name, self.lang = name, self.LANGUAGES[name]
+        if self.lang == "hi":
+            self.credit = "Voice: Supertonic 3 by Supertone (Open RAIL-M)."
+        super().__init__(Path(model or models.folder() / "supertonic-3"), blend or self.BLEND[self.lang])
+
+    def settings(self, line: Line) -> dict:
+        return {**super().settings(line), "model": 3, "lang": self.lang}
+
+    def speak(self, line: Line, attempt: int) -> tuple[np.ndarray, int]:
+        g = self.asked(line, attempt)
+        if self.lang == "hi":
+            g.speed = 0.96 * self.PACES[attempt % 6]
+        g.num_steps, g.extra = 24, {"lang": self.lang}
+        r = self.engine().generate(line.text, g)
         return np.array(r.samples, np.float32), r.sample_rate
 
 
@@ -486,7 +525,7 @@ TOLD = 3  # change it when tell() below changes: then every passage is told agai
 FEW, WEIGHTY = 13, 0.95  # a passage of so few words stands alone because it matters: said a little slower
 AT_ONCE = 260  # letters: longer passages are told in two goes
 WITHIN, AFTER_LINE = (0.25, 0.60), (0.12, 0.30)  # a pause as he made it, kept between these: inside a line; after one, where the script adds its own
-BRISK = {"supertonic": 0.72, "david": 0.72, "samayra": 0.72}  # the scripts' pauses were written for a voice without any of its own; these bring theirs, so they get less
+BRISK = {"supertonic": 0.72, "teller": 0.80, "teller-hi": 0.80, "david": 0.72, "samayra": 0.72}  # the scripts' pauses were written for a voice without any of its own; these bring theirs, so they get less
 LONG = 2.0  # seconds: a pause from here on is for a picture, a clock or the names of the dead, and stays as it is written
 LEAD_IN, BETWEEN = 6, 0.42  # words of the last sentence that lead into the next one; seconds between two sentences
 SENTENCE, COMMA, NOWHERE = (0.36, 0.60), (0.0, 0.28), (0.0, 0.14)  # shortest and longest pause, in seconds
@@ -879,7 +918,7 @@ def subtitles(tl: dict, width: int = 42) -> str:
     out: list[tuple[float, float, str]] = []
     for x in tl["lines"]:
         parts: list[str] = []
-        for s in re.findall(r".+?[.?!]+[”\"]?(?=\s|$)|.+$", x["caption"]):
+        for s in re.findall(r".+?[.?!।]+[”\"]?(?=\s|$)|.+$", x["caption"]):
             s = s.strip()
             while len(s) > 2 * width:
                 comma = s.rfind(", ", 0, 2 * width)

@@ -33,7 +33,7 @@
                             write a run (id or folder) or research pack as a studio
                             story.yaml for one of the studio's channels; render and
                             upload it with: python -m studio make ID (yt-automation)
-  photo-doc [FILM] [--short [N]] [--voice supertonic|pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
+  photo-doc [FILM] [--short [N]] [--hindi] [--voice teller|supertonic|pocket|kokoro|elevenlabs|recorded] [--swap LINE=VOICE ...]
                             draw a documentary on archive photographs (docs/PHOTO_DOCUMENTARIES.md);
                             --estimate shows what is left to make and its cost, --stills N a contact sheet,
                             --check measures the finished film, --texts writes only its texts for YouTube,
@@ -117,7 +117,8 @@ def main(argv=None):
     pd = sub.add_parser("photo-doc", help="draw a documentary on archive photographs")
     pd.add_argument("film", nargs="?", default="vajont")
     pd.add_argument("--short", type=int, nargs="?", const=1, default=0, metavar="N", help="one of the film's vertical Shorts instead of the film (1 if no number)")
-    pd.add_argument("--voice", choices=["david", "samayra", "george", "nishant", "eric", "chris", "roger", "supertonic", "pocket", "kokoro", "elevenlabs", "recorded"], help="without it: the one the film's script names")
+    pd.add_argument("--hindi", action="store_true", help="the film in Hindi, words on the pictures included (its films/<film>/hindi.py has them)")
+    pd.add_argument("--voice", choices=["david", "samayra", "george", "nishant", "eric", "chris", "roger", "teller", "teller-hi", "supertonic", "pocket", "kokoro", "elevenlabs", "recorded"], help="without it: the one the film's script names")
     pd.add_argument("--script-for-narrator", action="store_true", help="print the script the way a hired narrator gets it, act by act")
     pd.add_argument("--performance", type=Path, help="folder with what the hired narrator read: act1.mp3, act2.mp3 ... It is cut into takes")
     pd.add_argument("--swap", action="append", default=[], metavar="LINE=VOICE", help="give one line to another voice, e.g. g8=recorded")
@@ -253,7 +254,7 @@ def photo_doc(args) -> None:
         raise SystemExit(f"{e}. Install the drawing packages first: pip install -e '.[photo-doc]'") from None
     if args.short and args.short not in (known := produce.shorts(args.film)):
         raise SystemExit(f"{args.film} has no Short {args.short}. It has: {', '.join(map(str, known)) or 'none'}")
-    film = produce.Film(args.film, short=args.short)
+    film = produce.Film(args.film, short=args.short, lang="hi" if args.hindi else "en")
     home = get_settings().data_dir / "photo-doc" / args.film
     if args.thumbnail:
         from .photo_doc import thumbnail
@@ -261,8 +262,8 @@ def photo_doc(args) -> None:
         print(*thumbnail.make(args.film, produce.home(produce.Film(args.film))), sep="\n")
         return None
     script = film.module("script")
-    args.voice = args.voice or getattr(script, "NARRATOR", "supertonic")
-    voices = [*nar.hired(), nar.SupertonicVoice(), nar.PocketVoice(), nar.KokoroVoice(), nar.ElevenLabsVoice(), nar.RecordedVoice(args.recordings or home / "recordings")]
+    args.voice = args.voice or ("teller-hi" if args.hindi else getattr(script, "NARRATOR", "supertonic"))
+    voices = [*nar.hired(), nar.SupertonicVoice(), nar.TellerVoice(), nar.TellerVoice("teller-hi"), nar.PocketVoice(), nar.KokoroVoice(), nar.ElevenLabsVoice(), nar.RecordedVoice(args.recordings or home / "recordings")]
     try:
         if args.script_for_narrator or args.performance:
             from .photo_doc import performance
@@ -281,6 +282,10 @@ def photo_doc(args) -> None:
             print(json.dumps(nar.Narration(home / "takes", voices).estimate(film.lines, args.voice, swap), indent=2))
             return None
         listen = nar.Listener() if "listener" not in models.missing() else None
+        if args.hindi:
+            from .photo_doc import hindi
+
+            listen = None if args.check else hindi.Listener()  # the words were checked one by one when they were recorded
         if args.check:
             from .photo_doc import check
 

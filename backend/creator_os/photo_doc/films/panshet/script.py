@@ -24,9 +24,9 @@ from ...narration import Line, passage
 SUMMARY = """At five in the morning of 11 July 1961, the Panshet dam above Pune was sinking by almost a centimetre a minute, and there were sixty centimetres left. You are standing on it. Do you fight for the dam, or do you wake the city?
 
 We built the dam again, out of 20,000 grains, and tried it. And we looked up when the city's radio station heard about the danger."""
-DRAWN = "The dam of sand is a simulation made for this film: about 20,000 grains that fall, roll and rub against each other. Where the top sinks is worked out, not drawn. The three gates are a simulation of flowing water. Both are simplified and not to scale. The dam at night, the gate tower and the radio are computer reconstructions, and the film says so. The narration is a synthetic voice. No free photograph of the dam or the flood of 1961 could be found: the photographs show the same places today, with their dates, and Pune about a hundred years ago. The documents are real."
+DRAWN = "The dam of sand is a simulation made for this film: about 20,000 grains that fall, roll and rub against each other. Where the top sinks is worked out, not drawn. The three gates are a simulation of flowing water. Both are simplified and not to scale. The dam at night, the gate tower and the radio are computer reconstructions, and the film says so. The narration is a synthetic voice. No free photograph of the dam or the flood of 1961 could be found: the photographs show the same places today, with their dates, and Pune about a hundred years ago. The documents are real. Rain, thunder, wind, water and the clock are recordings from freesound.org (CC0)."
 CHAPTERS = {"o1": "Sixty centimetres", "e1": "A dam of 20,000 grains", "h1": "Three gates", "u1": "Not finished", "m1": "One hour left", "b1": "The bags", "r1": "The radio", "s1": "The old wall", "l1": "A or B?"}
-NARRATOR = "samayra"
+NARRATOR = "teller"
 DIRECTION = {"o1": "serious", "c1": "intrigued", "e1": "warmly", "g1": "quietly", "h1": "intrigued", "h3": "firmly", "h5": "friendly", "u1": "calm", "k1": "serious", "m1": "serious", "n1": "warmly",
              "b1": "intrigued", "d1": "serious", "d2": "calm", "r1": "serious", "r3": "quietly", "s1": "calm", "t1": "sad", "p1": "warmly", "l1": "thoughtfully", "l2": "firmly", "y1": "friendly"}
 ACTS = ("m1", "r1")

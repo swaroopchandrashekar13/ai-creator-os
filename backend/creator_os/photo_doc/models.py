@@ -19,7 +19,9 @@ from ..config import get_settings
 RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
 MODELS = {  # folder in backend/models: (archive, the file that proves it is there)
     "supertonic": ("tts-models/sherpa-onnx-supertonic-tts-int8-2026-03-06.tar.bz2", "voice.bin"),
+    "supertonic-3": ("tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "voice.bin"),  # 31 languages, Hindi among them
     "pocket-tts": ("tts-models/sherpa-onnx-pocket-tts-2026-01-26.tar.bz2", "lm_main.onnx"),
+    "listener-hi": ("asr-models/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12.tar.bz2", "tokens.txt"),
     "listener": ("asr-models/sherpa-onnx-zipformer-gigaspeech-2023-12-12.tar.bz2", "tokens.txt"),
 }
 NARRATOR_BLEND = {"M2": 1.0, "M5": 1.0}  # "deep, composed" and "warm, soothing" in the maker's words: together a man of about 91 Hz

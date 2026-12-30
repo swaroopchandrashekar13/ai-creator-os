@@ -463,8 +463,8 @@ def make_room(effects, voice, above=10.0):
     return fftconvolve(np.pad(need, h, "edge"), k / k.sum(), "valid")
 
 
-def master(mus, tl, sec, out):
-    """Music under the voice, both to -14 LUFS, which is where YouTube plays everything anyway."""
+def master(mus, tl, sec, out, steps_back=0.82):
+    """Music under the voice, both to -14 LUFS, which is where YouTube plays everything anyway. `steps_back`: how much of what lies where words live goes away while somebody speaks."""
     n = len(mus)
     v = voice_track(tl, sec)
     v = np.pad(v, (0, max(0, n - len(v))))[:n]
@@ -472,7 +472,7 @@ def master(mus, tl, sec, out):
     k = np.hanning(9601)
     speaking = fftconvolve(np.pad(np.clip(e / 0.07, 0, 1), 4800, "edge"), k / k.sum(), "valid")[:n, None]
     low = np.stack([bp(mus[:, c], 0, 240) for c in (0, 1)], 1)
-    high = (mus - low) * (1 - 0.82 * speaking)  # words live above 240 Hz, so that is where everything else steps back
+    high = (mus - low) * (1 - steps_back * speaking)  # words live above 240 Hz, so that is where everything else steps back
     high *= make_room(high.mean(1) * 0.60, v * 0.98)[:, None]
     mus = low * (1 - 0.42 * speaking) + high
     ir = room(0.6, 5200, 3)
