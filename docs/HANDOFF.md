@@ -1,7 +1,24 @@
 # Handoff: Fatal Flaws remakes
 
 Read this first in a new chat. Updated 30 December 2026. Each branch builds on the one before, so the last one has everything:
-`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`, `film/dadri`, `film/keybridge`.
+`feature/vajont-flagship`, `film/challenger`, `film/teton`, `film/columbia`, `film/chandrayaan`, `film/mars`, `film/tricks`, `film/oroville`, `film/titanic`, `film/hudson`, `film/dadri`, `film/keybridge`, `film/panshet`.
+
+## Panshet dam, 1961: finished with the draft voice, waits for his review
+
+Branch `film/panshet`, 30 December. Film 5:21, Shorts 51, 50 and 45 s, thumbnails in English and Hindi, texts in both languages. Facts and sources: [research/panshet.md](research/panshet.md). Nothing is uploaded.
+
+- Story: 11 July 1961, 5 a.m., the dam sinks a centimetre a minute, 60 cm are left. **A, fight for the dam, or B, wake the city?** Both choices are tested: A by two dams of 20,000 grains (with bags it stands 1.9 times as long), B by a written answer in parliament (the radio
+  station had no information; the first call came at 10.10 a.m., the first announcement at 12.30 p.m.). Shorts: do bags help, which of three gates destroys the dam, when did the radio know.
+- Voice: `pocket` is a draft. The real one is Samayra, 4,625 letters (film 3,175, Shorts 481, 486, 483), possible from 26 January 2027, 11:07 IST, when the ElevenLabs letters come back. Tacoma needs 3,460 of David's from the same letters.
+- With the new voice all times move: draw everything again (about 25 minutes, the scenes stay), then `--check`, `--texts`, and look at the shots once.
+- What the parliament's answer says word for word is "on the morning of 12th July"; that nothing had come earlier follows from the question it answers (when did the station first hear of the danger). The film says "the radio never knew", not "nobody knew".
+- `scenes/src/` makes every scene again: `grains.py` the dam, `gates.py` the water (only the first 280 pictures of "half" and 40 to 118 of "open" are used), `crest.py` the top of the dam, `radio.py`, `tap.py`, `cut.py`.
+- Learned: a page that stands still counts as a frozen picture, so the camera always creeps closer; labels under satellite pictures have to stay under about 125 letters; in the Shorts the background needs 0.65 to 0.75 of its level in the film to stay 18 dB under the voice.
+
+On hold, facts only, nothing written or drawn:
+- **Silkyara tunnel, 2023** (working title "41 Men, 17 Days, and the Exit Nobody Built", Samayra). 41 workers, 17 days, all saved; an escape passage was part of the project and was never built (thewire.in, Newslaundry 20 November 2023); the state's panel found no escape route and no alarm, NHIDCL
+  rejects that; a panel of the road ministry spoke of "profound negligence" (theprint.in, 20 September 2024); 21 earlier cavities (Deccan Herald); Rajya Sabha, 7 February 2024 (`rsdebate.nic.in`, 747750). Keep away from the Bengal mine of December 2026.
+- **Gotthard Base Tunnel, 2023** (working title "Every Sensor Said This Train Was Safe", David). Swiss final report 2023081002: a piece of the wheel disc of wagon 11 broke off, about 7 km derailed, the checkpoints gave no alarm (load 1.01 to 1, the alarm comes at 1.7 to 1), nobody hurt, CHF 150 million, all trains again in September 2024.
 
 ## Since 30 December: the first 90 seconds
 
@@ -25,7 +42,7 @@ made in one place only: ask before you begin one that is on that list. 3.1.0 kno
 
 3.4.0 (the same day; the owner about 3.3: "it is picking the case's generally they are nowhere related my channel or its niche", and "youtube studio will give trendy topics based on the channel niche, just by searching in youtube we will end up in same duplicate idea"): **the niche is the first gate, and the owner chooses.** Each profile has `niche.json` (four doors: something people built or ran, one hidden flaw, an official record, a clue in time; 14 classes; the classes of the last three films rest) and `made.json` (everything on the channel with class and views; put a new film on top as soon as work begins). It listens to YouTube Studio's Research page (`/analytics/hub_research`) and Ask Studio first, then vidIQ (20 free credits a day: small breakout channels, Reddit, rising searches), new official reports, Google Trends for YouTube, Wikipedia; YouTube's search only says who has told a case already. A trend gives the pull, never the topic. `pick.py` shows three cards. What 3.3.0 said about animals, art, sport and money is gone. `film.py make --minutes 0.7` draws in short runs for places that stop a program after a minute. The same method exists as one skill for ChatGPT (`video-studio-chatgpt.zip`).
 
-Measured on 30 December: our dam videos did better than 75% of all our videos, space 53%, structures 49%, ships 39%, aircraft 27%; trains, mines, software, chemistry, lifts and roads were never tried. Three cards wait for the owner's choice: the Panshet dam at Pune in 1961 (78.6 points; no English film found; the two volumes of the commission's report are at dspace.gipe.ac.in, 10973/36919 and 51988, and he has to download them), the Silkyara tunnel of 2023 (74; the escape passage that was planned and not built; the road agency rejects the findings), the Gotthard Base Tunnel derailment of 2023 (73.1; Swiss final report 2023081002 opened). After one more film without an aircraft: airBaltic A220, both engines off on touchdown, final report TSB A21F0092 of 16 December 2026.
+Measured on 30 December: our dam videos did better than 75% of all our videos, space 53%, structures 49%, ships 39%, aircraft 27%; trains, mines, software, chemistry, lifts and roads were never tried. He took all three cards on 30 December ("all three one after the other"), then the same evening: "lets hold next two complete the first one". So Panshet is made, Silkyara and Gotthard are **on hold until he says go**. After one more film without an aircraft: airBaltic A220, both engines off on touchdown, final report TSB A21F0092 of 16 December 2026.
 
 ## The direction since 28 December: entertainment and science
 

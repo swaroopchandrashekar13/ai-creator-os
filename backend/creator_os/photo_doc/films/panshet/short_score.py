@@ -39,4 +39,4 @@ def build(P, END):
     set_on_shelf(m, a0("silent"), END - 0.2, 0.06)
     ticks(m, a0("silent") + 0.4, END - 0.6, 1.0, 0.14, False)
     bed(m, a0("silent"), END - 0.4, 0.20, (HOME, OPEN))
-    return 0.92 * m.out(room(1.7, 4200))
+    return 0.74 * m.out(room(1.7, 4200))

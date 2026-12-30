@@ -98,7 +98,7 @@ def held(T, a, b, i):
 
 def silent(T, a, b, i):
     ids = ("q7",)
-    f = room(6.5, i, mix((0.5, 0.5, 1.0), (0.46, 0.52, 0.86), smooth(a, b, T)))
+    f = room(6.5, i, mix((0.5, 0.5, 1.0), (0.55, 0.52, 0.88), smooth(a, b, T)))
     big(f, T, -9, "THE CITY’S RADIO", TOP - 20, 130)
     big(f, T, word("q7", "nothing") - 0.2, "HEARD NOTHING", TOP + 120, 150, YELLOW)
     film(f, T, word("q7", "full") - 0.4)

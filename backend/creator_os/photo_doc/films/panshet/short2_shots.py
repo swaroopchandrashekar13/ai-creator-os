@@ -1,6 +1,7 @@
 """Short 2 of the Panshet film: three gates. Nothing moves until the viewer has chosen."""
 from __future__ import annotations
 
+import cv2
 import numpy as np
 
 from ... import album
@@ -27,9 +28,9 @@ def rows(T: float, i: int, shown: float = 0.0) -> np.ndarray:
         f[y : y + 336, 380:1080] = im if j == 1 else p.dim(im, 0.72 * shown)
         k = 1.0 if j == 1 else 1 - 0.7 * shown
         write(f, n, 80, y + 215, 190, YELLOW, k)
-        write(f, s.split()[0], 146, y + 158 if " " in s else y + 200, 92, WHITE, k, "l")
+        write(f, s.split()[0], 146, y + 158 if " " in s else y + 200, 84, WHITE, k, "l")
         if " " in s:
-            write(f, s.split()[1], 146, y + 250, 92, WHITE, k, "l")
+            write(f, s.split()[1], 146, y + 250, 84, WHITE, k, "l")
     return p.film(f, i, 0.25)
 
 
@@ -102,8 +103,10 @@ def howl(T, a, b, i):
     ids = ("q5",)
     n = word("q5", "half") - 0.3
     f = g.tap("half", T, "_tall")
+    more = cv2.GaussianBlur(cv2.resize(f[:3], (f.shape[1], 230), interpolation=cv2.INTER_AREA), (0, 0), 22)
     h, w = f.shape[:2]
-    c = mix((0.5, 0.5, 1.0), (0.5, 0.54, 0.88), smooth(a, b, T))
+    f = np.vstack([more, f])[:h]                                        # some more wall above, so that the words leave the tap free
+    c = mix((0.5, 0.5, 1.0), (0.5, 0.47, 0.90), smooth(a, b, T))
     f = shades(p.film(g.look(f, c[0] * w, c[1] * h, c[2] * w, W, H), i, 0.35), 620, 460, 0.82)
     big(f, T, -9, "An old tap", TOP - 10, 150)
     big(f, T, n, "HALF OPEN: IT HOWLS", TOP + 130, 124, YELLOW)

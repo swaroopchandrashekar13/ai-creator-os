@@ -24,7 +24,7 @@ REBUILT = "Reconstruction: the dam on 11 July 1961"
 GRAINS = "Simulation by us: a slice of the dam, about 20,000 grains. Simplified, not to scale"
 GATES = "Simulation by us: water under a gate on a chain. Simplified, two-dimensional"
 MODEL = "Reconstruction, simplified: the dam cut open"
-SKY = "Real picture from a satellite, 2016: EOxCloudless by EOX IT Services (contains modified Copernicus Sentinel data), CC BY 4.0. The river’s way is drawn in"
+SKY = "Real picture from a satellite, 2016: EOxCloudless by EOX, contains modified Copernicus Sentinel data, CC BY 4.0. River drawn in"
 BOOK = "Real page: R. B. Jansen, Dams and Public Safety, US Department of the Interior, 1980"
 HOUSE = "Real page: Lok Sabha Debates, "
 
@@ -414,20 +414,22 @@ def cracks(T, a, b, i):
 def fast(T, a, b, i):
     ids = ("m1",)
     n, e = word("m1", "two") - 0.1, word("m1", "five") - 0.5
-    q = smooth(word("m1", "metre") - 0.4, e, T)
-    s = 14 * q
-    lo, hi = int(s), min(14, int(s) + 1)
+    how = smooth(word("m1", "metre") - 0.4, e, T)
+    s = 14 * how
+    lo = min(12, 2 * int(s / 2))                                       # there is a picture for every two decimetres
+    hi = lo + 2 if s > lo else lo
     f = g.night(lo, 12 * T if T < e else T)
     if hi != lo:
         q = g.night(hi, 12 * T if T < e else T)
-        f = cv2.addWeighted(f, 1 - (s - lo), q if q.shape == f.shape else cv2.resize(q, f.shape[1::-1], interpolation=cv2.INTER_AREA), s - lo, 0)
+        k = (s - lo) / 2
+        f = cv2.addWeighted(f, 1 - k, q if q.shape == f.shape else cv2.resize(q, f.shape[1::-1], interpolation=cv2.INTER_AREA), k, 0)
     h, w = f.shape[:2]
     c = drift(T, a, b, (0.50, 0.50, 1.0), (0.45, 0.56, 0.74))
     cam = (c[0] * w, c[1] * h, c[2] * w)
     f = foot(shoot(g.rain(g.look(f, *cam), T), i, 0.40), 330, 0.75)
     if T < e:
-        write(f, f"{1.4 * q:.2f} m", 104, 985, 170, YELLOW, up(T, word("m1", "metre") - 0.4), "l")
-        z = int(150 * q)
+        write(f, f"{1.4 * how:.2f} m", 104, 985, 170, YELLOW, up(T, word("m1", "metre") - 0.4), "l")
+        z = int(150 * how)
         write(f, f"in {z // 60} h {z % 60:02d} min", 560, 985, 110, WHITE, up(T, n), "l")
     else:
         gauge(f, (f_ := g.still("wide14"), cam, "wide14"), up(T, word("m1", "sixty") - 0.2))

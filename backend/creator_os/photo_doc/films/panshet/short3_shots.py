@@ -26,7 +26,7 @@ def ask(T, a, b, i):
         write(f, "6:30 A.M.", W / 2, TOP - 10, 190, YELLOW)
         write(f, "the dam breaks", W / 2, TOP + 130, 130, WHITE)
         return f
-    f = room(6.5, i, mix((0.5, 0.5, 1.0), (0.5, 0.48, 0.92), smooth(n, b, T)), 560, 1000)
+    f = room(6.5, i, mix((0.5, 0.5, 1.0), (0.535, 0.48, 0.92), smooth(n, b, T)), 560, 1000)
     big(f, T, n, "WHEN DID", TOP - 20, 170)
     big(f, T, n + 0.15, "THE RADIO KNOW?", TOP + 130, 144, YELLOW)
     e = ends("q1") - 0.9
@@ -40,7 +40,7 @@ def ten(T, a, b, i):
     ids = ("q2",)
     n = word("q2", "ten", 1) + 0.2
     h = 6.5 + (10 + 10 / 60 - 6.5) * smooth(a - 0.2, n, T)
-    f = room(h, i, mix((0.5, 0.48, 0.92), (0.62, 0.36, 0.66), smooth(a, n, T)), 620, 560)
+    f = room(h, i, mix(mix((0.535, 0.48, 0.92), (0.68, 0.38, 0.62), smooth(a, n, T)), (0.70, 0.38, 0.58), smooth(n - 0.3, b + 0.6, T)), 620, 560)
     big(f, T, n - 0.2, "10:10 A.M.", TOP + 40, 230, YELLOW)
     big(f, T, word("q2", "almost") - 0.1, "Almost 4 hours later", TOP + 170, 110)
     under(f, RADIO, y=1620)
@@ -49,9 +49,8 @@ def ten(T, a, b, i):
 
 def rang(T, a, b, i):
     ids = ("q3",)
-    f = shades(p.film(p.dim(_desk(), 0.15), i, 0.3), 520, 300, 0.7)
     t = word("q3", "somebody") - 0.1
-    slip("call").on(f, W / 2, 900, [(1, ease(t, t + 0.5, T)), (2, ease(t + 0.4, t + 0.9, T))])
+    f = page("call", 900, [(1, ease(t, t + 0.5, T)), (2, ease(t + 0.4, t + 0.9, T))], (T - a) / (b - a), i)
     big(f, T, -9, "ONLY BECAUSE", TOP - 10, 140)
     big(f, T, t, "SOMEBODY RANG UP", TOP + 130, 136, YELLOW)
     under(f, HOUSE, y=1620)
@@ -73,11 +72,17 @@ def slip(name: str) -> g.Excerpt:
     return g.Excerpt("answer", lines, size, most=1000)
 
 
+def page(name: str, y: int, marks: list, k: float, i: int) -> np.ndarray:
+    """A real page on the desk. The camera comes a little closer all the time: a page that stands still looks like a frozen film."""
+    f = p.dim(_desk(), 0.15)
+    slip(name).on(f, W / 2, y, marks)
+    return shades(p.film(g.look(f, W / 2, y + (H / 2 - y) * (1 - 0.05 * k), W * (1 - 0.05 * k), W, H), i, 0.3), 490, 300, 0.7)
+
+
 def none(T, a, b, i):
     ids = ("q4",)
-    f = shades(p.film(p.dim(_desk(), 0.15), i, 0.3), 460, 300, 0.7)
     t, m = word("q4", "no") - 0.05, word("q4", "any", 1) - 0.05
-    slip("none").on(f, W / 2, 1000, [(0, ease(t, t + 0.6, T)), (7, ease(m, m + 0.5, T))])
+    f = page("none", 1000, [(0, ease(t, t + 0.6, T)), (7, ease(m, m + 0.5, T))], (T - a) / (b - a), i)
     big(f, T, -9, "IN PARLIAMENT:", TOP - 20, 140)
     under(f, HOUSE, y=1620)
     return f
@@ -87,9 +92,9 @@ def late(T, a, b, i):
     ids = ("q5",)
     n = word("q5", "half") - 0.1
     h = 10 + 10 / 60 + (12.5 - 10 - 10 / 60) * smooth(a - 0.2, n + 0.2, T)
-    f = room(h, i, mix((0.62, 0.36, 0.66), (0.62, 0.36, 0.60), smooth(a, b, T)), 620, 760)
-    big(f, T, -9, "The first warning", TOP - 40, 124)
-    big(f, T, n, "12:30 P.M.", TOP + 130, 220, YELLOW)
+    f = room(h, i, mix((0.68, 0.38, 0.62), (0.705, 0.38, 0.57), smooth(a, b, T)), 620, 760)
+    big(f, T, -9, "The first warning", TOP - 62, 124)
+    big(f, T, n, "12:30 P.M.", TOP + 138, 220, YELLOW)
     m = word("q5", "gone") - 0.5
     if T > m:
         k = ease(m, m + 0.16, T)

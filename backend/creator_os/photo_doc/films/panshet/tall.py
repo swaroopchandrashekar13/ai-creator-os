@@ -84,5 +84,7 @@ def gate(name: str, t: float, i: int, high: int = 1040, y0: int = 520, cam=(560,
 
 def room(h: float, i: int, cam=(0.5, 0.5, 1.0), top: int = 560, low: int = 520) -> np.ndarray:
     f = g.radio(h, "tall")
+    more = cv2.GaussianBlur(cv2.resize(f[:, -3:], (120, f.shape[0]), interpolation=cv2.INTER_AREA), (0, 0), 22)
+    f = np.hstack([f, more])                                            # some more wall: the clock hangs right at the picture's edge
     hh, w = f.shape[:2]
     return shades(p.film(g.look(f, cam[0] * w, cam[1] * hh, cam[2] * w, W, H), i, 0.4), top, low, 0.80)
