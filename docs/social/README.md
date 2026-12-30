@@ -56,3 +56,8 @@ He made all YouTube videos public at 8 pm and asked for the rest on the other ac
 - Numbers at 9:27 pm: the morning's seven Reels had 5,005 views on Instagram, the 23 new ones 2,660 after an hour or so, and nobody had followed yet.
 
 Helpers: `instagram-edit.js` and `facebook-edit.js` (text and AI label on the finished post), `business-suite-edit.js`, `last_card.py` (the last card without "tap the link below"), `cut.py`. The paths in the two Python files are those of the film chat's workspace.
+
+## 30 December 2026: the cooker
+
+"Cooker ki seeti block ho jaaye?", 27 seconds, Hindi, 3D version, made with another tool ("The Hidden Flaw" series): Instagram `DhkHLzpAlSl`, at the owner's direct wish and before it is on YouTube.
+Posted straight on instagram.com ("Create", 9:16, own cover, AI label already there before sharing), which worked at the first press; Business Suite had lost two Reels the day before. The flat version was not posted.
