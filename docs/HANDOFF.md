@@ -13,6 +13,12 @@ Not done, only with his yes: cutting 0:19 to 1:06 out of the public Chandrayaan-
 over that place", the before-and-after game comes at 0:36 instead of 1:23, a card says "Evidence 2" without a 1; chapters and subtitles after 0:19 move by 47.4 s; a saved cut can probably not be undone).
 The old films with blue text slides behind a photographic thumbnail (Citicorp `pG1rH-9DGyU` and its kind) can't be saved by cutting. They need remaking, or a rest.
 
+## Another place makes videos too: the plugin Video Studio
+
+Since 30 December the owner has a plugin `video-studio` (3.0.0 came from another chat, 3.1.0 from this one on the same day). It holds a strategy agreed that day for the pilot: ten Shorts in two formats, "Spot It" and "The Hidden Flaw",
+half of them in Hindi, no hashtags, one action after the proof, 18:00 IST. Its list of stories (`profiles/fatal-flaws/PILOT.md`) contains the pressure cooker (on Instagram, `DhkHLzpAlSl`) and Tacoma (made here). One story is
+made in one place only: ask before you begin one that is on that list. 3.1.0 knows our films and their secrets (`FILMS.md`) and measures the opening of every plan as our test does.
+
 ## The direction since 28 December: entertainment and science
 
 The owner, 28 December, 11:25 pm: "we should go with entertainment plus science not just science I think this will attract more views for a video should contain best entertaining visuals and animation
