@@ -56,6 +56,8 @@ made in one place only: ask before you begin one that is on that list. 3.1.0 kno
 
 3.5.0 (31 December): the opening in its new order (accident, impact, choice, first real record, experiment; `film.py opening` measures it), the storyteller `teller` / `teller-hi` instead of the draft voice, films in Hindi (`--hindi`), the fifteen recorded sounds, `house/water.py` for floods in one still picture with two Blender scenes to start from. The starter film has the new order and a Hindi version. Panshet is in `made.json`.
 
+3.6.0 (the night to 1 January): TRAP, the owner's formula, behind the opening: tease by 0:13, a turn every 15 to 20 seconds, the big answer in the last third, the next film within 15 seconds. The rule stands in [PHOTO_DOCUMENTARIES.md](PHOTO_DOCUMENTARIES.md). Panshet has no tease and ends on a question for the comments instead of the next film; he was offered to have both changed.
+
 Measured on 30 December: our dam videos did better than 75% of all our videos, space 53%, structures 49%, ships 39%, aircraft 27%; trains, mines, software, chemistry, lifts and roads were never tried. He took all three cards on 30 December ("all three one after the other"), then the same evening: "lets hold next two complete the first one". So Panshet is made, Silkyara and Gotthard are **on hold until he says go**. After one more film without an aircraft: airBaltic A220, both engines off on touchdown, final report TSB A21F0092 of 16 December 2026.
 
 ## The direction since 28 December: entertainment and science

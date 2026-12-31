@@ -197,6 +197,15 @@ also narration should start with the is the accident and what was the impact the
 reconstruction without people, and a real record at most fifteen seconds later. If a photograph exists but isn't free (Sakal and others have pictures of Pune in 1961), Swaroop can ask for it, and it takes the
 reconstruction's place. Shorts open the same way: what happened, what it did by second 5, the question by second 9.
 
+**Behind the opening: TRAP** (the owner, 31 December 2026, 23:58; the accident and its impact stay first). For the next film; Panshet was made before it.
+
+- **Tease**, by 0:13, right behind the impact: one sentence on what he will know if he stays ("By the end, you'll know when the city was warned."). The choice may then come by 0:20.
+- **Rehook**, every 15 to 20 seconds: a contradiction, a clue, a result, a new question. It says something new, or it isn't one.
+- **Answer late:** the big question of the tease in the last third. Small answers on the way, and the experiment by 0:45 as before: that part is measured on our own channel.
+- **Push to the next:** at most 15 seconds behind the answer, one sentence to take home, then the next film by its own accident, on the end screen while it is said. It has to be public. The question for the comments moves to the choice and into the pinned comment.
+
+The plugin (3.6.0) measures it with `TRAP = {"tease": ..., "rehooks": [...], "answer": ..., "next": ...}`; `cinema/opening.py` there is the code to bring over when the next film is made here.
+
 **A flood in one still picture.** `films/panshet/scenes/src/breach.py` and `street.py` render one picture each, and beside it where every pixel lies in the scene and which pixels are water (`wet.py`).
 `board.torrent` draws foam that runs over that shape, half a second to a second a frame, without Blender.
 
