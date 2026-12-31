@@ -4,7 +4,7 @@ import numpy as np
 from ...kit import ends, word
 from ...sound import *  # noqa: F403
 from .score import air, put
-from .score import flow
+from .score import flow, torrent
 from ..tricks.score import HOME, OPEN, bed
 from .score import STEPS_BACK, quiet_room, clunk_, grit, hammering, howling, links, sand, smooth_water, ticks
 
@@ -13,7 +13,10 @@ def build(P, END):
     m = Mix(END)
     a0, a1 = lambda n: P[n][0], lambda n: P[n][1]
     quiet_room(m, END)
-    air(m, 0.0, a1("ask") + 0.1, 0.12, 80, 420, 5)
+    e, n = word("q1", "flood") - 0.25, word("q1", "one") - 0.2
+    torrent(m, 0.0, e + 0.1, 0.40)
+    flow(m, e, n + 0.2, ((0, 0.7), (n - e, 0.8)), 0.28, 7, 0.5)
+    air(m, n, a1("ask") + 0.1, 0.12, 80, 420, 5)
     links(m, word("q1", "closed") - 0.25, 0.14, 3)
     for j, w in enumerate(("closed", "half", "wide")):
         put(m, word("q1", w) - 0.1, 3 + j, 0.40)
@@ -35,4 +38,4 @@ def build(P, END):
     smooth_water(m, a0("howl"), a1("howl"), 0.08, 33)
     bed(m, a0("more"), END - 0.4, 0.24, (HOME, OPEN))
     put(m, word("q6", "half") - 0.1, 12, 0.36)
-    return 0.42 * m.out(room(1.7, 4200))
+    return 0.40 * m.out(room(1.7, 4200))

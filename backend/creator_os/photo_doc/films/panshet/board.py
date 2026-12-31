@@ -401,6 +401,204 @@ def night(n: int, t: float, view: str = "wide") -> np.ndarray:
     return ripple(still(f"{view}{n:02d}"), view, t)
 
 
+# ---------------------------------------------------------------- the flood
+WORLD = (np.float32([1600, 1600, 400]), np.float32([0.5, 0.4, 0.5]))     # how scenes/src/wet.py writes places into colours
+# the water's way from the lake through the gap: metres downstream of the crest, and the height of its surface there
+_FALL = ((-1000, -400, -120, -60, -20, 0, 14, 34, 60, 86, 110, 160, 700), (-5, -5, -5.2, -6.5, -10.5, -14.5, -19.5, -29.5, -39.0, -44.6, -45.6, -46.6, -55))
+
+
+def _streaks(n: int, seed: int, long: float, fine: float) -> np.ndarray:
+    """A tile of foam: noise drawn out along the flow, with every size in it."""
+    r = np.random.default_rng(seed)
+    fy, fx = np.meshgrid(np.fft.fftfreq(n), np.fft.rfftfreq(n), indexing="ij")
+    k = np.hypot(fx, fy * long) * n
+    a = np.fft.irfft2(np.fft.rfft2(r.standard_normal((n, n))) * np.where(k > 2.0, 1 / np.maximum(k, 1e-3) ** fine, 0), s=(n, n))
+    return np.float32(a / a.std())
+
+
+def _breach(x: np.ndarray, d: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """How fast (0 to 1) and how white the water is behind the broken dam: it drifts, is caught, falls, and strikes the valley."""
+    side = np.abs(x - 14)
+    fast = np.clip((d + 30) / 45, 0, 1)
+    white = 1.05 * np.exp(-(((d - 34) / 30) ** 2)) + 1.15 * np.exp(-(((d - 92) / 26) ** 2)) + 0.40 * np.exp(-np.clip(d - 100, 0, None) / 130) * (d > 92)
+    return fast, (white + 0.55 * np.exp(-(((side - 25) / 7) ** 2)) * np.exp(-(((d - 20) / 42) ** 2))) * fast
+
+
+def _street(x: np.ndarray, d: np.ndarray, m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Between the houses it runs everywhere, and foams where it meets a wall."""
+    near = cv2.GaussianBlur(1 - m, (0, 0), 0.007 * max(m.shape)) * m
+    return np.ones_like(x), 0.16 + 1.5 * near
+
+
+# for each scene: how the water runs, its speed in metres a second, how fine its foam is drawn, how much of the grey air lies over what is far
+KINDS = {"breach": (_breach, 17.0, 1.0, 0.0), "street": (_street, 4.2, 5.5, 0.0045)}
+
+
+@lru_cache(maxsize=2)
+def _flood(name: str) -> dict:
+    """What the moving water needs of the still picture: where each of its pixels lies in the valley, how fast it runs there, how white it is."""
+    f = still(name)
+    h, w = f.shape[:2]
+    run, speed, fine, air = KINDS[name.split("_")[0]]
+    at = cv2.imread(str(SCENES / f"{name}_where.png"), cv2.IMREAD_UNCHANGED)[..., ::-1].astype(np.float32) / 65535
+    x, y, _ = cv2.split(cv2.resize((at - WORLD[1]) * WORLD[0], (w, h), interpolation=cv2.INTER_LINEAR))
+    wet = np.float32(cv2.resize(cv2.imread(str(SCENES / f"{name}_wet.jpg"), 0), (w, h), interpolation=cv2.INTER_LINEAR)) / 255
+    d = np.clip(-y, -990, 690)                                           # metres downstream
+    way = d
+    if name.startswith("breach"):                                        # along the slope of the falling water, not along the map
+        g = np.linspace(-1000, 700, 3401)
+        way = np.interp(d, g, np.cumsum(np.hypot(1, np.gradient(np.interp(g, *_FALL), g))) * (g[1] - g[0])).astype(np.float32)
+    if air:
+        c = json.loads((SCENES / f"{name.split('_')[0]}.json").read_text())[name.split("_")[1]]
+        k = np.where(cv2.resize((at.max(2) > 0).astype(np.uint8), (w, h)) > 0, 1 - np.exp(-air * np.hypot(x - c["eye"][0], y - c["eye"][1])), 0)[..., None]
+        f = np.uint8(np.clip(f * (1 - k) + np.float32([190, 186, 180]) * k, 0, 255))
+    fast, white = run(x, d, wet)
+    x0, y0, bw, bh = cv2.boundingRect((wet > 0.03).astype(np.uint8))
+    cut = np.s_[y0 : y0 + bh, x0 : x0 + bw]
+    layers = []
+    for u, v in ((3.4, 2.4), (9.0, 6.0), (18.0, 11.0), (5.0, 16.0)):     # pixels of the tiles for a metre across and along
+        u, v = u * fine, v * fine
+        step = np.maximum(np.hypot(*np.gradient(x * u)), np.hypot(*np.gradient(way * v)))
+        layers.append((u, v, np.float32(np.clip(2.6 - step, 0, 1))[cut]))  # what is finer than the picture's own pixels would only flicker
+    soft = cv2.GaussianBlur(f, (0, 0), 9).astype(np.float32)
+    return dict(f=f, wet=wet[cut][..., None], x=np.float32(x)[cut], way=np.float32(way)[cut], fast=np.float32(fast)[cut], white=np.float32(white)[cut], soft=soft[cut], cut=cut, speed=speed, layers=layers,
+                tiles=(_streaks(1024, 5, 0.42, 1.35), _streaks(1024, 6, 0.60, 1.10)))
+
+
+def _tile(im: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+    return cv2.remap(im, np.float32(u % 1024), np.float32(v % 1024), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+
+
+def torrent(t: float, name: str = "breach_wide") -> np.ndarray:
+    """A picture in which only the water moves, t seconds in. The scene stands still, and the foam is drawn along over the water's real shape: two layers of it at different
+    speeds, lit from the side, and what the flood carries or throws up."""
+    q = _flood(name)
+    cut, X, way, fast, white = q["cut"], q["x"], q["way"], q["fast"], q["white"]
+    a, b = q["tiles"]
+    (u0, v0, k0), (u1, v1, k1), (u2, v2, k2), (u3, v3, k3) = q["layers"]
+    run = q["speed"] * t
+    wob = 1.6 * np.sin(way * 0.09 - 2.1 * t) * fast * (17 / 11 / (u1 / 9 + 6 / 11))
+    U, V = (X + wob) * u1, (way - run) * v1
+    n1, n2 = _tile(a, U, V) * k1, _tile(b, (X - 0.6 * wob) * u2 + 300, (way - 1.25 * run) * v2) * k2
+    n0 = _tile(a, X * u0 + 90, (way - 0.8 * run) * v0) * k0
+    light = n1 - _tile(a, U + 5, V + 7) * k1                             # the slope of the foam towards the light
+    n = 0.62 * n0 + 0.60 * n1 + 0.42 * n2
+    foam = (1 / (1 + np.exp(-(2.6 * n + 4.6 * white - 4.4)))) * np.clip(1.25 * fast - 0.1, 0, 1)
+    base = q["soft"]
+    grey = np.clip(base.mean(2, keepdims=True) / 128, 0.20, 1.25)
+    mud = np.float32([46, 72, 98]) * (0.50 + 0.62 * grey) * (1 + np.clip(0.15 * n0 + 0.24 * light, -0.55, 0.8) * fast)[..., None]
+    snow = np.float32([150, 172, 190]) * (0.52 + 0.45 * grey) * (1 + np.clip(0.17 * light + 0.07 * n2, -0.4, 0.4)[..., None])
+    lap = _tile(b, X * u3, (way - 0.10 * run) * v3) * k3 * (1 - fast)    # small waves on the lake
+    still_ = q["f"][cut].astype(np.float32) * (1 + 0.035 * lap)[..., None]
+    if name.startswith("street"):                                        # slower water keeps the light and the shadows of the houses
+        mud = still_ * (1 + np.clip(0.10 * n0 + 0.17 * light, -0.4, 0.5))[..., None]
+        snow = 0.45 * snow + 0.75 * still_
+    calm = still_ * (1 - fast[..., None]) + mud * fast[..., None]
+    im = calm * (1 - foam[..., None]) + snow * foam[..., None]
+    out = q["f"].copy()
+    raw = q["f"][cut].astype(np.float32)
+    out[cut] = np.clip(raw * (1 - q["wet"]) + im * q["wet"], 0, 255).astype(np.uint8)
+    return spray(out, t, name) if name.startswith("breach") else drifting(out, t, name)
+
+
+@lru_cache(maxsize=4)
+def _camera(name: str) -> dict:
+    kind, view = name.split("_")
+    return {k: np.float64(v) for k, v in json.loads((SCENES / f"{kind}.json").read_text())[view].items()}
+
+
+def _shot(name: str, x: float, y: float, z: float) -> tuple[float, float, float]:
+    """Where a place in the scene is on the still picture, and how many of its pixels a metre is there."""
+    c = _camera(name)
+    v = np.float64([x, y, z]) - c["eye"]
+    h, w = still(name).shape[:2]
+    k = max(w, h) / 36.0 * c["lens"] / max(1.0, float(v @ c["ahead"]))
+    return w / 2 + k * float(v @ c["right"]), h / 2 - k * float(v @ c["up"]), k
+
+
+@lru_cache(maxsize=4)
+def _puff(n: int) -> np.ndarray:
+    y, x = np.mgrid[0:96, 0:96].astype(np.float32) / 47.5 - 1
+    a = np.clip(1 - np.hypot(x, y), 0, 1) ** 1.3
+    return np.float32(a * np.clip(0.55 + 0.42 * cv2.resize(_streaks(64, 40 + n, 1.0, 1.5), (96, 96), interpolation=cv2.INTER_CUBIC), 0, 1.4))
+
+
+_JUMP = np.random.default_rng(23).uniform(0, 1, (170, 6))
+_CLOD = np.random.default_rng(29).uniform(0, 1, (26, 7))
+
+
+def spray(f: np.ndarray, t: float, name: str) -> np.ndarray:
+    """What flies: spray where the water strikes the valley's floor and along the torn walls, and lumps of earth that the walls still lose."""
+    h, w = f.shape[:2]
+    o = np.zeros((h // 2, w // 2), np.float32)
+    for n, (a, b, c, d, e, g_) in enumerate(_JUMP):
+        life = 0.7 + 1.0 * c
+        s = (t / life + d) % 1.0
+        turn = math.floor(t / life + d)
+        a2, b2 = (a + 0.37 * turn) % 1, (b + 0.61 * turn) % 1
+        if n < 110:                                                      # at the foot
+            x, y, z = 14 + 74 * (a2 - 0.5), -78 - 34 * b2 - 9 * s, -45 + (5 + 11 * e) * (1.9 * s - 1.5 * s * s)
+            size, al = 5.0 + 13.0 * s, 0.30 * math.sin(math.pi * s) ** 0.8
+        else:                                                            # along the walls
+            y = -4 - 52 * b2
+            x, z = 14 + (26 if a2 > 0.5 else -26) + 5 * (e - 0.5), float(np.interp(-y, *_FALL)) + 3 + (3 + 5 * e) * (1.8 * s - 1.4 * s * s)
+            y -= 13 * s
+            size, al = 1.6 + 3.6 * s, 0.34 * math.sin(math.pi * s)
+        px, py, k = _shot(name, x, y, z)
+        r = int(size * k / 2)
+        if r < 2 or not (-r < px / 2 < w // 2 + r and -r < py / 2 < h // 2 + r):
+            continue
+        im = cv2.resize(_puff(n % 4), (2 * r, 2 * r), interpolation=cv2.INTER_AREA if r < 48 else cv2.INTER_LINEAR)
+        x0, y0 = int(px / 2) - r, int(py / 2) - r
+        i0, i1, j0, j1 = max(0, y0), min(h // 2, y0 + 2 * r), max(0, x0), min(w // 2, x0 + 2 * r)
+        if i1 > i0 and j1 > j0:
+            o[i0:i1, j0:j1] = 1 - (1 - o[i0:i1, j0:j1]) * (1 - al * im[i0 - y0 : i1 - y0, j0 - x0 : j1 - x0])
+    o = cv2.resize(o, (w, h), interpolation=cv2.INTER_LINEAR)[..., None]
+    f = np.clip(f * (1 - o) + np.float32([196, 206, 213]) * o, 0, 255).astype(np.uint8)
+    for a, b, c, d, e, g_, r_ in _CLOD:
+        life = 1.5 + 0.9 * c
+        s = ((t / life + d) % 1.0) * life
+        turn = math.floor(t / life + d)
+        side = 1 if (a + 0.41 * turn) % 1 > 0.5 else -1
+        y, z = 3 - 34 * ((b + 0.3 * turn) % 1), -1.0 - 6 * e
+        z -= max(0.0, -y - 4) / 1.75
+        x = 14 + side * (33 - 5.5 * s + 4 * g_)
+        z2 = z - 4.9 * s * s
+        if z2 < float(np.interp(-y, *_FALL)) + 0.5:
+            continue
+        px, py, k = _shot(name, x, y - 1.5 * s, z2)
+        r = (0.35 + 1.0 * r_**2) * k
+        turn_ = 6 * c + 5 * s * (g_ - 0.5)
+        pts = [(px + r * z_ * math.cos(j * 0.628 + turn_), py + r * z_ * math.sin(j * 0.628 + turn_)) for j, z_ in enumerate(0.62 + 0.5 * np.abs(np.sin(np.arange(10) * (2.3 + 4 * e) + 9 * c)))]
+        cv2.fillPoly(f, [np.int32(np.round(np.float32(pts) * 8))], (22, 30, 48), cv2.LINE_AA, 3)
+    return f
+
+
+_DRIFT = np.random.default_rng(37).uniform(0, 1, (15, 6))
+
+
+def drifting(f: np.ndarray, t: float, name: str) -> np.ndarray:
+    """Beams, boards and a pot or two that come down the street with the water."""
+    things = []
+    for a, b, c, d, e, g_ in _DRIFT:
+        speed = 3.4 + 1.2 * c
+        run = (64 * d + speed * t) % 64
+        things.append((44 - run, a, b, c, e, g_, int((64 * d + speed * t) // 64)))
+    for y, a, b, c, e, g_, turn in sorted(things, reverse=True):
+        x = 0.4 + 6.6 * ((a + 0.37 * turn) % 1 - 0.5) + 0.25 * math.sin(0.8 * t + 6 * b)
+        px, py, k = _shot(name, x, y, 0.06 + 0.03 * math.sin(2.2 * t + 9 * a))
+        if k < 9:
+            continue
+        long, thick = (1.0 + 2.2 * e), 0.13 + 0.10 * g_
+        q = 3.1 * b + 0.35 * math.sin(0.5 * t + 7 * c)
+        pts = [_shot(name, x + u * long / 2 * math.cos(q) - v * thick * math.sin(q), y + u * long / 2 * math.sin(q) + v * thick * math.cos(q), 0.08)[:2] for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        low = np.float32(pts) + (0, 0.06 * k)
+        col = np.float32([30, 42, 58]) * (0.7 + 0.8 * g_)
+        cv2.fillPoly(f, [np.int32(np.round(low * 8))], tuple(float(z) for z in 0.45 * col), cv2.LINE_AA, 3)
+        cv2.fillPoly(f, [np.int32(np.round(np.float32(pts) * 8))], tuple(float(z) for z in col), cv2.LINE_AA, 3)
+    return f
+
+
 # ---------------------------------------------------------------- the clock
 def hands(f: np.ndarray, x: float, y: float, rx: float, ry: float, h: float) -> None:
     """The time h (hours, 0 to 24) on the clock at (x, y)."""

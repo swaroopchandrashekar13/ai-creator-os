@@ -2,7 +2,7 @@
 from ...kit import ends, word
 from ...sound import *  # noqa: F403
 from .score import put
-from .score import flow
+from .score import flow, torrent
 from ..tricks.score import AWAY, HOME, OPEN, bed
 from .score import STEPS_BACK, quiet_room, rainfall, telephone, ticks
 
@@ -12,7 +12,9 @@ def build(P, END):
     a0, a1 = lambda n: P[n][0], lambda n: P[n][1]
     quiet_room(m, END)
     n = word("q1", "when") - 0.12
-    flow(m, 0.0, n + 0.2, ((0, 0.3), (0.8, 0.9), (n, 1.0)), 0.34, 5, 0.9)
+    f = word("q1", "flood") - 0.25
+    torrent(m, 0.0, f + 0.1, 0.40)
+    flow(m, f, n + 0.2, ((0, 0.7), (n - f, 0.8)), 0.28, 7, 0.5)
     e = ends("q1") - 0.9
     for j in range(3):
         put(m, e + 0.35 * j, 3 + j, 0.38)

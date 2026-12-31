@@ -21,6 +21,7 @@ TAIL = 9.0  # room for YouTube's end screen
 BASED_ON = (p, g, album)
 LAKE, DARK = (1.0, 0.80, 0.42), (0.07, 0.06, 0.05)  # blue, green, red, as everywhere in panel.py
 REBUILT = "Reconstruction: the dam on 11 July 1961"
+FLOODED = "Reconstruction: computer picture by us. We found no free photograph of that day"
 GRAINS = "Simulation by us: a slice of the dam, about 20,000 grains. Simplified, not to scale"
 GATES = "Simulation by us: water under a gate on a chain. Simplified, two-dimensional"
 MODEL = "Reconstruction, simplified: the dam cut open"
@@ -79,24 +80,51 @@ def at(seen, name: str, n: int) -> tuple[float, float]:
     return g.spot(f, *cam, x * f.shape[1], y * f.shape[0])
 
 
-def sinking(T, a, b, i):
+# ---------------------------------------------------------------- what happened, and what it did
+def water(T, a, b, i, name: str, one, two, t0: float = 2.0, wet: float = 0.7, k: float = 0.35) -> np.ndarray:
+    """A picture of the flood with its water moving. The camera trembles a little: the ground does, next to that much water."""
+    f = g.torrent(T - a + t0, name)
+    h, w = f.shape[:2]
+    q = drift(T, a, b, one, two)
+    x, y = 1.6 * math.sin(41 * T) + 1.1 * math.sin(67 * T + 1), 1.4 * math.sin(53 * T + 2)
+    return shoot(g.rain(g.look(f, q[0] * w + x, q[1] * h + y, q[2] * w), T, wet), i, k)
+
+
+def breaks(T, a, b, i):
     ids = ("o1",)
-    n = word("o1", "and") - 0.12
+    f = foot(water(T, a, b, i, "breach_wide", (0.50, 0.50, 0.985), (0.49, 0.49, 0.86)), 460, 0.82)
+    left(f, "12 July 1961", 850, 110, WHITE)                    # both lines stand there from the first picture: many watch without sound
+    left(f, "THE DAM BREAKS", 1010, 160, YELLOW)
+    small(f, FLOODED)
+    return f
+
+
+def impact(T, a, b, i):
+    """The city after it, and then the record: what it says about the houses can be shown, what it says about the people is one word."""
+    ids = ("o2",)
+    n = word("o2", "dead") - 0.35
     if T < n:
-        f, _ = dam(T, a, n, i, (0.50, 0.50, 1.0), (0.47, 0.54, 0.80))
-        f = foot(f, 460, 0.80)
-        m = word("o1", "one") - 0.14
-        left(f, "11 July 1961, 5 a.m.", 890, 100, WHITE, 1.0 if T < a + 0.05 else up(T, a - 0.2))
-        left(f, "THIS DAM IS SINKING" if T < m else "1 CM EVERY MINUTE", 1010, 140, YELLOW, up(T, a) if T < m else up(T, m))
-        small(f, REBUILT)
+        f = foot(water(T, a, n, i, "street_wide", (0.50, 0.50, 0.985), (0.50, 0.52, 0.88), 4.0, 0.9), 420, 0.82)
+        left(f, "In the city below", 846, 100, WHITE, up(T, a))
+        left(f, "5,000 HOMES", 1010, 170, YELLOW, up(T, a + 0.35))
+        small(f, FLOODED)
         return f
-    cam = drift(T, n, b, (900, 1010, 1500), (1400, 770, 2640))
-    f = foot(shoot(photo("satellite", *cam), i), 330, 0.75)
-    k = smooth(n + 0.1, b - 0.35, T)
-    g.flood(f, cam, k, 13)
-    g.place(f, cam, g.DAM, "THE DAM", up(T, n), 10, -66, an="l")
-    g.place(f, cam, g.CITY, "PUNE, ASLEEP", up(T, n + 0.9), -66, 26, an="r")
-    small(f, SKY)
+    f = shoot(p.desk(), i, 0.3)
+    e = word("o2", "unknown") - 0.1
+    dead(f, T, n, n + 0.25, e)
+    write(f, "UNKNOWN", W / 2, 940, 210, YELLOW, up(T, e))
+    small(f, BOOK)
+    return f
+
+
+def day_before(T, a, b, i):
+    ids = ("o3",)
+    f, _ = dam(T, a, b, i, (0.50, 0.50, 1.0), (0.46, 0.55, 0.76))
+    f = foot(f, 460, 0.80)
+    m = word("o3", "sinking") - 0.3
+    left(f, "The day before, 5 a.m.", 866, 100, WHITE, up(T, a))
+    left(f, "1 CM EVERY MINUTE", 1010, 140, YELLOW, up(T, m))
+    small(f, REBUILT)
     return f
 
 
@@ -140,6 +168,26 @@ def choice(T, a, b, i):
     return f
 
 
+# ---------------------------------------------------------------- what the record says about A
+def record(T, a, b, i):
+    ids = ("v1",)
+    e = word("v1", "handbook") - 0.3
+    n = min(word("v1", "bags") - 0.45, e + 0.6)
+    if T < e:
+        f, _ = dam(T, a, b, i, (0.40, 0.52, 0.48), (0.39, 0.51, 0.46))
+        f = dim(f, 0.55)
+        boxes(f)
+        write(f, "Keep your answer.", W / 2, 520, 150, WHITE, up(T, a))
+        small(f, REBUILT)
+        return f
+    f = shoot(p.desk(), i, 0.3)
+    left(f, "The handbook of dam failures", 150, 110, WHITE, up(T, e))
+    t, m = word("v1", "bags") - 0.1, word("v1", "avail") - 0.35
+    slip("bags").on(f, W / 2, 586 - 34 * (T - e) / (b - e), [(0, p.ease(t, t + 0.7, T)), (2, p.ease(m, m + 0.5, T), 0.27, 1.0)], up(T, n))
+    small(f, BOOK)
+    return f
+
+
 # ---------------------------------------------------------------- the dam of grains
 def model(name: str, T, a, b, i, one, two, k=0.40):
     """The dam cut open, with a camera from one to two (in parts of the picture)."""
@@ -167,7 +215,7 @@ def inside(T, a, b, i):
         f, seen = model("whole", T, a, n, i, (0.50, 0.50, 1.0), (0.52, 0.60, 0.62))
         f = foot(f, 330, 0.75)
         m = word("e1", "inside") - 0.2
-        left(f, "Keep your answer." if T < m else "Let’s look inside.", 985, 120, WHITE if T < m else YELLOW, up(T, a) if T < m else up(T, m))
+        left(f, "Is that true?" if T < m else "Let’s look inside.", 985, 120, WHITE if T < m else YELLOW, up(T, a) if T < m else up(T, m))
         small(f, MODEL)
         return f
     q = drift(T, n, b, (960, 380, 560), (960, 540, 1920))
@@ -320,16 +368,27 @@ def howl(T, a, b, i):
 
 
 # ---------------------------------------------------------------- not finished
-def unfinished(T, a, b, i):
-    ids = ("u1",)
-    n, m = word("u1", "bridge") - 0.35, word("u1", "whole") - 0.25
+def tragic(T, a, b, i):
+    ids = ("w1",)
+    n = word("w1", "tragic") - 1.5
     if T < n:
         f, seen = model("gate", T, a, n, i, (0.50, 0.66, 0.52), (0.50, 0.70, 0.42))
         f = foot(f, 330, 0.78)
-        left(f, "Left open: 60 cm", 985, 130, YELLOW, up(T, a))
+        left(f, "Left open: 60 cm", 985, 130, YELLOW, up(T, word("w1", "sixty") - 0.25))
         small(f, MODEL)
-    elif T < m:
-        f, seen = model("bridge", T, n, m, i, (0.50, 0.50, 1.0), (0.46, 0.50, 0.80))
+        return f
+    f = shoot(p.desk(), i, 0.3)
+    m = word("w1", "tragic") - 0.1
+    slip("tragic").on(f, W / 2, 540, [(1, p.ease(n + 0.3, n + 0.8, T)), (2, p.ease(m, m + 0.6, T), 0.49, 1.0)], up(T, n))
+    small(f, BOOK)
+    return f
+
+
+def unfinished(T, a, b, i):
+    ids = ("u1",)
+    m = word("u1", "whole") - 0.25
+    if T < m:
+        f, seen = model("bridge", T, a, m, i, (0.50, 0.50, 1.0), (0.46, 0.50, 0.80))
         f = foot(f, 330, 0.78)
         x, y = on(seen, "bridge_end")
         u, v = on(seen, "tower_door")
@@ -537,6 +596,11 @@ def later(T, a, b, i):
 def over(T, a, b, i):
     ids = ("d1",)
     n = word("d1", "water") - 0.15
+    if T > n + 1.5:                                             # out of the experiment, into the morning it happened
+        f = foot(water(T, n + 1.5, b, i, "breach_wide", (0.50, 0.50, 0.92), (0.49, 0.47, 0.74), 12.0), 330, 0.75)
+        left(f, "12 July 1961, 6:30 a.m.", 985, 130, WHITE)
+        small(f, FLOODED)
+        return f
     s = g.RUNS["alone"]["over"] - 3 + between(T, ((a, 0), (n, 2.0), (b, 32)))
     f = foot(slice_("alone", s, drift(T, a, b, (960, 560, 1500), (960, 600, 1200)), i), 330, 0.75)
     left(f, "12 July 1961, 6:30 a.m.", 985, 130, WHITE, up(T, a))
@@ -545,6 +609,8 @@ def over(T, a, b, i):
 
 
 SLIPS = {
+    "bags": ("report", [[(3, 0, 3)], [(3, 4, 6)], [(3, 7, 10)]], 120, 1500),
+    "tragic": ("tragic", [[(1, 6, 12)], [(2, 0, 6)], [(2, 7, 11)]], 96, 1600),
     "thanks": ("speech", [[(10, 2, 6)], [(11, 0, 5)], [(12, 0, 5)], [(13, 0, 7)], [(14, 0, 7)]], 78, 1500),
     "night": ("speech", [[(15, 0, 6)], [(16, 0, 7)], [(17, 0, 6)], [(18, 0, 4)]], 88, 1500),
     "none": ("answer", [[(2, 6, 6), (3, 0, 3)], [(3, 4, 5), (4, 0, 5)], [(5, 0, 6)], [(6, 0, 5)], [(6, 6, 6), (7, 0, 1)]], 92, 1600),
@@ -569,11 +635,11 @@ def thanked(T, a, b, i):
     if T < n:
         left(f, "But it was morning.", 150, 110, WHITE, up(T, a))
         t = word("d2", "thanked") - 0.1
-        slip("thanks").on(f, W / 2, 590, [(0, p.ease(t, t + 0.6, T)), (1, p.ease(t + 0.5, t + 0.9, T), 0.0, 0.33), (4, p.ease(t + 1.3, t + 2.1, T))], up(T, word("d2", "city") - 0.4))
+        slip("thanks").on(f, W / 2, 604 - 28 * (T - a) / (n - a), [(0, p.ease(t, t + 0.6, T)), (1, p.ease(t + 0.5, t + 0.9, T), 0.0, 0.33), (4, p.ease(t + 1.3, t + 2.1, T))], up(T, word("d2", "city") - 0.4))
     else:
         left(f, "And if it had been at night?", 150, 110, WHITE, up(T, n))
         t = word("d2", "nobody") - 0.1
-        slip("night").on(f, W / 2, 590, [(1, p.ease(t, t + 0.7, T), 0.17, 1.0), (2, p.ease(t + 0.6, t + 1.2, T)), (3, p.ease(t + 1.1, t + 1.6, T))], up(T, n))
+        slip("night").on(f, W / 2, 604 - 28 * (T - n) / (b - n), [(1, p.ease(t, t + 0.7, T), 0.17, 1.0), (2, p.ease(t + 0.6, t + 1.2, T)), (3, p.ease(t + 1.1, t + 1.6, T))], up(T, n))
     small(f, HOUSE + "28 August 1961. Mr Goray, member for Poona")
     return f
 
@@ -798,8 +864,8 @@ def family(T, a, b, i):
 
 
 SHOTS = [
-    ("o1", 0.08, sinking), ("c1", 0.15, choice), ("e1", 0.20, inside), ("e2", 0.12, falls), ("h1", 0.25, chains), ("h2", 0.15, three), ("h3", 0.12, half), ("h4", 0.12, why),
-    ("h5", 0.25, howl), ("u1", 0.25, unfinished), ("u2", 0.20, rained), ("k1", 0.20, cracks), ("m1", 0.25, fast), ("m2", 0.12, hour), ("n1", 0.12, held), ("n2", 0.20, bags),
+    ("o1", 0.08, breaks), ("o2", 0.10, impact), ("o3", 0.15, day_before), ("c1", 0.15, choice), ("v1", 0.20, record), ("e1", 0.20, inside), ("e2", 0.12, falls), ("h1", 0.25, chains), ("h2", 0.15, three), ("h3", 0.12, half), ("h4", 0.12, why),
+    ("h5", 0.25, howl), ("w1", 0.25, tragic), ("u1", 0.20, unfinished), ("u2", 0.20, rained), ("k1", 0.20, cracks), ("m1", 0.25, fast), ("m2", 0.12, hour), ("n1", 0.12, held), ("n2", 0.20, bags),
     ("b1", 0.25, race), ("b2", 0.15, later), ("d1", 0.15, over), ("d2", 0.25, thanked), ("d3", 0.15, right), ("r1", 0.30, asked), ("r2", 0.15, none), ("r3", 0.15, rang),
     ("r4", 0.15, warning), ("s1", 0.25, wall), ("s2", 0.12, broke), ("t1", 0.30, unknown), ("p1", 0.40, saved), ("l1", 0.30, both), ("l2", 0.25, lesson), ("y1", 0.30, family),
 ]

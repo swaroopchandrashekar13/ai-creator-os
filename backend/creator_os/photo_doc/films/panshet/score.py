@@ -114,6 +114,18 @@ def flow(m, a, b, shape, k, seed=70, deep=0.6):
         under(m, real("wind", L, 28, 150, seed + 1), a, 1.3 * deep * k, points, 0.25)
 
 
+def torrent(m, a, b, k=0.42):
+    """A lake that runs out: the sea at its loudest, its weight, and somewhere in it earth that comes down."""
+    if b - a < 0.3:
+        return
+    flow(m, a, b, ((0, 0.7), (0.25, 1), (b - a - 0.1, 0.9)), k, 3, 1.0)
+    flow(m, a, b, ((0, 0.5), (0.3, 1), (b - a - 0.1, 0.9)), 0.5 * k, 91, 0.0)
+    t = a + 0.7
+    while t < b - 0.4:
+        clunk_(m, t, 0.55 * k, 48 + 7 * (int(t * 3) % 3), int(10 * t) % 97, 0.4)
+        t += 1.3
+
+
 def hammering(m, a, b, t0, k=0.42):
     """The water behind the half-open gate: it swells and drops with the pressure on the roof that the simulation found, and its strongest peaks are blows."""
     if b - a < 0.15:
@@ -175,18 +187,26 @@ def build(P, END):
     a0, a1 = lambda n: P[n][0], lambda n: P[n][1]
     quiet_room(m, END)
     alone, bags = g.RUNS["alone"], g.RUNS["bags"]
-    # on the dam
-    cut = word("o1", "and") - 0.12
-    rainfall(m, 0.0, cut + 0.1, 0.24)
-    m.add(at_level(once("thunder", 0, 5, 25, 700, 2.0), 0.34), 0.05, 1, wet=0.25)
-    bed(m, 0.1, a1("choice") - 0.2, 0.24, (HOME, OPEN, HOME))
-    sand(m, 0.3, cut, ((0, 0), (0.6, 0.7), (cut - 0.6, 0.5)), 0.09, 5)
-    air(m, cut - 0.1, a1("sinking") + 0.15, 0.16, 80, 420, 5)
+    # the dam goes, the flood in the city, and one word
+    torrent(m, a0("breaks"), a1("breaks") + 0.12, 0.32)
+    m.add(at_level(once("thunder", 0, 5, 25, 420, 2.0), 0.44), 0.02, 1, wet=0.25)
+    cut = word("o2", "dead") - 0.35
+    flow(m, a0("impact") - 0.1, cut + 0.25, ((0, 0.6), (0.4, 0.8), (cut - a0("impact"), 0.7)), 0.20, 7, 0.5)
+    rainfall(m, a0("impact") - 0.1, cut + 0.2, 0.18, 8)
+    put(m, word("o2", "unknown") - 0.05, 0, 0.50)               # and nothing else under this word
+    rainfall(m, a0("day_before") - 0.1, a1("day_before") + 0.1, 0.20)
+    sand(m, a0("day_before"), a1("day_before"), ((0, 0), (0.6, 0.7), (1.6, 0.6)), 0.10, 5)
+    bed(m, a0("day_before"), a1("choice") - 0.2, 0.22, (HOME, OPEN))
     rainfall(m, a0("choice") - 0.1, a1("choice") + 0.15, 0.20, 6)
     for j, w in enumerate(("fight", "wake")):
         put(m, word("c1", w) - 0.45, 3 + j, 0.42)
     e = ends("c1") + 0.1
     ticks(m, e, a1("choice") - 0.2)
+    # what the record says about A
+    put(m, a0("record") + 0.05, 5, 0.32)
+    air(m, a0("record") - 0.1, a1("record") + 0.1, 0.10, 90, 420, 6)
+    for j, q in enumerate((0.0, 0.55, 0.95)):                   # bags that land, far away
+        clunk_(m, word("v1", "bags") + q, 0.20, 74 + 8 * j, 60 + j, -0.3 + 0.3 * j)
     # the dam of grains
     n = word("e1", "out") - 0.25
     sand(m, n, a1("inside"), ((0, 0.6), (1.2, 0.15), (2.0, 0.05)), 0.10, 9)
@@ -220,6 +240,9 @@ def build(P, END):
     m.add(at_level(relay(4, 500, 3000), 0.22), q - 0.02, 1, 0, 0.2)
     smooth_water(m, q, a1("howl") + 0.05, 0.10, 35)
     # not finished
+    links(m, a0("tragic") + 0.3, 0.14, 7)
+    air(m, a0("tragic") - 0.1, a1("tragic") + 0.1, 0.13, 90, 480, 21)
+    put(m, word("w1", "tragic") - 0.1, 12, 0.42)
     bed(m, a0("unfinished"), a1("cracks") - 0.2, 0.22, (HOME, AWAY, OPEN))
     air(m, a0("unfinished") - 0.1, a1("unfinished") + 0.2, 0.15, 90, 520, 23)
     links(m, a0("unfinished") + 0.5, 0.08, 9)
@@ -261,7 +284,8 @@ def build(P, END):
     put(m, word("b2", "look") - 0.2, 21, 0.46)
     n = word("d1", "water") - 0.15
     air(m, a0("over") - 0.1, a1("over"), 0.12, 90, 420, 47)
-    flow(m, n, a1("over") + 0.35, ((0, 0), (0.6, 0.6), (1.6, 1), (a1("over") - n - 0.1, 0.8)), 0.44, 49, 1.0)
+    flow(m, n, n + 1.65, ((0, 0), (0.6, 0.6), (1.5, 1)), 0.40, 49, 1.0)
+    torrent(m, n + 1.5, a1("over") + 0.35, 0.44)
     # morning
     bed(m, a0("thanked") + 0.1, a1("thanked"), 0.25, (HOME, OPEN))
     rainfall(m, a0("right"), a1("right") + 0.1, 0.14, 53)
@@ -299,4 +323,4 @@ def build(P, END):
     rainfall(m, a0("lesson") - 0.1, a1("lesson") + 0.2, 0.13, 65)
     bed(m, a0("lesson"), a1("lesson") - 0.1, 0.24, (AWAY, OPEN))
     bed(m, a0("family") + 0.2, END - 0.6, 0.25, (HOME, OPEN, UP, HOME))
-    return 0.80 * m.out(room(1.7, 4200))
+    return 0.69 * m.out(room(1.7, 4200))

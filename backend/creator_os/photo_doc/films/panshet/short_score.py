@@ -5,7 +5,7 @@ from ...kit import ends, word
 from ...recorded import once
 from ...sound import *  # noqa: F403
 from .score import put
-from .score import flow
+from .score import flow, torrent
 from ..tricks.score import HOME, OPEN, at_level, bed
 from . import board as g
 from .score import STEPS_BACK, quiet_room, clunk_, rainfall, sand, ticks
@@ -16,8 +16,9 @@ def build(P, END):
     m = Mix(END)
     a0, a1 = lambda n: P[n][0], lambda n: P[n][1]
     quiet_room(m, END)
-    n = word("q1", "the") - 0.12
-    put(m, 0.05, 3, 0.34)
+    e, n = word("q1", "flood") - 0.25, word("q1", "day") - 0.25
+    torrent(m, 0.0, e + 0.1, 0.40)
+    flow(m, e, n + 0.2, ((0, 0.7), (n - e, 0.8)), 0.28, 7, 0.5)
     rainfall(m, n - 0.1, a1("bags") + 0.1, 0.22)
     m.add(at_level(once("thunder", 0, 4, 25, 700, 2.0), 0.30), n, 1, wet=0.2)
     for j, w in enumerate(("yes", "no")):

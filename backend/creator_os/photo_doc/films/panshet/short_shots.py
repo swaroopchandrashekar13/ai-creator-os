@@ -10,7 +10,7 @@ from ..keybridge import tall as before
 from ..tricks import panel as p
 from . import board as g
 from . import tall
-from .tall import GRAINS, NIGHT, RADIO, RED, SKY, TOP, WHITE, YELLOW, H, W, bar, big, choices, dam, ease, film, first, mix, room, smooth, two, under, write
+from .tall import GRAINS, NIGHT, RADIO, RED, TOP, WHITE, YELLOW, H, W, bar, big, choices, dam, ease, film, flood, mix, room, smooth, two, under, write
 
 BASED_ON = (p, g, tall, upright, before, album)
 TAIL = 1.4
@@ -18,24 +18,41 @@ TAIL = 1.4
 
 def city(T, a, b, i):
     ids = ("q1",)
-    n = word("q1", "the") - 0.12
+    e, n = word("q1", "flood") - 0.25, word("q1", "day") - 0.25
+    if T < e:
+        f = flood(T, a, e, i, "breach_tall", (0.50, 0.50, 0.98), (0.49, 0.49, 0.88))
+        write(f, "THIS DAM BROKE", W / 2, TOP + 20, 150, YELLOW)
+        return f
     if T < n:
-        f = first("satellite", mix((2050, 480, 560), (2010, 520, 480), smooth(a - 0.5, n + 0.5, T)), i, SKY)
-        write(f, "THIS CITY", W / 2, TOP - 20, 170, WHITE)
-        write(f, "HAD ONE HOUR", W / 2, TOP + 130, 160, YELLOW)
+        f = flood(T, e, n, i, "street_tall", (0.50, 0.50, 0.98), (0.50, 0.51, 0.88), 4.0)
+        big(f, T, word("q1", "five") - 0.2, "5,000 HOMES", TOP + 20, 170, YELLOW)
         return f
     f = dam(T, i, mix((0.50, 0.50, 1.0), (0.46, 0.55, 0.78), smooth(n, b, T)))
-    big(f, T, n, "THE DAM IS SINKING", TOP - 20, 126)
-    big(f, T, word("q1", "almost") - 0.1, "1 CM", TOP + 170, 230, YELLOW)
-    big(f, T, word("q1", "every") - 0.1, "every minute", TOP + 290, 120, YELLOW)
+    big(f, T, n, "THE DAY BEFORE", TOP - 20, 140)
+    big(f, T, word("q1", "almost") - 0.1, "1 CM", TOP + 200, 230, YELLOW)
+    big(f, T, word("q1", "every") - 0.1, "every minute", TOP + 325, 120, YELLOW)
     under(f, NIGHT, y=1620)
     return f
+
+
+PAGE = "Real page: R. B. Jansen, US Interior Department, 1980"
+
+
+@g.lru_cache(maxsize=1)
+def slip() -> g.Excerpt:
+    return g.Excerpt("report", [[(3, 0, 1)], [(3, 2, 3)], [(3, 4, 6)]], 116, most=960)
 
 
 def bags(T, a, b, i):
     ids = ("q2",)
     f = dam(T, i, mix((0.46, 0.55, 0.78), (0.44, 0.58, 0.62), smooth(a, b, T)), 700, 900, 0.86)
     big(f, T, -9, "Bags of earth", TOP - 20, 140)
+    n, m = word("q2", "bags") - 0.2, word("q2", "does") - 0.15
+    if T < m:                                                   # the real record, as far as it doesn't give the answer away
+        slip().on(f, W / 2, 900, [(0, ease(n + 0.3, n + 0.9, T)), (1, ease(n + 0.9, n + 1.4, T))], ease(a, a + 0.16, T))
+        under(f, PAGE, y=1575)
+        under(f, NIGHT, y=1620)
+        return f
     big(f, T, word("q2", "does") - 0.1, "DOES THAT HELP?", TOP + 130, 146, YELLOW)
     choices(f, T, (word("q2", "yes") - 0.1, word("q2", "no") - 0.1), ("Yes, it does", "No, too late"), 1160)
     bar(f, T, ends("q2") + 0.1, b - 0.05, 1530, 440)

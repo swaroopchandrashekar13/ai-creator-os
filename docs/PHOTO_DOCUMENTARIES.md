@@ -182,6 +182,26 @@ while something happens.
 
 ## The first 90 seconds
 
+**The order of every opening, the owner's rule since 31 December 2026:** "opening should start with good relevant picture what is the accident and what is the impact that will hold the audience till the end and
+also narration should start with the is the accident and what was the impact then start with the real evidences and video".
+
+| When | What | In the Panshet film |
+|---|---|---|
+| 0:00 | The accident: its strongest picture, moving, with its words on it from the first frame | the dam torn open; "On the twelfth of July, 1961, the dam above Pune broke." |
+| by 0:08 | The impact: one picture, one number, one thing that stays open | a flooded street, 5,000 homes; the dead: "Unknown" (the real line of the handbook) |
+| by 0:17 | The choice: back to the moment before, the viewer stands there | "The day before, you're standing on that dam. A or B?" |
+| right after | The first real record, with its source | "Earth-filled bags were dumped ... to no avail" |
+| by 0:45 | What the start promised | the dam of 20,000 grains |
+
+`OPENING` names the four lines (event, impact, task, payoff) and a test measures them. Which picture opens a film: real film or a real photograph of the accident that may be used; if none is free, a labelled
+reconstruction without people, and a real record at most fifteen seconds later. If a photograph exists but isn't free (Sakal and others have pictures of Pune in 1961), Swaroop can ask for it, and it takes the
+reconstruction's place. Shorts open the same way: what happened, what it did by second 5, the question by second 9.
+
+**A flood in one still picture.** `films/panshet/scenes/src/breach.py` and `street.py` render one picture each, and beside it where every pixel lies in the scene and which pixels are water (`wet.py`).
+`board.torrent` draws foam that runs over that shape, half a second to a second a frame, without Blender.
+
+What was known before:
+
 From YouTube's own curve of the Chandrayaan-2 film, 27 to 30 December 2026: 97 % at the start, 66 % at 0:30, 50 % at 0:50, 33 % at 1:40, and then flat to the end. The curve moves in steps of 3.3
 points, so it rests on about 30 viewers. That is few, but the falls sit on sentences:
 
@@ -196,7 +216,7 @@ The first sentence had asked "Can you see it?", and the viewer could try it only
 1. **The first picture is the thumbnail's promise, the first sentence is the title's.** Citicorp's thumbnail is a photograph ("NO COLUMN HERE"). Its first 38 seconds are blue slides with text, and
    the columns come at 0:37. Average view: 21 seconds (about 12 viewers).
 2. **One question, not a list,** and no sentence about the film itself ("here's the evidence, one piece at a time").
-3. **Something to do by 0:15, and what the start promised by 0:45.** `OPENING` in the film's `script.py` names both lines, and a test measures them.
+3. **Something to do by 0:15 (0:17 where the accident and its impact come first), and what the start promised by 0:45.** `OPENING` in the film's `script.py` names both lines, and a test measures them.
 4. **No background before that.** Who, when, where, what it was built for: later, when the viewer already wants to know, or never.
 5. **After that, something new every 15 to 20 seconds until 1:30:** a result, a turn, a new thing to try.
 6. **One thing stays open to the end.** In the Tacoma film: "five days earlier, a professor had found the cure".
@@ -245,7 +265,7 @@ is shown now it could not tell which one is better.
 5. No effect may hide a word. The mix pushes everything 10 dB under the voice while he speaks (`make_room` in `sound.py`). In the pauses
    the rest stays about 20 dB under him; `--check` measures it, and the end of `score.py` is the place to turn it down.
 6. No empty board and no chart for more than about half a minute: cut to a photograph.
-7. The viewer is the investigator. He gets one question and something to do in the first 15 seconds, and what the film promised within 45 (see "The first 90 seconds").
+7. The viewer is the investigator. He sees what happened and what it did, gets one question and something to do within 17 seconds, and what the film promised within 45 (see "The first 90 seconds").
    Evidence comes with its source, he decides, and the film answers every question it opened. Until 30 December 2026 this rule asked for two or three questions at the start.
 8. One lesson at the end that is useful outside the disaster, and only one.
 9. Nothing in the sound scratches, sweeps or hits. Sounds come from things on the screen; music is one quiet chord or nothing. A

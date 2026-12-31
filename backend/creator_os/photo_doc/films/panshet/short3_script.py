@@ -11,7 +11,7 @@ DIRECTION = {"q1": "serious", "q2": "firmly", "q3": "calm", "q4": "serious", "q5
 LEAD = 0.05
 VOTE = 3.2
 LINES = [
-    *passage(Line("q1", "At half past six in the morning, the dam above this city broke. When did the city's radio station hear about it?", VOTE)),
+    *passage(Line("q1", "At half past six in the morning, this dam broke. The flood wrecked five thousand homes. When did the city's radio station hear about it?", VOTE, "At half past six in the morning, this dam broke. The flood wrecked about 5,000 homes. When did the city’s radio station hear about it?")),
     *passage(
         Line("q2", "At ten past ten. Almost four hours later.", 0.6, "At 10:10. Almost four hours later."),
         Line("q3", "And only because somebody rang up. The river was rising.", 0.6),

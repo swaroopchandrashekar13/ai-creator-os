@@ -12,8 +12,8 @@ LEAD = 0.05
 VOTE = 3.0
 LINES = [
     *passage(
-        Line("q1", "This city had one hour. The dam above it was sinking, almost a centimetre every minute.", 0.35),
-        Line("q2", "So people threw bags of earth into the hole. Does that help? Yes, or no?", VOTE),
+        Line("q1", "This dam broke, and the flood wrecked five thousand homes. The day before, it was sinking, almost a centimetre every minute.", 0.3, "This dam broke, and the flood wrecked about 5,000 homes. The day before, it was sinking, almost a centimetre every minute."),
+        Line("q2", "People threw bags of earth into the hole. Does that help? Yes, or no?", VOTE),
     ),
     *passage(
         Line("q3", "We built the dam twice. Nobody touches the first one. Into the second one, we throw bags.", 3.0),

@@ -161,7 +161,9 @@ def fingerprint(film: Film, tl: dict, shot: Shot) -> str:
         from . import hindi
 
         words = film.module_of("hindi")
-        code = [*code, "hi", words.SHOWN, words.PATTERNS, [inspect.getsource(x) for x in (hindi.Words, hindi._sprite, hindi._fitting, hindi._width)]]
+        seen = json.dumps(code, ensure_ascii=False, default=str)
+        shown = {a: b for a, b in words.SHOWN.items() if a in seen}  # a new word draws only the shots again that show it
+        code = [*code, "hi", shown, words.PATTERNS, [inspect.getsource(x) for x in (hindi.Words, hindi._sprite, hindi._fitting, hindi._width)]]
     return digest(code, inspect.getsource(kit), cues, shot.frames, kit.W, kit.H)
 
 

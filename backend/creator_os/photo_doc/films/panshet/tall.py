@@ -22,8 +22,19 @@ MODEL = "Reconstruction, simplified: the gate on its chains"
 RADIO = "Reconstruction: a radio of about 1960"
 
 
+def flood(T: float, a: float, b: float, i: int, name: str, one, two, t0: float = 2.0) -> np.ndarray:
+    """How each Short begins since 31 December 2026: what happened, then what it did, with the water moving. The real pictures come right behind it."""
+    f = g.torrent(T - a + t0, name)
+    h, w = f.shape[:2]
+    q = mix(one, two, min(1.0, max(0.0, (T - a) / max(0.1, b - a))))
+    f = g.look(f, q[0] * w + 1.3 * float(np.sin(41 * T)), q[1] * h + 1.3 * float(np.sin(53 * T + 2)), q[2] * w, W, H)
+    f = shades(p.film(g.rain(f, T, 0.7), i, 0.35), 620, 460, 0.80)
+    under(f, NIGHT, y=1620)
+    return f
+
+
 def first(name: str, cam, i: int, source: str, way: float = 0.0) -> np.ndarray:
-    """The first second of a Short: a real picture over the whole frame."""
+    """A real picture over the whole frame."""
     f = g.photo(name, *cam)
     if way > 0:
         g.flood(f, cam, way, 13)

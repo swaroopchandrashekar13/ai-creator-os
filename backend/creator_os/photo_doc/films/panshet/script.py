@@ -1,5 +1,8 @@
 """The Panshet dam above Pune, 11 and 12 July 1961: the viewer stands on a dam that sinks a centimetre a minute, and has to choose. Fight for it, or wake the city.
 
+It opens the way the owner asked for on 31 December 2026: what the accident was, what it did, then the choice, then the real pages and the experiment. That the dam breaks is no
+secret any more. What stays open is whether the fight was worth anything (the handbook says "to no avail"), and who was never told.
+
 Both choices are tested. The first one with a dam made of grains, the second one with the record: when did the radio station in the city hear of it? The film's turn is that
 the hopeless fight was worth more than anybody thought, and that nobody told the city what it had won.
 
@@ -21,26 +24,32 @@ around have no source that could be opened. That nobody in the city knew anythin
 
 from ...narration import Line, passage
 
-SUMMARY = """At five in the morning of 11 July 1961, the Panshet dam above Pune was sinking by almost a centimetre a minute, and there were sixty centimetres left. You are standing on it. Do you fight for the dam, or do you wake the city?
+SUMMARY = """On 12 July 1961 the Panshet dam above Pune broke. The flood wrecked about 5,000 homes, and the record has no number for the dead, only the word “unknown”. The morning before, the dam was sinking by almost a centimetre a minute, and there were sixty centimetres left. You are standing on it. Do you fight for the dam, or do you wake the city?
 
 We built the dam again, out of 20,000 grains, and tried it. And we looked up when the city's radio station heard about the danger."""
-DRAWN = "The dam of sand is a simulation made for this film: about 20,000 grains that fall, roll and rub against each other. Where the top sinks is worked out, not drawn. The three gates are a simulation of flowing water. Both are simplified and not to scale. The dam at night, the gate tower and the radio are computer reconstructions, and the film says so. The narration is a synthetic voice. No free photograph of the dam or the flood of 1961 could be found: the photographs show the same places today, with their dates, and Pune about a hundred years ago. The documents are real. Rain, thunder, wind, water and the clock are recordings from freesound.org (CC0)."
-CHAPTERS = {"o1": "Sixty centimetres", "e1": "A dam of 20,000 grains", "h1": "Three gates", "u1": "Not finished", "m1": "One hour left", "b1": "The bags", "r1": "The radio", "s1": "The old wall", "l1": "A or B?"}
+DRAWN = "The broken dam, the flooded street, the dam at night, the gate tower and the radio are computer reconstructions, and the film says so each time. We found no free photograph of the dam or the flood of 1961. The street is no real street: it stands for the 5,000 homes. The dam of sand (about 20,000 grains) and the gates are simulations: what happens is worked out, not drawn; simplified, not to scale. The photographs show the same places today, with their dates, and Pune about a hundred years ago. The documents are real. The narration is a synthetic voice. Rain, thunder, wind, water and the clock are recordings from freesound.org (CC0)."
+CHAPTERS = {"o1": "The dam breaks", "e1": "A dam of 20,000 grains", "h1": "Three gates", "w1": "A tragic error", "m1": "One hour left", "b1": "The bags", "r1": "The radio", "s1": "The old wall", "l1": "A or B?"}
 NARRATOR = "teller"
-DIRECTION = {"o1": "serious", "c1": "intrigued", "e1": "warmly", "g1": "quietly", "h1": "intrigued", "h3": "firmly", "h5": "friendly", "u1": "calm", "k1": "serious", "m1": "serious", "n1": "warmly",
+DIRECTION = {"o1": "serious", "o3": "quietly", "c1": "intrigued", "v1": "calm", "e1": "warmly", "g1": "quietly", "h1": "intrigued", "h3": "firmly", "h5": "friendly", "w1": "serious", "u1": "calm", "k1": "serious", "m1": "serious", "n1": "warmly",
              "b1": "intrigued", "d1": "serious", "d2": "calm", "r1": "serious", "r3": "quietly", "s1": "calm", "t1": "sad", "p1": "warmly", "l1": "thoughtfully", "l2": "firmly", "y1": "friendly"}
 ACTS = ("m1", "r1")
 LEAD = 0.08
 VOTE = 3.5
-OPENING = {"task": "c1", "payoff": "e2"}
+OPENING = {"event": "o1", "impact": "o2", "task": "c1", "payoff": "e2"}
 LINES = [
     *passage(
-        Line("o1", "This dam is sinking, almost one centimetre every minute. And the city below it is asleep.", 0.35),
-        Line("c1", "You're standing on it. There are sixty centimetres left. A, you fight for the dam. Or B, you go and wake the city.", VOTE, "You’re standing on it. There are 60 centimetres left. A: you fight for the dam. Or B: you go and wake the city."),
+        Line("o1", "On the twelfth of July, 1961, the dam above Pune broke.", 0.2, "On the 12th of July, 1961, the dam above Pune broke."),
+        Line("o2", "The flood wrecked about five thousand homes. And the dead? The record has one word. Unknown.", 0.4, "The flood wrecked about 5,000 homes. And the dead? The record has one word: unknown."),
+        Line("o3", "The day before, you're standing on that dam, and it's sinking.", 0.2, "The day before, you’re standing on that dam, and it’s sinking."),
+        Line("c1", "There are sixty centimetres left. A, you fight for the dam. Or B, you go and wake the city.", VOTE, "There are 60 centimetres left. A: you fight for the dam. Or B: you go and wake the city."),
+    ),
+    # ---------------------------------------------------------------- what the record says about A
+    *passage(
+        Line("v1", "Keep your answer. The handbook of dam failures has one too. Bags of earth were thrown in, it says, but to no avail.", 0.5),
     ),
     # ---------------------------------------------------------------- the experiment
     *passage(
-        Line("e1", "Keep your answer. First, let's look inside. We built this dam again, out of twenty thousand grains, with the tunnel that runs under it.", 0.3, "Keep your answer. First, let’s look inside. We built this dam again, out of 20,000 grains, with the tunnel that runs under it."),
+        Line("e1", "Is that true? Let's look inside. We built this dam again, out of twenty thousand grains, with the tunnel that runs under it.", 0.3, "Is that true? Let’s look inside. We built this dam again, out of 20,000 grains, with the tunnel that runs under it."),
         Line("e2", "Now a stone falls out of the tunnel's roof.", 7.0),
         Line("g1", "It's an hourglass. The sand runs out below, the top goes down, and behind it, the lake is waiting.", 0.8),
     ),
@@ -54,7 +63,8 @@ LINES = [
     ),
     # ---------------------------------------------------------------- not finished
     *passage(
-        Line("u1", "The gates hung at sixty centimetres. And the bridge to them was only half built. The whole dam was nearly finished, when the monsoon came early.", 0.5, "The gates hung at 60 centimetres. And the bridge to them was only half built. The whole dam was nearly finished, when the monsoon came early."),
+        Line("w1", "On the real dam, the gates hung at sixty centimetres. The handbook calls that a tragic error.", 0.5, "On the real dam, the gates hung at 60 centimetres. The handbook calls that a tragic error."),
+        Line("u1", "And the bridge to them was only half built. The whole dam was nearly finished, when the monsoon came early.", 0.5),
         Line("u2", "In three and a half weeks, one metre seventy-eight of rain. That's as deep as a tall man stands.", 0.7, "In three and a half weeks, 1.78 metres of rain. That’s as deep as a tall man stands."),
         Line("k1", "On the sixth of July, two cracks ran across the dam. Thirty metres apart, almost exactly above the two sides of the tunnel.", 1.0, "On the 6th of July, two cracks ran across the dam. 30 metres apart, almost exactly above the two sides of the tunnel."),
     ),
@@ -86,7 +96,7 @@ LINES = [
         Line("s2", "It held for almost four hours. At two in the afternoon, it broke.", 1.6),
     ),
     *passage(
-        Line("t1", "About five thousand homes. And the people? The handbook of dam failures has a column for the lives lost. For this dam, it says, unknown.", 2.8, "About 5,000 homes. And the people? The handbook of dam failures has a column for the lives lost. For this dam, it says: unknown."),
+        Line("t1", "About five thousand homes. And in the handbook, in the column for the lives lost, there is no number. Only that word, unknown.", 2.4, "About 5,000 homes. And in the handbook, in the column for the lives lost, there is no number. Only that word: unknown."),
         Line("p1", "We do know one of the saved. Somebody screamed for help on Karve Road. Sub-inspector Ramchandra Gharal jumped in, swam a hundred yards against the flood, and came back with her.", 1.4, "We do know one of the saved. Somebody screamed for help on Karve Road. Sub-Inspector Ramchandra Gharal jumped in, swam 100 yards against the flood, and came back with her."),
     ),
     # ---------------------------------------------------------------- both

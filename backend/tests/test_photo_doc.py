@@ -611,11 +611,17 @@ def test_the_viewer_of_the_key_bridge_film_gets_exactly_76_seconds():
 
 @pytest.mark.parametrize("name, n", [(f, n) for f in ("keybridge", "panshet") for n in produce.shorts(f)])
 def test_a_short_opens_on_a_real_picture_and_does_not_wait_long(name, n):
-    """The owner, 29 December 2026: the real image belongs at the very beginning of a Short, and the viewer gets a little less time for his answer."""
+    """The owner, 29 December 2026: the real image belongs at the very beginning of a Short, and the viewer gets a little less time for his answer. Since 31 December it is
+    the accident that comes first. If no picture of it is free, a labelled reconstruction opens the Short, and something real follows within its first three shots."""
     film = produce.Film(name, short=n)
     code = inspect.getsource(film.module("shots").SHOTS[0][2])
-    drawn = re.search(r"\b(first|photo|full|still|banded|reel|model|wall|night|car|side|tunnel)\(", code)
-    assert drawn and drawn[1] in ("first", "photo", "full", "still", "banded", "reel"), "the first thing drawn is made by us, not real"
+    drawn = re.search(r"\b(first|photo|full|still|banded|reel|flood|model|wall|night|car|side|tunnel)\(", code)
+    if drawn and drawn[1] == "flood":  # the moment of the accident, built by us
+        opening = "".join(inspect.getsource(f) for _, _, f in film.module("shots").SHOTS[:3])
+        assert re.search(r"\b(first|photo|slip|page)\(", opening), "a reconstruction needs a real record right behind it"
+        assert "NIGHT" in inspect.getsource(film.module_of("tall").flood) or "Reconstruction" in code, "it has to say what it is"
+    else:
+        assert drawn and drawn[1] in ("first", "photo", "full", "still", "banded", "reel"), "the first thing drawn is made by us, not real"
     assert film.module("script").VOTE <= (5.0 if (name, n) == ("keybridge", 2) else 3.5), "a guess gets three and a half seconds at most, a search five"
 
 
@@ -628,7 +634,11 @@ def test_a_film_gives_what_it_promised_within_45_seconds(film, drawer):
     """Chandrayaan-2 kept 66 % of its viewers to 0:30 and 33 % to 1:40: they left while the film announced itself and went back to the beginning of the story."""
     q = film.module("script").OPENING
     at = {x["id"]: x["start"] for x in table(film, drawer)["lines"]}
-    assert at[q["task"]] <= 15, "the viewer has nothing to do in the first 15 seconds"
+    if "event" in q:  # the owner's order since 31 December 2026: what happened, what it did, then something to do
+        assert at[q["event"]] <= 1, "the first sentence says what happened"
+        assert at[q["impact"]] <= 8, "what it did to people comes too late"
+        assert film.lines[0].id == q["event"]
+    assert at[q["task"]] <= (17 if "event" in q else 15), "the viewer has nothing to do for too long"
     assert at[q["payoff"]] <= 45, "what the start promised comes too late"
     first = [x for x in film.lines if at[x.id] <= 45]
     assert sum(x.text.count("?") for x in first) <= 2, "one question at the start, not a list"
@@ -698,11 +708,12 @@ def test_the_panshet_film_shows_what_was_measured_and_quotes_what_was_printed():
     alone, bags = board.RUNS["alone"], board.RUNS["bags"]
     assert alone["over"] < bags["over"] and not alone["thrown"] and len(bags["thrown"]) > 100, "the bags are the only difference"
     assert f"{bags['over'] / alone['over']:.1f}" == "1.9"
-    assert abs(140 / 150 - 0.93) < 0.01 and "almost one centimetre every minute" in text, "1.40 m in two and a half hours"
+    assert abs(140 / 150 - 0.93) < 0.01 and "1.40 metres, in two and a half hours" in text and "1 CM EVERY MINUTE" in inspect.getsource(shots.day_before), "1.40 m in two and a half hours"
     assert 60 / (140 / 150) == pytest.approx(64, abs=1) and "one hour" in text, "60 cm at that speed"
     assert "unknown" in text.lower() and "died" in text and not re.search(r"\b(1,000|1000|hundreds of) (people|dead|deaths)", text), "nobody counted, so the film gives no number"
     said = lambda n: " ".join(q[4] for r, a, z in sum(shots.SLIPS[n][1], []) for q in board.WORDS[shots.SLIPS[n][0]][r][a : z + 1])
     assert said("none").startswith("No information about any danger") and said("none").endswith("any source.")
+    assert "no avail" in said("bags") and said("tragic").endswith("tragic error.") and "0.6" in said("tragic")
     assert "10.10" in said("call") and "thank the army" in said("thanks") and "100 yards" in said("jumped")
 
 

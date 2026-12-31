@@ -11,7 +11,7 @@ DIRECTION = {"q1": "intrigued", "q2": "firmly", "q3": "calm", "q4": "serious", "
 LEAD = 0.05
 VOTE = 3.2
 LINES = [
-    *passage(Line("q1", "One of these three gates destroyed this dam. Closed, half open, or wide open?", VOTE)),
+    *passage(Line("q1", "This dam broke, and the flood wrecked five thousand homes. One of these three gates did it. Closed, half open, or wide open?", VOTE, "This dam broke, and the flood wrecked about 5,000 homes. One of these three gates did it. Closed, half open, or wide open?")),
     *passage(
         Line("q2", "It's the half open one.", 1.6),
         Line("q3", "Closed, the water stands still. Wide open, it just runs. Half open, the gate shakes, and the water hammers on the tunnel's roof, until the stones fall.", 1.0),

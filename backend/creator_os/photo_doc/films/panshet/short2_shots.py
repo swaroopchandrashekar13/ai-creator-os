@@ -11,7 +11,7 @@ from ..keybridge import tall as before
 from ..tricks import panel as p
 from . import board as g
 from . import tall
-from .tall import GATES, GRAINS, RED, SKY, TOP, WHITE, YELLOW, H, W, bar, big, ease, film, first, gate, mix, sand, shades, smooth, under, write
+from .tall import GATES, GRAINS, RED, SKY, TOP, WHITE, YELLOW, H, W, bar, big, ease, film, first, flood, gate, mix, sand, shades, smooth, under, write
 
 BASED_ON = (p, g, tall, upright, before, album)
 TAIL = 1.4
@@ -36,10 +36,18 @@ def rows(T: float, i: int, shown: float = 0.0) -> np.ndarray:
 
 def ask(T, a, b, i):
     ids = ("q1",)
-    n = word("q1", "closed") - 0.2
+    e, m, n = word("q1", "flood") - 0.25, word("q1", "one") - 0.2, word("q1", "closed") - 0.2
+    if T < e:
+        f = flood(T, a, e, i, "breach_tall", (0.50, 0.50, 0.98), (0.49, 0.49, 0.88))
+        write(f, "THIS DAM BROKE", W / 2, TOP + 20, 150, YELLOW)
+        return f
+    if T < m:
+        f = flood(T, e, m, i, "street_tall", (0.50, 0.50, 0.98), (0.50, 0.51, 0.88), 9.0)
+        big(f, T, word("q1", "five") - 0.2, "5,000 HOMES", TOP + 20, 170, YELLOW)
+        return f
     if T < n:
-        f = first("satellite", mix((620, 1230, 640), (520, 1290, 420), smooth(a - 0.5, n + 0.4, T)), i, SKY)
-        x, y = g.on("satellite", mix((620, 1230, 640), (520, 1290, 420), smooth(a - 0.5, n + 0.4, T)), *g.DAM)
+        f = first("satellite", mix((620, 1230, 640), (520, 1290, 420), smooth(m - 0.5, n + 0.4, T)), i, SKY)
+        x, y = g.on("satellite", mix((620, 1230, 640), (520, 1290, 420), smooth(m - 0.5, n + 0.4, T)), *g.DAM)
         p.ring(f, x * 1.0, y, 90, YELLOW, 12, 1.0)
         write(f, "ONE OF 3 GATES", W / 2, TOP - 20, 146, WHITE)
         write(f, "BROKE THIS DAM", W / 2, TOP + 130, 146, YELLOW)

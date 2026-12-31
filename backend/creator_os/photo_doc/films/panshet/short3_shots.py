@@ -9,7 +9,7 @@ from ..tricks import panel as p
 from . import board as g
 from . import shots as wide
 from . import tall
-from .tall import NIGHT, RADIO, RED, SKY, TOP, WHITE, YELLOW, H, W, bar, big, choices, dam, ease, film, first, mix, room, shades, smooth, under, write
+from .tall import NIGHT, RADIO, RED, TOP, WHITE, YELLOW, H, W, bar, big, choices, dam, ease, film, flood, mix, room, shades, smooth, under, write
 
 BASED_ON = (p, g, wide, tall, upright, before, album)
 TAIL = 1.4
@@ -19,12 +19,15 @@ HOUSE = "Real page: Lok Sabha Debates, 19 June 1962"
 
 def ask(T, a, b, i):
     ids = ("q1",)
-    n = word("q1", "when") - 0.12
-    if T < n:
-        cam = mix((900, 1010, 760), (1900, 560, 820), smooth(a, n, T))
-        f = first("satellite", cam, i, SKY, way=smooth(a, n - 0.1, T) + 0.02)
+    e, n = word("q1", "flood") - 0.25, word("q1", "when") - 0.12
+    if T < e:
+        f = flood(T, a, e, i, "breach_tall", (0.50, 0.50, 0.98), (0.49, 0.49, 0.86))
         write(f, "6:30 A.M.", W / 2, TOP - 10, 190, YELLOW)
         write(f, "the dam breaks", W / 2, TOP + 130, 130, WHITE)
+        return f
+    if T < n:
+        f = flood(T, e, n, i, "street_tall", (0.50, 0.50, 0.98), (0.50, 0.51, 0.88), 14.0)
+        big(f, T, word("q1", "five") - 0.2, "5,000 HOMES", TOP + 20, 170, YELLOW)
         return f
     f = room(6.5, i, mix((0.5, 0.5, 1.0), (0.535, 0.48, 0.92), smooth(n, b, T)), 560, 1000)
     big(f, T, n, "WHEN DID", TOP - 20, 170)

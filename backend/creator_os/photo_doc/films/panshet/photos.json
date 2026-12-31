@@ -50,7 +50,21 @@
   },
   "table": {
    "shows": "The table of lives lost",
-   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, page 95",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, pages 95 and 169",
+   "licence": "public domain",
+   "page": "https://archive.org/details/micro_IA41152850_0073",
+   "note": "A work of the US government"
+  },
+  "report": {
+   "shows": "the last hours of the dam",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, pages 95 and 169",
+   "licence": "public domain",
+   "page": "https://archive.org/details/micro_IA41152850_0073",
+   "note": "A work of the US government"
+  },
+  "tragic": {
+   "shows": "the half-open gates",
+   "author": "Robert B. Jansen, Dams and Public Safety, US Department of the Interior, Water and Power Resources Service, 1980, pages 95 and 169",
    "licence": "public domain",
    "page": "https://archive.org/details/micro_IA41152850_0073",
    "note": "A work of the US government"
